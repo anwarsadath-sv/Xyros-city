@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v25.0 Wardrobe Studio, Pro GPS Nav & Ultra Graphics VIP</title>
+  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v25.1 Wardrobe Studio, Pro GPS Nav & Ultra Graphics VIP</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="shared/style.css?v=25.0">
+  <link rel="stylesheet" href="shared/style.css?v=25.1">
 </head>
 <body>
   <div id="introOverlay">
     <div class="intro-top-bar">
       <span class="studio-tag gold">FOUNDER VIP EDITION</span>
-      <span class="studio-tag">GTA CHUNK STREAMING + HYPER CITY v25.0 WARDROBE STUDIO • PRO GPS RADAR • v25.0 MASTER ADMIN • ZERO-FLICKER ULTRA 3D • PRO MULTIPLAYER • 16 CHEMICALS</span>
+      <span class="studio-tag">GTA CHUNK STREAMING + HYPER CITY v25.1 WARDROBE STUDIO • PRO GPS RADAR • v25.1 MASTER ADMIN • ZERO-FLICKER ULTRA 3D • PRO MULTIPLAYER • 16 CHEMICALS</span>
     </div>
     <div class="intro-center">
       <div class="intro-title">Welcome to Anwar's Xyrox City</div>
@@ -53,7 +53,7 @@
   <div class="rotate-card">
     <div class="rotate-icon-anim" data-ico="rotate"></div>
     <h2 style="color:#38bdf8;font-size:18px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">LANDSCAPE VIEW RECOMMENDED</h2>
-    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v25.0 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
+    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v25.1 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
     <button class="btn-primary cyan" style="margin-bottom:10px;" onclick="enterLandscapeFullscreen(true)">
       <span class="svg-ico" data-ico="fullscreen"></span> LOCK LANDSCAPE FULLSCREEN
     </button>
@@ -487,7 +487,7 @@
 
 <script>
 (function() {
-  var VER = "25.0";
+  var VER = "25.1";
   (function loadPeerJSFallback(idx) {
     var urls = [
       "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
@@ -564,7 +564,7 @@
   function loadEngineSeq(idx) {
     if (idx >= engineScripts.length) return;
     var pct = 28 + Math.round((idx / engineScripts.length) * 45);
-    setBoot("Loading Xyrox v25.0 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
+    setBoot("Loading Xyrox v25.1 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
     loadScriptWithTimeout(engineScripts[idx] + "?v=" + VER, 12000, function() {
       loadEngineSeq(idx + 1);
     }, function() {

@@ -1,7 +1,7 @@
-# Anwar's Xyrox City & Space Center — v25.0 Master Admin, Zero-Flicker Ultra 3D & GitHub Pages Final Edition
+# Anwar's Xyrox City & Space Center — v25.1 Master Admin, Zero-Flicker Ultra 3D & GitHub Pages Final Edition
 
-## Everything Included in v25.0 (GitHub Pages Ready!)
-1. **Upgraded v25.0 Master Admin Command Center (`admin.html`, default password: `anwar2026`):**
+## Everything Included in v25.1 (GitHub Pages Ready!)
+1. **Upgraded v25.1 Master Admin Command Center (`admin.html`, default password: `anwar2026`):**
    - **Live Multiplayer Room Bridge:** Connect the Admin Panel directly to ANY live PeerJS Room Code across phones/GitHub Pages!
    - **HQ Labs 16 Chemicals Remote Control:** Transform any player into Cow, Eagle, Lion, Monkey, Tiger, Elephant, Wolf, Rat, Ant-Size, Kid, Crawling Baby, Rock, Banana Tree, Coconut Tree, Banana, or Poop, cure them back to Human, or gift All 16 Chemicals + Bio-Gun Ammo!
    - **Instant Landmark & Moon Teleport:** Warp any player to Downtown, Space Center, HQ Labs, Wildlife Zoo, Football Turf, Airport, Hyper City, or THE MOON!
@@ -22,12 +22,12 @@
 ```bash
 cd ~/storage/downloads
 mkdir -p xyrox_v25
-unzip -o Anwars_Xyrox_City_v25.0_MasterAdmin_ZeroFlicker_GitHubReady.zip -d xyrox_v25
+unzip -o Anwars_Xyrox_City_v25.1_MasterAdmin_ZeroFlicker_GitHubReady.zip -d xyrox_v25
 cd xyrox_v25
 
 git init
 git add .
-git commit -m "Anwar's Xyrox City v25.0 Final Release"
+git commit -m "Anwar's Xyrox City v25.1 Final Release"
 git branch -M main
 git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
 git push -u origin main --force

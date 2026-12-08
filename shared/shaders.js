@@ -191,8 +191,9 @@ window.XyroxShaders = (function() {
       uniforms, vertexShader, fragmentShader,
       side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false
     });
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(950, 32, 20), mat);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(220, 32, 20), mat);
     mesh.renderOrder = -1000;
+    mesh.frustumCulled = false;
     mesh.userData.uniforms = uniforms;
     return mesh;
   }

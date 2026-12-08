@@ -22,7 +22,7 @@
       ltxt.style.color = "#fca5a5";
       ltxt.innerHTML = "Missing: " + _missingAssets.join(", ") + ' — <a href="javascript:location.reload()" style="color:#38bdf8;text-decoration:underline;font-weight:800;">TAP TO RETRY</a>';
     }
-    console.error("Xyrox v25.0 missing assets:", _missingAssets);
+    console.error("Xyrox v25.1 missing assets:", _missingAssets);
     return;
   }
 
@@ -393,7 +393,7 @@
     if (G.taxiJob.active) clearTaxiMissionProps();
     G.moonObj = null;
     if (regionId === "moon" && SPACE && SPACE.buildMoonWorld3D) {
-      // === v25.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
+      // === v25.1 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.moonObj = SPACE.buildMoonWorld3D(G.regionContentGroup);
@@ -1510,7 +1510,7 @@
         });
       }, 900);
     } else {
-      toast(`Welcome to Anwar's Xyrox City v25.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
+      toast(`Welcome to Anwar's Xyrox City v25.1 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
     }
   };
 
@@ -2540,7 +2540,7 @@
     m.position.set(x, 0.5, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.08, vy: 0.06, vz: (Math.random() - 0.5) * 0.08, life: 22, shrink: true });
   }
 
-  // ---------------- v25.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
+  // ---------------- v25.1 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
   let activeWardrobeCat = "outfit";
 
   function getActiveNavTheme() {
@@ -4802,7 +4802,7 @@
     const mpRate = (G.prefs && G.prefs.mpRate) || "smooth";
     const peerReady = (typeof Peer !== "undefined");
 
-    openModal("ZERO-LAG PRO MULTIPLAYER HUB (v25.0)", `
+    openModal("ZERO-LAG PRO MULTIPLAYER HUB (v25.1)", `
       <div style="background:linear-gradient(135deg,#0f1c36,#16223b);border:1px solid rgba(56,189,248,0.35);padding:10px;border-radius:12px;margin-bottom:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap;">
           <span style="font-size:11px;font-weight:800;color:#38bdf8;">
@@ -4980,6 +4980,7 @@
       if (G.fillLight) { G.fillLight.color.setHex(0x7dd3fc); G.fillLight.intensity = 0.44; }
     }
     if (G.scene && G.scene.fog && !G.inInterior) G.scene.fog.color.copy(u.uHorizonColor.value);
+    if (G.scene && G.scene.background && !G.inInterior) G.scene.background.copy(u.uMidColor.value);
     const sunAng = ((hr - 5.5) / 13.5) * Math.PI;
     u.uSunDir.value.set(Math.cos(sunAng), Math.max(0.06, Math.sin(sunAng)), -0.45).normalize();
     if (G.oceanMat) { G.oceanMat.uniforms.uSunDir.value.copy(u.uSunDir.value); G.oceanMat.uniforms.uSkyColor.value.copy(u.uHorizonColor.value); }
@@ -7023,12 +7024,12 @@
       else { prEl.style.display = "none"; }
     }
 
-    // 3D Camera (v25.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
+    // 3D Camera (v25.1 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
     const camMorph = getPlayerMorphSpec();
     const isTinyCarCam = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
     const isAntCam = (isTinyCarCam || G.player.animalForm === "ant_man");
     const desiredNear = isAntCam ? 0.08 : (camMorph && camMorph.camNear ? Math.max(0.16, camMorph.camNear) : 0.85);
-    const desiredFar  = isAntCam ? 380 : (G.regionId === "moon" ? 1050 : 920);
+    const desiredFar  = isAntCam ? 450 : 1150;
     if (Math.abs(G.camera.near - desiredNear) > 0.01 || Math.abs(G.camera.far - desiredFar) > 5) {
       G.camera.near = desiredNear;
       G.camera.far = desiredFar;
@@ -7095,7 +7096,7 @@
     if (G.skyDome) G.skyDome.position.copy(G.camera.position);
     G.renderer.render(G.scene, G.camera);
 
-    // v25.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
+    // v25.1 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
     if (mctx && frame % 3 === 0) {
       const mw = miniCanvas.width, mh = miniCanvas.height;
       const nav = getActiveNavTheme();
@@ -7210,7 +7211,7 @@
     try {
       init3DScene();
     } catch (err) {
-      console.error("Xyrox v25.0 init3DScene error:", err);
+      console.error("Xyrox v25.1 init3DScene error:", err);
       const ltxt = document.getElementById("introLoadText");
       if (ltxt) {
         ltxt.style.color = "#fca5a5";

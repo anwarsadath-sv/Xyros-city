@@ -22,7 +22,7 @@
       ltxt.style.color = "#fca5a5";
       ltxt.innerHTML = "Missing: " + _missingAssets.join(", ") + ' — <a href="javascript:location.reload()" style="color:#38bdf8;text-decoration:underline;font-weight:800;">TAP TO RETRY</a>';
     }
-    console.error("Xyrox v26.0 missing assets:", _missingAssets);
+    console.error("Xyrox v26.1 missing assets:", _missingAssets);
     return;
   }
 
@@ -93,7 +93,7 @@
       custom: null,
       homeCustom: null,
       inCar: null, stolenCar: false, headlightsOn: false, helmetOn: false,
-      ridingDriver: "", ridingSeat: 0, bedSlot: -1, bedRef: null,
+      ridingDriver: "", ridingSeat: 0, ridingCamMode: 0, ridingYawOff: 0, ridingGrace: 0, bedSlot: -1, bedRef: null,
       cars: [], houses: [], businesses: [],
       parkedVehicles: [],       // Persistent parked cars/bikes that NEVER vanish!
       unlockedZones: ["Xyrox City Downtown", "Emerald Forest & Village"],
@@ -399,7 +399,7 @@
     if (G.taxiJob.active) clearTaxiMissionProps();
     G.moonObj = null;
     if (regionId === "moon" && SPACE && SPACE.buildMoonWorld3D) {
-      // === v26.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
+      // === v26.1 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.moonObj = SPACE.buildMoonWorld3D(G.regionContentGroup);
@@ -1303,7 +1303,11 @@
       if (e.pointerId !== dragId) return;
       const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
       const sens = G.prefs.camSens || 1.25;
-      G.player.camYaw -= dx * 0.0068 * sens;
+      if (G.player.ridingDriver) {
+        G.player.ridingYawOff = (G.player.ridingYawOff || 0) - dx * 0.0068 * sens;
+      } else {
+        G.player.camYaw -= dx * 0.0068 * sens;
+      }
       G.player.camPitch = Math.max(-0.22, Math.min(0.88, G.player.camPitch + dy * 0.0046 * sens));
     });
     window.addEventListener("pointerup", e => { if (e.pointerId === dragId) dragId = null; });
@@ -1316,12 +1320,14 @@
     const exitRoomBtn = document.getElementById("exitRoomHudBtn");
     const helmetBadge = document.getElementById("helmetBadge");
     const inCar = G.player.inCar, isAir = inCar && inCar.cat === "air";
+    const isPass = !!G.player.ridingDriver;
 
-    footPad.style.display = (!inCar) ? "flex" : "none";
+    footPad.style.display = (!inCar && !isPass) ? "flex" : "none";
     carPad.style.display = (inCar && !isAir) ? "flex" : "none";
     heliPad.style.display = (isAir) ? "flex" : "none";
     gauge.style.display = inCar ? "flex" : "none";
-    wBar.style.display = (!inCar && !G.inInterior) ? "flex" : "none";
+    wBar.style.display = (!inCar && !isPass && !G.inInterior) ? "flex" : "none";
+    updatePassengerRideHud();
     if (exitRoomBtn) exitRoomBtn.style.display = G.inInterior ? "inline-flex" : "none";
     if (helmetBadge) helmetBadge.style.display = G.player.helmetOn ? "inline-flex" : "none";
     const eaglePad = document.getElementById("eagleFlyPad");
@@ -1443,8 +1449,12 @@
           delete G.remotePlayers[name];
         },
         applyIncomingMorphHit: (form, byName) => {
-          if (G.animSeq) return;
+          if (G.animSeq && G.animSeq.type === "biomorph_faint") return;
+          if (G.player.ridingDriver) exitPassengerRide(true);
           startBioMorphFaintAnim(form || "", form ? `${byName} HIT YOU WITH ${form.toUpperCase()} CHEMICAL!` : `${byName} CURED YOU WITH HUMAN ANTIDOTE!`);
+        },
+        spawnRemoteBioSplash: (x, y, z, col) => {
+          spawnBioMistBurst(x, y, z, col || 0x4ade80, 16, false);
         },
         applyIncomingBabyCarry: (carrierName) => {
           if (G.player.animalForm !== "baby_form" && carrierName) return;
@@ -1523,7 +1533,7 @@
         });
       }, 900);
     } else {
-      toast(`Welcome to Anwar's Xyrox City v26.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
+      toast(`Welcome to Anwar's Xyrox City v26.1 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
     }
   };
 
@@ -1614,6 +1624,7 @@
   // Dramatic Fainting -> Blackout -> DNA Mutation Swap -> Waking Up Transformed Animation!
   function startBioMorphFaintAnim(targetForm, reasonTitle = "CHEMICAL EFFECT!") {
     if (G.flight.active) return;
+    if (G.player.ridingDriver) exitPassengerRide(true);
     if (G.player.inCar) toggleVehicle();
     if (G.posture !== "stand") standUpPosture(true);
     closeModal();
@@ -1998,6 +2009,17 @@
     spawnBioMistBurst(vObj.x, isShrink ? 0.5 : 1.4, vObj.z, isShrink ? 0x06b6d4 : 0xfacc15, 22, false);
   }
 
+  function getOnlineRemoteFriendPos(name) {
+    const rp = G.remotePlayers && G.remotePlayers[name];
+    if (rp && rp.group && rp.group.visible) {
+      return { x: rp.group.position.x, y: rp.group.position.y, z: rp.group.position.z, live: true };
+    }
+    const st = window.XyroxSync.getState();
+    const fp = st.players && st.players[name];
+    if (fp) return { x: fp.x || 0, y: fp.y || 0, z: fp.z || 0, live: false };
+    return null;
+  }
+
   function shootBioDart(cid) {
     const cnt = (G.player.chemAmmo && G.player.chemAmmo[cid]) || 0;
     if (cnt <= 0) {
@@ -2018,46 +2040,65 @@
 
     const s = cid === "antidote" ? null : BIO.getSerum(cid);
     const col = cid === "antidote" ? 0xfacc15 : (s ? s.liquidHex : 0x4ade80);
-    const yaw = G.player.camMode === 1 ? G.player.camYaw : (G.player.rotY + Math.PI);
-    let dirX = -Math.sin(yaw), dirZ = -Math.cos(yaw);
+    const bodyYaw = G.player.rotY + Math.PI;
+    const camDirX = -Math.sin(G.player.camYaw), camDirZ = -Math.cos(G.player.camYaw);
+    let dirX = G.player.camMode === 1 ? camDirX : -Math.sin(bodyYaw);
+    let dirZ = G.player.camMode === 1 ? camDirZ : -Math.cos(bodyYaw);
     const isAntShooter = isPlayerAntSized();
-    const minDist = isAntShooter ? 0.35 : 1.1;
+    const minDist = isAntShooter ? 0.35 : 0.9;
 
-    // Smart Forward Aim-Assist: Lock cleanly onto nearest visible citizen, friend OR vehicle (for Ant-Size / Cure)!
-    let bestTarget = null, bestScore = 9999;
+    let bestTarget = null, bestScore = 9999, lockFriendName = "";
     const isVehicleChem = (cid === "ant_man" || cid === "antidote");
+    const st = window.XyroxSync.getState();
+    const now = Date.now();
+    const myRoom = window.XyroxSync.roomCode || "";
 
-    G.npcs.forEach(n => {
-      if (!n.mesh || !n.mesh.visible || n.morphFaint > 0) return;
-      if (cid === "antidote" && !n.animalForm) return; // Don't waste Cure aim-assist on already-human NPCs!
-      const dx = n.x - G.player.x, dz = n.z - G.player.z, dist = Math.hypot(dx, dz);
-      if (dist < minDist || dist > 60) return;
-      const dot = (dx * dirX + dz * dirZ) / dist;
-      if (dot > 0.72) {
-        const score = dist * (1.25 - dot);
-        if (score < bestScore) { bestScore = score; bestTarget = { x: n.x, y: (n.y || 0) + (n.animalForm === "ant_man" ? 0.35 : 1.45), z: n.z }; }
+    Object.values(st.players || {}).forEach(fp => {
+      if (!fp || !fp.name || fp.name === G.player.name || fp.name === "__MASTER_ADMIN__") return;
+      if ((fp.region || "xyrox") !== G.regionId || fp.inInteriorId) return;
+      if (fp.online === false || (now - (fp.lastSeen || 0) > 18000)) return;
+      if (myRoom && fp.roomCode && fp.roomCode !== myRoom) return;
+      if (cid === "antidote" && !fp.animalForm) return;
+
+      const fpos = getOnlineRemoteFriendPos(fp.name);
+      if (!fpos) return;
+      const dx = fpos.x - G.player.x, dz = fpos.z - G.player.z, dist = Math.hypot(dx, dz);
+      if (dist < 0.15 || dist > 65) return;
+      const dotBody = (dx * dirX + dz * dirZ) / dist;
+      const dotCam  = (dx * camDirX + dz * camDirZ) / dist;
+      const bestDot = Math.max(dotBody, dotCam);
+      if (bestDot > 0.42 || dist < 4.5) {
+        const score = dist * (1.15 - Math.max(0, bestDot)) * 0.55;
+        if (score < bestScore) {
+          bestScore = score;
+          lockFriendName = fp.name;
+          bestTarget = { x: fpos.x, y: fpos.y + (fp.animalForm === "ant_man" ? 0.35 : 1.45), z: fpos.z };
+        }
       }
     });
 
-    const st = window.XyroxSync.getState();
-    Object.values(st.players || {}).forEach(fp => {
-      if (fp.name === G.player.name || (fp.region || "xyrox") !== G.regionId || fp.inInteriorId) return;
-      if (cid === "antidote" && !fp.animalForm) return;
-      const dx = (fp.x || 0) - G.player.x, dz = (fp.z || 0) - G.player.z, dist = Math.hypot(dx, dz);
-      if (dist < minDist || dist > 60) return;
-      const dot = (dx * dirX + dz * dirZ) / dist;
-      if (dot > 0.72 && dist < bestScore) { bestScore = dist; bestTarget = { x: fp.x, y: (fp.y || 0) + 1.45, z: fp.z }; }
-    });
+    if (!lockFriendName) {
+      G.npcs.forEach(n => {
+        if (!n.mesh || !n.mesh.visible || n.morphFaint > 0) return;
+        if (cid === "antidote" && !n.animalForm) return;
+        const dx = n.x - G.player.x, dz = n.z - G.player.z, dist = Math.hypot(dx, dz);
+        if (dist < minDist || dist > 60) return;
+        const dot = Math.max((dx * dirX + dz * dirZ) / dist, (dx * camDirX + dz * camDirZ) / dist);
+        if (dot > 0.68) {
+          const score = dist * (1.25 - dot);
+          if (score < bestScore) { bestScore = score; bestTarget = { x: n.x, y: (n.y || 0) + (n.animalForm === "ant_man" ? 0.35 : 1.45), z: n.z }; }
+        }
+      });
+    }
 
-    if (isVehicleChem) {
+    if (isVehicleChem && !lockFriendName) {
       gatherShootableVehicles().forEach(v => {
-        // Ant-Size aims at normal vehicles; Antidote aims at shrunk vehicles!
         if (cid === "ant_man" && v.tiny) return;
         if (cid === "antidote" && !v.tiny) return;
         const dx = v.x - G.player.x, dz = v.z - G.player.z, dist = Math.hypot(dx, dz);
         if (dist < minDist || dist > 58) return;
-        const dot = (dx * dirX + dz * dirZ) / dist;
-        if (dot > 0.70) {
+        const dot = Math.max((dx * dirX + dz * dirZ) / dist, (dx * camDirX + dz * camDirZ) / dist);
+        if (dot > 0.68) {
           const score = dist * (1.20 - dot);
           if (score < bestScore) { bestScore = score; bestTarget = { x: v.x, y: v.tiny ? 0.32 : 1.35, z: v.z }; }
         }
@@ -2070,9 +2111,10 @@
     let vx = dirX * 3.1, vy = -0.02, vz = dirZ * 3.1;
     if (bestTarget) {
       const tdx = bestTarget.x - sx, tdy = bestTarget.y - sy, tdz = bestTarget.z - sz;
-      const tlen = Math.max(0.4, Math.hypot(tdx, tdy, tdz));
+      const tlen = Math.max(0.3, Math.hypot(tdx, tdy, tdz));
       vx = (tdx / tlen) * 3.2; vy = (tdy / tlen) * 3.2; vz = (tdz / tlen) * 3.2;
       dirX = tdx / tlen; dirZ = tdz / tlen;
+      if (lockFriendName && !G.player.inCar) G.player.rotY = Math.atan2(dirX, dirZ);
     }
 
     const bolt = BIO.createBioDartBoltMesh(col);
@@ -2084,7 +2126,8 @@
       mesh: bolt, chemId: cid, color: col,
       x: sx, y: sy, z: sz,
       vx, vy, vz,
-      life: 28
+      lockFriend: lockFriendName,
+      life: 32
     });
     playSFX("shoot");
     if (G.fpsModel && G.fpsModel.userData.flash) {
@@ -2094,13 +2137,48 @@
     if (left === 0) toast(`${cid.toUpperCase()} BIO-GUN EMPTY (0/5)! Go back to HQ LABS to buy 5 more shots!`);
   }
 
-  function applyBioDartImpact(x, y, z, chemId, col, directNpc = null, directVehicle = null) {
+  function applyBioDartImpact(x, y, z, chemId, col, directNpc = null, directVehicle = null, directFriend = "") {
     playSFX("splash");
     spawnBioMistBurst(x, y, z, col, 18, false);
+    if (MP && MP.broadcastBioSplash) MP.broadcastBioSplash(G.regionId, x, y, z, col);
     const isCure = (chemId === "antidote");
     let hitCount = 0;
 
-    // 0. Shrink or Restore VEHICLES when hit with ANT-SIZE or CURE ANTIDOTE Bio-Dart!
+    const st = window.XyroxSync.getState();
+    const now = Date.now();
+    const myRoom = window.XyroxSync.roomCode || "";
+    const hitFriends = [];
+    if (directFriend && directFriend !== G.player.name) {
+      hitFriends.push(directFriend);
+    } else {
+      Object.values(st.players || {}).forEach(fp => {
+        if (!fp || !fp.name || fp.name === G.player.name || fp.name === "__MASTER_ADMIN__") return;
+        if ((fp.region || "xyrox") !== G.regionId || fp.inInteriorId) return;
+        if (fp.online === false || (now - (fp.lastSeen || 0) > 18000)) return;
+        if (myRoom && fp.roomCode && fp.roomCode !== myRoom) return;
+        if (isCure && !fp.animalForm) return;
+        const fpos = getOnlineRemoteFriendPos(fp.name);
+        if (fpos && Math.hypot(fpos.x - x, fpos.z - z) < 7.2) {
+          hitFriends.push(fp.name);
+        }
+      });
+    }
+
+    if (hitFriends.length > 0) {
+      hitFriends.forEach(fn => {
+        hitCount++;
+        if (MP && MP.broadcastBioMorphHit) MP.broadcastBioMorphHit(fn, isCure ? "" : chemId, G.player.name);
+        window.XyroxSync.saveLocalStateOnly(s => {
+          if (s.players[fn]) {
+            s.players[fn].pendingMorph = { form: isCure ? "" : chemId, by: G.player.name, ts: Date.now() };
+          }
+        });
+      });
+      const formLabel = isCure ? "HUMAN CURE ANTIDOTE" : (chemId.replace("_", " ").toUpperCase() + " CHEMICAL");
+      toast(`DIRECT HIT ON ${hitFriends.join(", ")}! Turning them with ${formLabel}!`);
+      return;
+    }
+
     if (chemId === "ant_man" || isCure) {
       const vehicles = gatherShootableVehicles();
       let hitVehName = "", vehChanged = 0;
@@ -2120,11 +2198,10 @@
       if (vehChanged > 0) {
         if (isCure) toast(`RESTORED ${hitVehName} back to FULL NORMAL SIZE!`);
         else toast(`SHRUNK ${hitVehName} TO ANT-SIZE! Shrink yourself to Ant-Size & tap CAR to drive it!`);
-        return; // Clean vehicle-focused hit!
+        return;
       }
     }
 
-    // 1. Transform or Cure hit NPC (+ nearby NPCs within 5.2m blast!) — NEVER re-faint already-human NPCs on Antidote!
     G.npcs.forEach(n => {
       if (n.morphFaint > 0) return;
       if (isCure && !n.animalForm) return;
@@ -2137,25 +2214,7 @@
       }
     });
 
-    // 2. Transform or Cure ANY Connected Multiplayer Friend within 6.5m!
-    const st = window.XyroxSync.getState();
-    let hitFriend = "";
-    Object.values(st.players || {}).forEach(fp => {
-      if (fp.name === G.player.name) return;
-      if ((fp.region || "xyrox") !== G.regionId || fp.inInteriorId) return;
-      if (isCure && !fp.animalForm) return;
-      if (Math.hypot((fp.x || 0) - x, (fp.z || 0) - z) < 6.5) hitFriend = fp.name;
-    });
-    if (hitFriend) {
-      hitCount++;
-      if (MP && MP.broadcastBioMorphHit) MP.broadcastBioMorphHit(hitFriend, isCure ? "" : chemId, G.player.name);
-      window.XyroxSync.saveLocalStateOnly(s => {
-        if (s.players[hitFriend]) {
-          s.players[hitFriend].pendingMorph = { form: isCure ? "" : chemId, by: G.player.name, ts: Date.now() };
-        }
-      });
-      toast(`HIT ${hitFriend} WITH ${isCure ? "HUMAN CURE DART" : chemId.toUpperCase() + " BIO-DART"}!`);
-    } else if (hitCount > 0) {
+    if (hitCount > 0) {
       toast(isCure ? `CURED! ${hitCount} citizen(s) restored back to their exact original Human form!` : `DIRECT HIT! ${hitCount} citizen(s) fainted & turning into ${chemId.toUpperCase()}!`);
     }
   }
@@ -2215,7 +2274,7 @@
     toast(`Spawned right next to ${friendName}!`);
   };
 
-  // ---------------- MULTI-SEAT PASSENGER RIDES (2 ON BIKES, 4 IN CARS!) ----------------
+  // ---------------- v26.1 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
   function getVehicleMaxSeats(carName) {
     const spec = DATA.VEHICLES.find(v => v.name === carName);
     if (!spec) return 4;
@@ -2226,29 +2285,103 @@
 
   function getSeatLocalOffset(spec, seatIdx) {
     if (spec && spec.bike) {
-      // Seat 0 = Driver (front), Seat 1 = Pillion Passenger (behind driver!)
-      return seatIdx === 0 ? { x: 0, y: 0.55, z: -0.35 } : { x: 0, y: 0.72, z: -1.08 };
+      return seatIdx === 0 ? { x: 0, y: 0.55, z: -0.35 } : { x: 0, y: 0.72, z: -1.12 };
     }
-    // 4-Seater Car Seats: 0=FL(Driver), 1=FR, 2=RL, 3=RR
+    if (spec && spec.bus) {
+      const busSeats = [
+        { x: -0.95, y: 1.75, z:  3.6 },
+        { x:  0.95, y: 1.68, z:  2.5 },
+        { x: -0.95, y: 1.68, z:  1.4 },
+        { x:  0.95, y: 1.68, z:  0.4 },
+        { x: -0.95, y: 1.68, z: -0.7 },
+        { x:  0.95, y: 1.68, z: -1.7 },
+        { x: -0.95, y: 1.68, z: -2.8 },
+        { x:  0.95, y: 1.68, z: -3.6 }
+      ];
+      return busSeats[seatIdx % 8];
+    }
     const carSeats = [
-      { x: -0.62, y: 0.55, z: 0.35 },
-      { x:  0.62, y: 0.55, z: 0.35 },
-      { x: -0.62, y: 0.55, z: -0.75 },
-      { x:  0.62, y: 0.55, z: -0.75 }
+      { x: -0.62, y: 0.58, z:  0.35 },
+      { x:  0.62, y: 0.58, z:  0.35 },
+      { x: -0.62, y: 0.58, z: -0.78 },
+      { x:  0.62, y: 0.58, z: -0.78 }
     ];
     return carSeats[seatIdx % 4];
   }
+
+  function getSeatLabelName(spec, seatIdx) {
+    if (spec && spec.bike) return seatIdx === 0 ? "Driver" : "Pillion Seat";
+    if (spec && spec.bus) return seatIdx === 0 ? "Driver" : `Bus Seat #${seatIdx + 1}`;
+    return ["Driver", "Front Passenger", "Rear Left", "Rear Right"][seatIdx % 4];
+  }
+
+  function updatePassengerRideHud() {
+    const hud = document.getElementById("passengerRideHud");
+    if (!hud) return;
+    if (!G.player.ridingDriver || G.inInterior) {
+      hud.style.display = "none";
+      return;
+    }
+    const drv = (G.worldState.players || {})[G.player.ridingDriver];
+    const carName = (drv && drv.inCarName) ? drv.inCarName : "Vehicle";
+    const spec = DATA.VEHICLES.find(v => v.name === carName);
+    const maxS = getVehicleMaxSeats(carName);
+    const seatName = getSeatLabelName(spec, G.player.ridingSeat || 1);
+    const viewNames = ["Driver Chase View", "Windshield Seat View", "Cinematic Aerial View"];
+    const vName = viewNames[G.player.ridingCamMode % 3];
+    const tEl = document.getElementById("prTitle");
+    const sEl = document.getElementById("prSub");
+    if (tEl) tEl.textContent = `RIDING WITH ${G.player.ridingDriver.toUpperCase()} • ${carName.toUpperCase()}`;
+    if (sEl) sEl.textContent = `${seatName} (${(G.player.ridingSeat || 1) + 1}/${maxS}) • ${vName}`;
+    hud.style.display = "flex";
+  }
+
+  window.cyclePassengerCam = function() {
+    if (!G.player.ridingDriver) return;
+    G.player.ridingCamMode = ((G.player.ridingCamMode || 0) + 1) % 3;
+    G.player.ridingYawOff = 0;
+    const names = ["Driver Chase View (Behind Vehicle)", "Passenger Windshield Seat View (1st Person)", "Cinematic Aerial View"];
+    toast("Ride Camera: " + names[G.player.ridingCamMode]);
+    updatePassengerRideHud();
+  };
+
+  window.switchPassengerSeat = function() {
+    if (!G.player.ridingDriver) return;
+    const st = window.XyroxSync.getState();
+    const drv = st.players && st.players[G.player.ridingDriver];
+    if (!drv || !drv.inCarName) return;
+    const maxSeats = getVehicleMaxSeats(drv.inCarName);
+    if (maxSeats <= 2) return toast("Only 1 passenger seat on a 2-seater bike!");
+    const taken = new Set([0]);
+    Object.values(st.players || {}).forEach(p => {
+      if (p && p.name !== G.player.name && p.ridingDriver === G.player.ridingDriver && p.ridingSeat > 0) taken.add(p.ridingSeat);
+    });
+    for (let step = 1; step < maxSeats; step++) {
+      const cand = ((G.player.ridingSeat - 1 + step) % (maxSeats - 1)) + 1;
+      if (!taken.has(cand)) {
+        G.player.ridingSeat = cand;
+        const spec = DATA.VEHICLES.find(v => v.name === drv.inCarName);
+        toast(`Moved to ${getSeatLabelName(spec, cand)} (${cand + 1}/${maxSeats})!`);
+        sendFastPlayerDelta(true);
+        updatePassengerRideHud();
+        return;
+      }
+    }
+    toast("No other free seats available!");
+  };
 
   window.boardFriendVehicle = function(driverName) {
     const st = window.XyroxSync.getState();
     const dp = st.players[driverName];
     if (!dp || !dp.inCarName) return toast(`${driverName} is not driving a vehicle right now!`);
+    if (dp.tinyCar) return toast(`${driverName}'s vehicle is Ant-Sized!`);
+    if (isPlayerImmobile()) return toast("You are frozen solid and cannot board a vehicle!");
     if (G.inInterior) exitBuilding3D();
     if (G.player.inCar) toggleVehicle();
     if (dp.region && dp.region !== G.regionId) buildRegionWorld(dp.region);
 
     const maxSeats = getVehicleMaxSeats(dp.inCarName);
-    const takenSeats = new Set([0]); // Driver holds seat 0
+    const takenSeats = new Set([0]);
     Object.values(st.players || {}).forEach(p => {
       if (p.name !== G.player.name && p.ridingDriver === driverName && p.ridingSeat > 0) takenSeats.add(p.ridingSeat);
     });
@@ -2258,28 +2391,36 @@
 
     G.player.ridingDriver = driverName;
     G.player.ridingSeat = freeSeat;
+    G.player.ridingCamMode = 0;
+    G.player.ridingYawOff = 0;
+    G.player.ridingGrace = 120;
     const spec = DATA.VEHICLES.find(v => v.name === dp.inCarName);
     if (spec && spec.bike) {
       G.player.helmetOn = true;
       if (!G.player.animalForm) W3D.setCharacterHelmet(G.playerMesh, true);
-      toast(`Riding Pillion with ${driverName} on ${dp.inCarName} (2/2) — Helmet On!`);
+      toast(`Riding Pillion with ${driverName} on ${dp.inCarName} (2/2) — Tap VIEW or EXIT RIDE anytime!`);
     } else {
       G.player.helmetOn = false;
       if (!G.player.animalForm) W3D.setCharacterHelmet(G.playerMesh, false);
-      toast(`Hopped into ${driverName}'s ${dp.inCarName} (Seat ${freeSeat + 1}/${maxSeats})!`);
+      toast(`Boarded ${driverName}'s ${dp.inCarName} (${getSeatLabelName(spec, freeSeat)} ${freeSeat + 1}/${maxSeats}) — Tap VIEW or EXIT RIDE anytime!`);
     }
-    closeModal(); updateFPSGlassesOverlay(); refreshControlCluster(); syncPlayerToWorld(); updateHUD();
+    closeModal(); updateFPSGlassesOverlay(); refreshControlCluster(); updatePassengerRideHud(); sendFastPlayerDelta(true); updateHUD();
   };
 
   window.exitPassengerRide = function(silent = false) {
     if (!G.player.ridingDriver) return;
     const dName = G.player.ridingDriver;
-    G.player.ridingDriver = ""; G.player.ridingSeat = 0;
+    const drvRp = G.remotePlayers && G.remotePlayers[dName];
+    const baseRy = (drvRp && typeof drvRp.smoothRotY === "number") ? drvRp.smoothRotY : G.player.rotY;
+    G.player.ridingDriver = ""; G.player.ridingSeat = 0; G.player.ridingCamMode = 0; G.player.ridingYawOff = 0;
     G.player.helmetOn = false; if (!G.player.animalForm) W3D.setCharacterHelmet(G.playerMesh, false);
-    G.player.x += 3.2; G.player.y = 0;
-    if (G.playerMesh) G.playerMesh.rotation.set(0, G.player.rotY, 0);
-    updateFPSGlassesOverlay(); refreshControlCluster(); syncPlayerToWorld(); updateHUD();
-    if (!silent) toast(`Exited ${dName}'s vehicle`);
+    G.player.x += Math.cos(baseRy) * 3.4;
+    G.player.z -= Math.sin(baseRy) * 3.4;
+    G.player.y = getExteriorGroundY(G.player.x, G.player.z);
+    G.player.vy = 0;
+    if (G.playerMesh) { G.playerMesh.visible = true; G.playerMesh.rotation.set(0, G.player.rotY, 0); }
+    updateFPSGlassesOverlay(); refreshControlCluster(); updatePassengerRideHud(); sendFastPlayerDelta(true); updateHUD();
+    if (!silent) toast(`Exited ${dName}'s vehicle safely!`);
   };
 
   window.switchMyBabyParent = function() {
@@ -2553,7 +2694,7 @@
     m.position.set(x, 0.5, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.08, vy: 0.06, vz: (Math.random() - 0.5) * 0.08, life: 22, shrink: true });
   }
 
-  // ---------------- v26.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
+  // ---------------- v26.1 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
   let activeWardrobeCat = "outfit";
 
   function getActiveNavTheme() {
@@ -3551,6 +3692,7 @@
     if (bonus > 200) { G.player.money += bonus; playSFX("cash"); toast(`Stunt Eject Bonus +$${bonus}!`); updateHUD(); }
   };
   window.toggleCameraView = function() {
+    if (G.player.ridingDriver) { cyclePassengerCam(); return; }
     G.player.camMode = (G.player.camMode + 1) % 3;
     document.getElementById("crosshair").style.display = (G.player.camMode === 1 && !G.player.inCar && !G.inInterior) ? "block" : "none";
     updateFPSGlassesOverlay(); toast("Camera: " + ["3rd-Person 3D", "1st-Person FPS", "Aerial Drone"][G.player.camMode]);
@@ -4503,6 +4645,7 @@
     if (G.carriedBaby) { dropCarriedBaby(); return; }
     if (G.nearCarryBaby) { pickupBabyTarget(G.nearCarryBaby); return; }
     if (G.regionId === "moon" && G.moonObj && Math.hypot(G.player.x - G.moonObj.returnPos.x, G.player.z - G.moonObj.returnPos.z) < 9.5) { if (MP) MP.handleMoonReturnBoard(); else launchReturnToEarth(true); return; }
+    if (G.nearFriendVehicle && !G.player.inCar && !G.player.ridingDriver) { boardFriendVehicle(G.nearFriendVehicle.name); return; }
     if (G.nearBusStop) { openBusStopMenu(G.nearBusStop); return; }
     if (G.nearBuilding) { enterBuilding3D(G.nearBuilding); return; }
     if (G.nearCustomHouse) { enterBuilding3D({ id: G.nearCustomHouse.id, name: G.nearCustomHouse.houseName, type: "home_starter", interior: "starter_home" }); return; }
@@ -4943,7 +5086,7 @@
       + '<button class="btn-secondary" onclick="openLeaderboard()">LEADERBOARD</button>'
       + '</div>';
 
-    openModal("LIVE MULTIPLAYER ROOMS (v26.0)", modalHtml);
+    openModal("LIVE MULTIPLAYER ROOMS (v26.1)", modalHtml);
   };
 
   function getZoneName(x, z) {
@@ -5236,22 +5379,31 @@
         let trot = p.rotY || 0;
         let ridingBike = false;
 
-        if (p.ridingDriver && playersMap[p.ridingDriver]) {
-          const drv = playersMap[p.ridingDriver];
-          const dSpec = DATA.VEHICLES.find(v => v.name === drv.inCarName);
-          if (dSpec) {
-            const off = getSeatLocalOffset(dSpec, p.ridingSeat || 1);
-            const ry = drv.rotY || 0;
-            tx = (drv.x || 0) + Math.cos(ry) * off.x + Math.sin(ry) * off.z;
-            ty = Math.max(drv.y || 0, getExteriorGroundY(tx, tz)) + off.y;
-            tz = (drv.z || 0) - Math.sin(ry) * off.x + Math.cos(ry) * off.z;
-            trot = ry;
-            ridingBike = !!dSpec.bike;
+        let isRidingSeat = false;
+        if (p.ridingDriver) {
+          const drvIsMe = (p.ridingDriver === G.player.name && G.player.inCar);
+          const drv = drvIsMe ? { x: G.player.x, y: G.player.y, z: G.player.z, rotY: G.player.rotY, inCarName: G.player.inCar.name } : playersMap[p.ridingDriver];
+          const drvRp = (!drvIsMe && G.remotePlayers) ? G.remotePlayers[p.ridingDriver] : null;
+          if (drv && drv.inCarName) {
+            const dSpec = DATA.VEHICLES.find(v => v.name === drv.inCarName);
+            if (dSpec) {
+              const off = getSeatLocalOffset(dSpec, p.ridingSeat || 1);
+              const bx = (drvRp && drvRp.group && drvRp.group.visible) ? drvRp.group.position.x : (drv.x || 0);
+              const by = (drvRp && drvRp.group && drvRp.group.visible) ? drvRp.group.position.y : Math.max(drv.y || 0, getExteriorGroundY(drv.x || 0, drv.z || 0));
+              const bz = (drvRp && drvRp.group && drvRp.group.visible) ? drvRp.group.position.z : (drv.z || 0);
+              const ry = (drvRp && drvRp.group && drvRp.group.visible) ? (drvRp.smoothRotY || 0) : (drv.rotY || 0);
+              tx = bx + Math.cos(ry) * off.x + Math.sin(ry) * off.z;
+              ty = by + off.y;
+              tz = bz - Math.sin(ry) * off.x + Math.cos(ry) * off.z;
+              trot = ry;
+              ridingBike = !!dSpec.bike;
+              isRidingSeat = true;
+            }
           }
         }
 
         const jumpDist = Math.hypot(tx - rp.group.position.x, tz - rp.group.position.z);
-        if (!rp._initialized || jumpDist > 40) {
+        if (isRidingSeat || !rp._initialized || jumpDist > 40) {
           rp.group.position.set(tx, ty, tz);
           rp.smoothRotY = trot;
           rp._initialized = true;
@@ -5296,7 +5448,8 @@
           const spec = DATA.VEHICLES.find(v => v.name === carName);
           rp.charMesh.visible = !!(spec && spec.bike) || !!p.tinyCar;
           if (!pSuit && !pAnimal) W3D.setCharacterHelmet(rp.charMesh, !!(spec && spec.bike));
-          if (!p.tinyCar && !G.player.inCar && !G.player.ridingDriver && !isPlayerAntSized() && Math.hypot(G.player.x - tx, G.player.z - tz) < 11) {
+          const boardDist = (spec && spec.bus) ? 15.5 : 12.5;
+          if (!p.tinyCar && !G.player.inCar && !G.player.ridingDriver && !isPlayerAntSized() && Math.hypot(G.player.x - tx, G.player.z - tz) < boardDist) {
             G.nearFriendVehicle = { name: p.name, carName, maxSeats: getVehicleMaxSeats(carName) };
           }
         } else {
@@ -5304,7 +5457,10 @@
           if (!pSuit && !pAnimal) W3D.setCharacterHelmet(rp.charMesh, ridingBike);
           const moved = Math.hypot(rp.group.position.x - prevX, rp.group.position.z - prevZ) > 0.018;
           const pts = rp.charMesh.userData.parts;
-          if (pts && moved) {
+          if (pts && isRidingSeat) {
+            pts.leftLeg.rotation.x = -1.22; pts.rightLeg.rotation.x = -1.22;
+            pts.leftArm.rotation.x = ridingBike ? -1.05 : -0.78; pts.rightArm.rotation.x = ridingBike ? -1.05 : -0.78;
+          } else if (pts && moved) {
             rp.walkPhase += 0.30; const sw = Math.sin(rp.walkPhase) * 0.68;
             pts.leftLeg.rotation.x = sw; pts.rightLeg.rotation.x = -sw; pts.leftArm.rotation.x = -sw; pts.rightArm.rotation.x = sw;
           } else if (pts) {
@@ -6300,6 +6456,7 @@
             if (G.carriedBaby) dropCarriedBaby();
             rebuildPlayerCharacterMesh();
             updateFrozenAndCarryHud();
+            sendFastPlayerDelta(true);
             spawnBioMistBurst(G.player.x, G.player.y, G.player.z, a.mistCol, 20, G.inInterior);
             playSFX("cash");
           }
@@ -6371,24 +6528,39 @@
       else if (G.posture === "lie") { G.playerMesh.position.set(G.player.x, G.player.y, G.player.z - 1.2); G.playerMesh.rotation.set(-Math.PI / 2, G.player.rotY, 0); if (p) { p.leftLeg.rotation.x = 0; p.rightLeg.rotation.x = 0; } }
       if (Math.hypot(fwd, turn) > 0.65) standUpPosture();
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // MULTI-SEAT PASSENGER MODE (2 ON BIKE / 4 IN CAR)!
+      // v26.1 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
       const drv = (G.worldState.players || {})[G.player.ridingDriver];
-      if (!drv || !drv.inCarName) {
+      const drvRp = G.remotePlayers && G.remotePlayers[G.player.ridingDriver];
+      if (G.player.ridingGrace > 0) G.player.ridingGrace--;
+      if (!drv || (!drv.inCarName && G.player.ridingGrace <= 0)) {
         exitPassengerRide(false);
       } else {
-        const dSpec = DATA.VEHICLES.find(v => v.name === drv.inCarName) || DATA.VEHICLES[0];
+        const carName = drv.inCarName || (drvRp && drvRp.lastCarName) || "";
+        const dSpec = DATA.VEHICLES.find(v => v.name === carName) || DATA.VEHICLES[0];
         const off = getSeatLocalOffset(dSpec, G.player.ridingSeat || 1);
-        const ry = drv.rotY || 0;
-        G.player.x = (drv.x || 0) + Math.cos(ry) * off.x + Math.sin(ry) * off.z;
-        G.player.y = (drv.y || 0) + off.y;
-        G.player.z = (drv.z || 0) - Math.sin(ry) * off.x + Math.cos(ry) * off.z;
+        const hasLiveRp = !!(drvRp && drvRp.group && drvRp.group.visible);
+        const baseX = hasLiveRp ? drvRp.group.position.x : (drv.x || 0);
+        const baseY = hasLiveRp ? drvRp.group.position.y : Math.max(drv.y || 0, getExteriorGroundY(drv.x || 0, drv.z || 0));
+        const baseZ = hasLiveRp ? drvRp.group.position.z : (drv.z || 0);
+        const ry = hasLiveRp ? (drvRp.smoothRotY || 0) : (drv.rotY || 0);
+
+        G.player.x = baseX + Math.cos(ry) * off.x + Math.sin(ry) * off.z;
+        G.player.y = baseY + off.y;
+        G.player.z = baseZ - Math.sin(ry) * off.x + Math.cos(ry) * off.z;
         G.player.rotY = ry;
-        G.playerMesh.visible = (G.player.camMode !== 1);
+        G.player._rideBaseX = baseX; G.player._rideBaseY = baseY; G.player._rideBaseZ = baseZ; G.player._rideSpec = dSpec;
+
+        G.playerMesh.visible = (G.player.ridingCamMode !== 1);
         G.playerMesh.position.set(G.player.x, G.player.y, G.player.z);
         G.playerMesh.rotation.set(dSpec.bike ? 0.18 : 0, ry, 0);
         const p = G.playerMesh.userData.parts;
-        if (p) { p.leftLeg.rotation.x = -1.2; p.rightLeg.rotation.x = -1.2; p.leftArm.rotation.x = -0.95; p.rightArm.rotation.x = -0.95; }
+        if (p) {
+          p.leftLeg.rotation.x = -1.22; p.rightLeg.rotation.x = -1.22;
+          p.leftArm.rotation.x = dSpec.bike ? -1.05 : -0.78;
+          p.rightArm.rotation.x = dSpec.bike ? -1.05 : -0.78;
+        }
         G.fpsModel.visible = false;
+        if (Math.abs(G.player.ridingYawOff || 0) > 0.005) G.player.ridingYawOff *= 0.94;
       }
     } else if (G.player.inCar && !G.inInterior) {
       // === v13.0 NEXT-GEN DRIVING PHYSICS: SPEED-SENSITIVE STEER, BODY ROLL, SQUAT/DIVE, SPRING SUSPENSION & DRIFT SLIP! ===
@@ -6742,18 +6914,43 @@
       G.cashDrops = G.cashDrops.filter(cd => !cd.collected);
       // Live 5-Shot Bio-Dart Gun Projectiles (Direct Hit & Splash -> Guaranteed Citizen & Friend Transformation!)
       G.chemProjectiles.forEach(cp => {
-        cp.x += cp.vx; cp.y += cp.vy; cp.z += cp.vz; cp.life--;
-        cp.mesh.position.set(cp.x, cp.y, cp.z);
-        let directNpc = null, directVehicle = null;
-        for (let i = 0; i < G.npcs.length; i++) {
-          const n = G.npcs[i];
-          if (n.morphFaint > 0) continue;
-          if (cp.chemId === "antidote" && !n.animalForm) continue;
-          if (Math.hypot(n.x - cp.x, n.z - cp.z) < 3.4 && Math.abs((n.y || 0) + 1.4 - cp.y) < 3.0) {
-            directNpc = n; break;
+        if (cp.lockFriend) {
+          const lfPos = getOnlineRemoteFriendPos(cp.lockFriend);
+          if (lfPos) {
+            const hdx = lfPos.x - cp.x, hdy = (lfPos.y + 1.35) - cp.y, hdz = lfPos.z - cp.z;
+            const hlen = Math.max(0.2, Math.hypot(hdx, hdy, hdz));
+            cp.vx = (hdx / hlen) * 3.3; cp.vy = (hdy / hlen) * 3.3; cp.vz = (hdz / hlen) * 3.3;
+            cp.mesh.rotation.y = Math.atan2(cp.vx, cp.vz);
           }
         }
-        if (!directNpc && (cp.chemId === "ant_man" || cp.chemId === "antidote")) {
+        cp.x += cp.vx; cp.y += cp.vy; cp.z += cp.vz; cp.life--;
+        cp.mesh.position.set(cp.x, cp.y, cp.z);
+
+        let directFriend = "", directNpc = null, directVehicle = null;
+
+        for (const rName in G.remotePlayers) {
+          const rp = G.remotePlayers[rName];
+          if (!rp || !rp.group || !rp.group.visible) continue;
+          const fx = rp.group.position.x, fy = rp.group.position.y, fz = rp.group.position.z;
+          const hitR = rp.carMesh ? 4.4 : 3.2;
+          if (Math.hypot(fx - cp.x, fz - cp.z) < hitR && Math.abs((fy + 1.35) - cp.y) < 3.4) {
+            directFriend = rName;
+            break;
+          }
+        }
+
+        if (!directFriend) {
+          for (let i = 0; i < G.npcs.length; i++) {
+            const n = G.npcs[i];
+            if (n.morphFaint > 0) continue;
+            if (cp.chemId === "antidote" && !n.animalForm) continue;
+            if (Math.hypot(n.x - cp.x, n.z - cp.z) < 3.4 && Math.abs((n.y || 0) + 1.4 - cp.y) < 3.0) {
+              directNpc = n; break;
+            }
+          }
+        }
+
+        if (!directFriend && !directNpc && (cp.chemId === "ant_man" || cp.chemId === "antidote")) {
           const vList = gatherShootableVehicles();
           for (let i = 0; i < vList.length; i++) {
             const v = vList[i];
@@ -6766,11 +6963,12 @@
             }
           }
         }
+
         const hitGround = (cp.y <= 0.28 || cp.life <= 0);
-        if (directNpc || directVehicle || hitGround) {
+        if (directFriend || directNpc || directVehicle || hitGround) {
           G.exteriorGroup.remove(cp.mesh);
           cp.done = true;
-          applyBioDartImpact(cp.x, Math.max(0.3, cp.y), cp.z, cp.chemId, cp.color, directNpc, directVehicle);
+          applyBioDartImpact(cp.x, Math.max(0.3, cp.y), cp.z, cp.chemId, cp.color, directNpc, directVehicle, directFriend);
         }
       });
       G.chemProjectiles = G.chemProjectiles.filter(cp => !cp.done);
@@ -7136,13 +7334,13 @@
       else if (G.nearCityBus && !G.player.inCar) { const isT = (G.nearCityBus.tinyScale || 1) < 0.5; prEl.innerHTML = `<span class="svg-ico">${ICO.bus}</span> TAP CAR: ${isT ? "DRIVE ANT-SIZED " : "BOARD / DRIVE "}${G.nearCityBus.spec.name}`; prEl.style.display = "inline-flex"; }
       else if (G.nearBuilding) { prEl.innerHTML = `<span class="svg-ico">${ICO[G.nearBuilding.type === "airport" ? "plane" : G.nearBuilding.type === "taxi_hq" ? "taxi" : G.nearBuilding.type === "hq_labs" ? "flask" : G.nearBuilding.type === "space_center" ? "rocket" : "interact"]}</span> ENTER: ${G.nearBuilding.name}`; prEl.style.display = "inline-flex"; }
       else if (G.nearCustomHouse) { prEl.innerHTML = `<span class="svg-ico">${ICO.home}</span> ENTER: ${G.nearCustomHouse.houseName}`; prEl.style.display = "inline-flex"; }
-      else if (G.nearFriendVehicle && !G.player.inCar && !G.player.ridingDriver) { prEl.innerHTML = `<span class="svg-ico">${ICO.passenger}</span> TAP CAR: RIDE WITH ${G.nearFriendVehicle.name} (${G.nearFriendVehicle.maxSeats}-SEAT)`; prEl.style.display = "inline-flex"; }
+      else if (G.nearFriendVehicle && !G.player.inCar && !G.player.ridingDriver) { prEl.innerHTML = `<span class="svg-ico">${ICO.passenger}</span> TAP ACT / CAR: RIDE WITH ${G.nearFriendVehicle.name} (${G.nearFriendVehicle.maxSeats}-SEAT)`; prEl.style.display = "inline-flex"; }
       else if (G.nearNpc) { prEl.innerHTML = `<span class="svg-ico">${ICO.multi}</span> TALK: ${G.nearNpc.name}`; prEl.style.display = "inline-flex"; }
       else if (G.nearTrafficCar && !G.player.inCar) { const isT = (G.nearTrafficCar.tinyScale || 1) < 0.5; prEl.innerHTML = `<span class="svg-ico">${ICO.car}</span> ${isT ? "TAP CAR: DRIVE ANT-SIZED CAR" : "TAP CAR TO STEAL"}`; prEl.style.display = "inline-flex"; }
       else { prEl.style.display = "none"; }
     }
 
-    // 3D Camera (v26.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
+    // 3D Camera (v26.1 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
     const camMorph = getPlayerMorphSpec();
     const isTinyCarCam = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
     const isAntCam = (isTinyCarCam || G.player.animalForm === "ant_man");
@@ -7159,7 +7357,42 @@
       : G.player.inCar ? 2.5
       : (camMorph && camMorph.camLookY) ? Math.max(0.40, camMorph.camLookY * 1.18)
       : 3.05;
-    if (G.player.camMode === 1) {
+    if (G.player.ridingDriver && !G.inInterior) {
+      // === v26.1 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
+      const dSpec = G.player._rideSpec || DATA.VEHICLES[0];
+      const rx = (G.player._rideBaseX !== undefined) ? G.player._rideBaseX : G.player.x;
+      const ry = (G.player._rideBaseY !== undefined) ? G.player._rideBaseY : G.player.y;
+      const rz = (G.player._rideBaseZ !== undefined) ? G.player._rideBaseZ : G.player.z;
+      const drvYaw = G.player.rotY || 0;
+      const rMode = G.player.ridingCamMode || 0;
+
+      if (rMode === 1) {
+        const seatEyeY = dSpec.bus ? 1.55 : dSpec.bike ? 1.72 : 1.38;
+        const lookYaw = drvYaw + (G.player.ridingYawOff || 0);
+        G.camera.position.set(G.player.x + Math.sin(drvYaw) * 0.25, G.player.y + seatEyeY, G.player.z + Math.cos(drvYaw) * 0.25);
+        G.camera.lookAt(
+          G.player.x + Math.sin(lookYaw) * 28,
+          G.player.y + seatEyeY - G.player.camPitch * 8,
+          G.player.z + Math.cos(lookYaw) * 28
+        );
+      } else if (rMode === 2) {
+        G._camTargetVec.set(rx - Math.sin(drvYaw) * 24 + 10, ry + 32, rz - Math.cos(drvYaw) * 24 + 10);
+        G.camera.position.lerp(G._camTargetVec, 0.14);
+        G.camera.lookAt(rx, ry + 2.0, rz);
+      } else {
+        const isLand = (G.camera.aspect > 1.25);
+        const landScale = isLand ? 0.86 : 1.0;
+        const dist = (dSpec.bus ? 19.5 : dSpec.cat === "air" ? 18.5 : dSpec.bike ? 9.4 : 14.8) * landScale;
+        const height = (dSpec.bus ? 7.8 : dSpec.cat === "air" ? 7.0 : dSpec.bike ? 4.4 : 6.0) * landScale;
+        const chaseYaw = drvYaw + Math.PI + (G.player.ridingYawOff || 0);
+        const camX = rx + Math.sin(chaseYaw) * dist;
+        const camZ = rz + Math.cos(chaseYaw) * dist;
+        const camFloor = getExteriorGroundY(camX, camZ);
+        G._camTargetVec.set(camX, Math.max(camFloor + 0.5, ry + height + G.player.camPitch * 7), camZ);
+        G.camera.position.lerp(G._camTargetVec, 0.18);
+        G.camera.lookAt(rx + Math.sin(drvYaw) * 4.0, ry + (dSpec.bus ? 3.2 : 2.15), rz + Math.cos(drvYaw) * 4.0);
+      }
+    } else if (G.player.camMode === 1) {
       G.camera.position.set(G.player.x, G.player.y + eyeH, G.player.z);
       G.camera.lookAt(G.player.x - Math.sin(G.player.camYaw) * 20, G.player.y + eyeH - G.player.camPitch * 12, G.player.z - Math.cos(G.player.camYaw) * 20);
     } else if (G.player.camMode === 2 && !G.inInterior) {
@@ -7176,9 +7409,9 @@
         lookY = 0.36;
         pitchScale = 1.6;
       } else if (G.player.inCar) {
-        dist = (G.player.inCar.bike ? 9.2 : 14.8) * landScale;
-        height = (G.player.inCar.bike ? 4.3 : 6.0) * landScale;
-        lookY = 2.15;
+        dist = (G.player.inCar.bus ? 19.2 : G.player.inCar.bike ? 9.2 : 14.8) * landScale;
+        height = (G.player.inCar.bus ? 7.6 : G.player.inCar.bike ? 4.3 : 6.0) * landScale;
+        lookY = G.player.inCar.bus ? 3.2 : 2.15;
         pitchScale = 8;
       } else if (camMorph && camMorph.camDist) {
         dist = (G.inInterior ? Math.min(7.0, camMorph.camDist) : camMorph.camDist) * landScale;
@@ -7215,7 +7448,7 @@
     if (G.isMobileDevice && G.renderer.shadowMap.enabled && frame % 2 === 0) G.renderer.shadowMap.needsUpdate = true;
     G.renderer.render(G.scene, G.camera);
 
-    // v26.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
+    // v26.1 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
     if (mctx && frame % 3 === 0) {
       const mw = miniCanvas.width, mh = miniCanvas.height;
       const nav = getActiveNavTheme();
@@ -7330,7 +7563,7 @@
     try {
       init3DScene();
     } catch (err) {
-      console.error("Xyrox v26.0 init3DScene error:", err);
+      console.error("Xyrox v26.1 init3DScene error:", err);
       const ltxt = document.getElementById("introLoadText");
       if (ltxt) {
         ltxt.style.color = "#fca5a5";

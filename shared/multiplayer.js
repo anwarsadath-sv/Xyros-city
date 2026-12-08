@@ -623,6 +623,9 @@ window.XyroxMP = (function() {
   function broadcastBioMorphHit(targetName, form, byName) {
     window.XyroxSync.sendMPEvent("BIO_MORPH_HIT", { targetName, form: form || "", by: byName || (ctx && ctx.G.player.name) || "Friend" });
   }
+  function broadcastBioSplash(region, x, y, z, color) {
+    window.XyroxSync.sendMPEvent("BIO_SPLASH_FX", { region, x: Number(x.toFixed(2)), y: Number(y.toFixed(2)), z: Number(z.toFixed(2)), color });
+  }
   function broadcastBabyCarry(targetName, carrierName) {
     window.XyroxSync.sendMPEvent("BABY_CARRY_SET", { targetName, carrierName: carrierName || "" });
   }
@@ -685,6 +688,10 @@ window.XyroxMP = (function() {
     } else if (ev.kind === "BIO_MORPH_HIT") {
       if (p.targetName === G.player.name && ctx.applyIncomingMorphHit) {
         ctx.applyIncomingMorphHit(p.form || "", p.by || "Friend");
+      }
+    } else if (ev.kind === "BIO_SPLASH_FX") {
+      if (p.region === G.regionId && !G.inInterior && ctx.spawnRemoteBioSplash) {
+        ctx.spawnRemoteBioSplash(p.x, p.y, p.z, p.color);
       }
     } else if (ev.kind === "BABY_CARRY_SET") {
       if (p.targetName === G.player.name && ctx.applyIncomingBabyCarry) {
@@ -770,6 +777,6 @@ window.XyroxMP = (function() {
     openSpaceCheckIn, buyGroupSpacePasses, handleSpaceRocketBoard, quickEquipAndBoardRocket, confirmSpaceRocketBoard,
     handleMoonReturnBoard, quickJoinLobby, leaveLobby, forceLaunchLobby,
     broadcastSpaceStageSplit, broadcastSpaceFlyMoon, broadcastElevatorRide, broadcastBusRide, broadcastTurfBall,
-    broadcastBioMorphHit, broadcastBabyCarry, broadcastVehicleShrink
+    broadcastBioMorphHit, broadcastBioSplash, broadcastBabyCarry, broadcastVehicleShrink
   };
 })();

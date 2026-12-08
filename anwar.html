@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v26.0 Wardrobe Studio, Pro GPS Nav & Ultra Graphics VIP</title>
+  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v26.1 Wardrobe Studio, Pro GPS Nav & Ultra Graphics VIP</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="shared/style.css?v=26.0">
+  <link rel="stylesheet" href="shared/style.css?v=26.1">
 </head>
 <body>
   <div id="introOverlay">
     <div class="intro-top-bar">
       <span class="studio-tag gold">FOUNDER VIP EDITION</span>
-      <span class="studio-tag">GTA CHUNK STREAMING + HYPER CITY v26.0 WARDROBE STUDIO • PRO GPS RADAR • v26.0 WORKING PRO MULTIPLAYER • 60 FPS MOBILE TURBO • 16 CHEMICALS</span>
+      <span class="studio-tag">GTA CHUNK STREAMING + HYPER CITY v26.1 WARDROBE STUDIO • PRO GPS RADAR • v26.1 MP BIO-GUN FIX • CO-OP PASSENGER RIDE VIEW • 60 FPS TURBO</span>
     </div>
     <div class="intro-center">
       <div class="intro-title">Welcome to Anwar's Xyrox City</div>
@@ -53,7 +53,7 @@
   <div class="rotate-card">
     <div class="rotate-icon-anim" data-ico="rotate"></div>
     <h2 style="color:#38bdf8;font-size:18px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">LANDSCAPE VIEW RECOMMENDED</h2>
-    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v26.0 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
+    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v26.1 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
     <button class="btn-primary cyan" style="margin-bottom:10px;" onclick="enterLandscapeFullscreen(true)">
       <span class="svg-ico" data-ico="fullscreen"></span> LOCK LANDSCAPE FULLSCREEN
     </button>
@@ -112,6 +112,17 @@
     <div id="frozenSub">You cannot move — Drag screen to look 360&deg;. Ask a friend to cure you!</div>
   </div>
   <button class="btn-primary" id="rescueMedicBtn" style="width:auto;padding:6px 11px;font-size:10.5px;white-space:nowrap;" onclick="callHQLabsRescueMedic()">CALL RESCUE MEDIC</button>
+</div>
+<div id="passengerRideHud">
+  <div class="pr-info">
+    <div id="prTitle">RIDING WITH FRIEND</div>
+    <div id="prSub">Seat 2/4 &bull; Driver Chase View</div>
+  </div>
+  <div class="pr-btns">
+    <button class="btn-secondary" style="padding:5px 9px;font-size:10px;" onclick="cyclePassengerCam()">VIEW</button>
+    <button class="btn-primary cyan" style="width:auto;padding:5px 9px;font-size:10px;" onclick="switchPassengerSeat()">SEAT</button>
+    <button class="btn-danger" style="padding:5px 10px;font-size:10px;" onclick="exitPassengerRide(false)">EXIT RIDE</button>
+  </div>
 </div>
 <div id="crosshair"></div>
 
@@ -487,7 +498,7 @@
 
 <script>
 (function() {
-  var VER = "26.0";
+  var VER = "26.1";
   try {
     var _invP = new URLSearchParams(window.location.search || "");
     var _invR = (_invP.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -577,7 +588,7 @@
   function loadEngineSeq(idx) {
     if (idx >= engineScripts.length) return;
     var pct = 28 + Math.round((idx / engineScripts.length) * 45);
-    setBoot("Loading Xyrox v26.0 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
+    setBoot("Loading Xyrox v26.1 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
     loadScriptWithTimeout(engineScripts[idx] + "?v=" + VER, 12000, function() {
       loadEngineSeq(idx + 1);
     }, function() {

@@ -176,9 +176,34 @@ window.XyroxMP = (function() {
     const link = window.XyroxSync.getShareableInviteLink ? window.XyroxSync.getShareableInviteLink() : "";
     if (!link) { ctx && ctx.toast("Host a Room in MULTI first to get a 1-Tap Invite Link!"); return; }
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).catch(() => {});
+      } else {
+        const ta = document.createElement("textarea"); ta.value = link; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+      }
     } catch (e) {}
     ctx && ctx.toast("Invite Link Copied! Send it to friends — they auto-join your Room!");
+  }
+
+  function shareInviteNative() {
+    const rc = window.XyroxSync.roomCode;
+    const link = window.XyroxSync.getShareableInviteLink ? window.XyroxSync.getShareableInviteLink() : "";
+    if (!rc || !link) { ctx && ctx.toast("Tap HOST ROOM first to generate your Invite Link!"); return; }
+    if (navigator.share) {
+      navigator.share({
+        title: "Join my Anwar's Xyrox City 3D Room!",
+        text: "Join my Xyrox City 3D Multiplayer Room (" + rc + ")! Tap this link to spawn right next to me:",
+        url: link
+      }).catch(() => copyInviteLink());
+    } else {
+      copyInviteLink();
+    }
+  }
+
+  function triggerPartyFireworks() {
+    if (!ctx) return;
+    if (typeof window.launchFireworks === "function") window.launchFireworks();
+    window.XyroxSync.sendMPEvent("MP_FIREWORKS", { from: ctx.G.player.name, x: ctx.G.player.x, z: ctx.G.player.z });
   }
 
   function summonSquadToMe() {
@@ -440,10 +465,18 @@ window.XyroxMP = (function() {
             <p>Space Mission Pass: <b>${hasPass ? 'CLEARED' : 'PENDING'}</b> &bull; 3D Space Suit: <b>${G.player.spaceSuit ? 'WORN' : 'NOT WORN'}</b></p>
           </div>
         </div>
-        <button class="btn-primary" style="margin-bottom:8px;" onclick="closeModal();G.spacePrep.checkedIn=true;toggleAstronautSpaceSuit(true);XyroxMP.confirmSpaceRocketBoard();">EQUIP SPACE SUIT &amp; BOARD ROCKET!</button>
+        <button class="btn-primary" style="margin-bottom:8px;" onclick="XyroxMP.quickEquipAndBoardRocket();">EQUIP SPACE SUIT &amp; BOARD ROCKET!</button>
         <button class="btn-secondary" style="width:100%;" onclick="closeModal();">WALK TO BAY 1 &amp; 2 FIRST</button>`);
       return;
     }
+    confirmSpaceRocketBoard();
+  }
+
+  function quickEquipAndBoardRocket() {
+    if (!ctx) return;
+    ctx.closeModal();
+    ctx.G.spacePrep.checkedIn = true;
+    if (typeof window.toggleAstronautSpaceSuit === "function") window.toggleAstronautSpaceSuit(true);
     confirmSpaceRocketBoard();
   }
 
@@ -622,6 +655,12 @@ window.XyroxMP = (function() {
         ctx.playSFX("scan_ok");
         ctx.toast(`${p.playerName} joined your Multiplayer Room! Look around or tap SUMMON ALL!`);
         updateSquadHud();
+        if (ctx.refreshMPModalIfOpen) ctx.refreshMPModalIfOpen();
+      }
+    } else if (ev.kind === "MP_FIREWORKS") {
+      if (p.from !== G.player.name && typeof window.launchFireworks === "function") {
+        window.launchFireworks();
+        ctx.toast(`${p.from} launched a Squad Fireworks Party!`);
       }
     } else if (ev.kind === "SUMMON_SQUAD") {
       if (p.hostName === G.player.name) return;
@@ -725,10 +764,10 @@ window.XyroxMP = (function() {
 
   return {
     init, getSquad, isMultiplayerActive, getCrewSnapshot, getMySpaceInteriorTag,
-    updateSquadHud, updateLobbyBanner, copyRoomCode, copyInviteLink, summonSquadToMe,
+    updateSquadHud, updateLobbyBanner, copyRoomCode, copyInviteLink, shareInviteNative, triggerPartyFireworks, summonSquadToMe,
     openQuickChat, sendQuickChatMsg, sendWaveEmote,
     openAirportCheckIn, buyGroupFlightTickets, handleAirportGateBoard,
-    openSpaceCheckIn, buyGroupSpacePasses, handleSpaceRocketBoard, confirmSpaceRocketBoard,
+    openSpaceCheckIn, buyGroupSpacePasses, handleSpaceRocketBoard, quickEquipAndBoardRocket, confirmSpaceRocketBoard,
     handleMoonReturnBoard, quickJoinLobby, leaveLobby, forceLaunchLobby,
     broadcastSpaceStageSplit, broadcastSpaceFlyMoon, broadcastElevatorRide, broadcastBusRide, broadcastTurfBall,
     broadcastBioMorphHit, broadcastBabyCarry, broadcastVehicleShrink

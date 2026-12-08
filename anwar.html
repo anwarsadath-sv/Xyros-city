@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v25.1 Wardrobe Studio, Pro GPS Nav & Ultra Graphics VIP</title>
+  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v26.0 Wardrobe Studio, Pro GPS Nav & Ultra Graphics VIP</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="shared/style.css?v=25.1">
+  <link rel="stylesheet" href="shared/style.css?v=26.0">
 </head>
 <body>
   <div id="introOverlay">
     <div class="intro-top-bar">
       <span class="studio-tag gold">FOUNDER VIP EDITION</span>
-      <span class="studio-tag">GTA CHUNK STREAMING + HYPER CITY v25.1 WARDROBE STUDIO • PRO GPS RADAR • v25.1 MASTER ADMIN • ZERO-FLICKER ULTRA 3D • PRO MULTIPLAYER • 16 CHEMICALS</span>
+      <span class="studio-tag">GTA CHUNK STREAMING + HYPER CITY v26.0 WARDROBE STUDIO • PRO GPS RADAR • v26.0 WORKING PRO MULTIPLAYER • 60 FPS MOBILE TURBO • 16 CHEMICALS</span>
     </div>
     <div class="intro-center">
       <div class="intro-title">Welcome to Anwar's Xyrox City</div>
@@ -53,7 +53,7 @@
   <div class="rotate-card">
     <div class="rotate-icon-anim" data-ico="rotate"></div>
     <h2 style="color:#38bdf8;font-size:18px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">LANDSCAPE VIEW RECOMMENDED</h2>
-    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v25.1 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
+    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v26.0 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
     <button class="btn-primary cyan" style="margin-bottom:10px;" onclick="enterLandscapeFullscreen(true)">
       <span class="svg-ico" data-ico="fullscreen"></span> LOCK LANDSCAPE FULLSCREEN
     </button>
@@ -487,7 +487,20 @@
 
 <script>
 (function() {
-  var VER = "25.1";
+  var VER = "26.0";
+  try {
+    var _invP = new URLSearchParams(window.location.search || "");
+    var _invR = (_invP.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    if (_invR.length >= 3) {
+      var _sub = document.querySelector(".intro-subtitle");
+      if (_sub) {
+        var _b = document.createElement("div");
+        _b.style.cssText = "margin-top:8px;padding:6px 12px;border-radius:10px;background:rgba(22,163,74,0.22);border:1.5px solid #4ade80;color:#86efac;font-size:11.5px;font-weight:800;";
+        _b.textContent = "INVITED TO MULTIPLAYER ROOM: " + _invR + " — Login to Auto-Join Your Friend!";
+        _sub.parentNode.insertBefore(_b, _sub.nextSibling);
+      }
+    }
+  } catch (e) {}
   (function loadPeerJSFallback(idx) {
     var urls = [
       "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
@@ -564,7 +577,7 @@
   function loadEngineSeq(idx) {
     if (idx >= engineScripts.length) return;
     var pct = 28 + Math.round((idx / engineScripts.length) * 45);
-    setBoot("Loading Xyrox v25.1 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
+    setBoot("Loading Xyrox v26.0 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
     loadScriptWithTimeout(engineScripts[idx] + "?v=" + VER, 12000, function() {
       loadEngineSeq(idx + 1);
     }, function() {

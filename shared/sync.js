@@ -644,8 +644,48 @@ window.XyroxSync = {
     this.triggerDisconnect("manual");
   },
 
+
+  // On-demand multi-CDN PeerJS loader so HOST/JOIN never fail if CDN was slow!
+  ensurePeerJS(cb) {
+    if (typeof window.Peer !== "undefined") { cb(true); return; }
+    const urls = [
+      "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
+      "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"
+    ];
+    let done = false;
+    const finish = (ok) => { if (done) return; done = true; cb(ok); };
+    let waitTicks = 0;
+    const tryLoad = (idx) => {
+      if (done) return;
+      if (typeof window.Peer !== "undefined") { finish(true); return; }
+      if (idx >= urls.length) { finish(false); return; }
+      const s = document.createElement("script");
+      s.src = urls[idx];
+      s.async = true;
+      const t = setTimeout(() => { try { s.remove(); } catch (e) {} tryLoad(idx + 1); }, 5500);
+      s.onload = () => { clearTimeout(t); if (typeof window.Peer !== "undefined") finish(true); else tryLoad(idx + 1); };
+      s.onerror = () => { clearTimeout(t); tryLoad(idx + 1); };
+      document.head.appendChild(s);
+    };
+    const poll = setInterval(() => {
+      waitTicks++;
+      if (typeof window.Peer !== "undefined") { clearInterval(poll); finish(true); }
+      else if (waitTicks >= 8) { clearInterval(poll); tryLoad(0); }
+    }, 150);
+  },
+
   hostRoom(customCode, onReady) {
-    if (typeof Peer === "undefined") { onReady({ ok: false, msg: "PeerJS still loading or offline. Multi-tab local sync works offline!" }); return; }
+    this.ensurePeerJS((loaded) => {
+      if (!loaded || typeof window.Peer === "undefined") {
+        onReady({ ok: false, msg: "Could not load PeerJS (check internet). Local same-device multi-tab sync still works!" });
+        return;
+      }
+      this._doHostRoom(customCode, onReady);
+    });
+  },
+
+  _doHostRoom(customCode, onReady) {
     this._manualDisconnect = false;
     this._reconnectAttempts = 0;
     this._stopPingMonitor();
@@ -662,7 +702,8 @@ window.XyroxSync = {
 
     this.connStatus = "connecting";
     try {
-      this.peer = new Peer(code, { config: PEER_ICE_CONFIG, pingInterval: 5000, debug: 0 });
+      const useSecure = (typeof location !== "undefined" && location.protocol === "https:");
+      this.peer = new Peer(code, { secure: useSecure, config: PEER_ICE_CONFIG, pingInterval: 5000, debug: 0 });
       this.peer.on("open", (id) => {
         this.roomCode = id; this.isHost = true; this.connStatus = "connected"; this._reconnectAttempts = 0;
         this._startPingMonitor();
@@ -677,6 +718,7 @@ window.XyroxSync = {
         conn.on("open", () => {
           this._lastSentAppHash = "";
           conn.send({ type: "STATE_UPDATE", state: this.getState() });
+          this.notifyListeners(this.getState());
           setTimeout(() => {
             this.sendMPEvent("HOST_WELCOME", { hostName: this.localPlayerName, roomCode: this.roomCode });
           }, 260);
@@ -705,7 +747,18 @@ window.XyroxSync = {
   },
 
   joinRoom(code, onReady) {
-    if (typeof Peer === "undefined") { onReady({ ok: false, msg: "PeerJS still loading or offline. Check internet!" }); return; }
+    const target = (code || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    if (!target) { onReady({ ok: false, msg: "Please enter a Room Code (e.g. XYROX-1234)!" }); return; }
+    this.ensurePeerJS((loaded) => {
+      if (!loaded || typeof window.Peer === "undefined") {
+        onReady({ ok: false, msg: "Could not load PeerJS (check internet & try again)." });
+        return;
+      }
+      this._doJoinRoom(target, onReady);
+    });
+  },
+
+  _doJoinRoom(code, onReady) {
     const target = (code || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
     if (!target) { onReady({ ok: false, msg: "Enter Room Code!" }); return; }
 
@@ -727,7 +780,8 @@ window.XyroxSync = {
 
     this.connStatus = "connecting";
     try {
-      this.peer = new Peer(undefined, { config: PEER_ICE_CONFIG, pingInterval: 5000, debug: 0 });
+      const useSecure = (typeof location !== "undefined" && location.protocol === "https:");
+      this.peer = new Peer(undefined, { secure: useSecure, config: PEER_ICE_CONFIG, pingInterval: 5000, debug: 0 });
       this.peer.on("open", () => {
         const conn = this.peer.connect(target, { reliable: true, serialization: "json" });
         this._bindPeerConn(conn);

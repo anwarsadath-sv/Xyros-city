@@ -22,7 +22,7 @@
       ltxt.style.color = "#fca5a5";
       ltxt.innerHTML = "Missing: " + _missingAssets.join(", ") + ' — <a href="javascript:location.reload()" style="color:#38bdf8;text-decoration:underline;font-weight:800;">TAP TO RETRY</a>';
     }
-    console.error("Xyrox v25.1 missing assets:", _missingAssets);
+    console.error("Xyrox v26.0 missing assets:", _missingAssets);
     return;
   }
 
@@ -246,6 +246,7 @@
     c.appendChild(el); setTimeout(() => el.remove(), 3500);
   }
   window.xyroxToast = toast;
+  window.toast = toast;
 
   function hydrateSVGIcons() {
     document.querySelectorAll("[data-ico]").forEach(el => {
@@ -272,8 +273,11 @@
     G._smokeGeo = new THREE.DodecahedronGeometry(3.2, 0);
     G._smokeMatW = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.78 });
     G._smokeMatG = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.78 });
+    const _isMobInit = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+    G.isMobileDevice = _isMobInit;
     G.renderer.shadowMap.enabled = true;
-    G.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    G.renderer.shadowMap.type = _isMobInit ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    if (_isMobInit) { G.renderer.shadowMap.autoUpdate = false; G.renderer.shadowMap.needsUpdate = true; }
     if (THREE.ACESFilmicToneMapping) {
       G.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       G.renderer.toneMappingExposure = G.prefs.exposure || 1.12;
@@ -281,7 +285,8 @@
     container.innerHTML = ""; container.appendChild(G.renderer.domElement);
 
     if (SHD.setMaxAnisotropy && G.renderer.capabilities && G.renderer.capabilities.getMaxAnisotropy) {
-      SHD.setMaxAnisotropy(G.renderer.capabilities.getMaxAnisotropy());
+      const hwAniso = G.renderer.capabilities.getMaxAnisotropy();
+      SHD.setMaxAnisotropy(_isMobInit ? Math.min(4, hwAniso) : Math.min(8, hwAniso));
     }
     const envTex = SHD.createPBRReflectionEnv(G.renderer);
     if (envTex) G.scene.environment = envTex;
@@ -300,11 +305,12 @@
     G.sunLight = new THREE.DirectionalLight(0xfff4d6, 1.48);
     G.sunLight.position.set(130, 195, -95);
     G.sunLight.castShadow = true;
-    G.sunLight.shadow.mapSize.width = 1024; G.sunLight.shadow.mapSize.height = 1024;
-    G.sunLight.shadow.camera.near = 20; G.sunLight.shadow.camera.far = 480;
+    const shRes = _isMobInit ? 512 : 1024;
+    G.sunLight.shadow.mapSize.width = shRes; G.sunLight.shadow.mapSize.height = shRes;
+    G.sunLight.shadow.camera.near = 20; G.sunLight.shadow.camera.far = _isMobInit ? 360 : 480;
     G.sunLight.shadow.bias = -0.0009;
     if (G.sunLight.shadow.normalBias !== undefined) G.sunLight.shadow.normalBias = 0.04;
-    const d = 112; // Tight crisp shadow frustum = ultra-sharp shadows at 4x faster FPS!
+    const d = _isMobInit ? 76 : 112;
     G.sunLight.shadow.camera.left = -d; G.sunLight.shadow.camera.right = d;
     G.sunLight.shadow.camera.top = d; G.sunLight.shadow.camera.bottom = -d;
     G.exteriorGroup.add(G.sunLight); G.exteriorGroup.add(G.sunLight.target);
@@ -393,7 +399,7 @@
     if (G.taxiJob.active) clearTaxiMissionProps();
     G.moonObj = null;
     if (regionId === "moon" && SPACE && SPACE.buildMoonWorld3D) {
-      // === v25.1 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
+      // === v26.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.moonObj = SPACE.buildMoonWorld3D(G.regionContentGroup);
@@ -1458,6 +1464,13 @@
           }
         },
         applyAdminCommand: (cmd) => handleAdminLiveCommand(cmd),
+        refreshMPModalIfOpen: () => {
+          const gm = document.getElementById("genericModal");
+          const mt = document.getElementById("modalTitle");
+          if (gm && gm.style.display === "flex" && mt && mt.textContent.includes("MULTIPLAYER")) {
+            openMultiplayerModal();
+          }
+        },
         warpToSummonTarget: (t) => {
           if (!t) return;
           if (G.player.inCar) toggleVehicle();
@@ -1510,7 +1523,7 @@
         });
       }, 900);
     } else {
-      toast(`Welcome to Anwar's Xyrox City v25.1 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
+      toast(`Welcome to Anwar's Xyrox City v26.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
     }
   };
 
@@ -2540,7 +2553,7 @@
     m.position.set(x, 0.5, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.08, vy: 0.06, vz: (Math.random() - 0.5) * 0.08, life: 22, shrink: true });
   }
 
-  // ---------------- v25.1 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
+  // ---------------- v26.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
   let activeWardrobeCat = "outfit";
 
   function getActiveNavTheme() {
@@ -3195,15 +3208,18 @@
     const isMobile = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
     const isLand = window.innerWidth > window.innerHeight;
     const dpr = window.devicePixelRatio || 1;
-    const highCap = isMobile ? (isLand ? 1.65 : 1.4) : 1.75;
-    const ultraCap = isMobile ? (isLand ? 2.0 : 1.75) : 2.0;
-    const pr = g === "low" ? 0.85
-             : g === "medium" ? Math.min(dpr, 1.15)
-             : g === "high" ? Math.min(dpr, highCap)
-             : Math.min(dpr, ultraCap);
-    window._xyroxUseClearcoat = (g === "ultra" || g === "high");
+    const highCap = isMobile ? 1.25 : 1.65;
+    const ultraCap = isMobile ? 1.55 : 2.0;
+    const autoDprCap = G._autoDprCap || 2.0;
+    const rawPr = g === "low" ? 0.82
+                : g === "medium" ? Math.min(dpr, 1.0)
+                : g === "high" ? Math.min(dpr, highCap)
+                : Math.min(dpr, ultraCap);
+    const pr = Math.min(rawPr, autoDprCap);
+    window._xyroxUseClearcoat = (g === "ultra" || (!isMobile && g === "high"));
     G.renderer.setPixelRatio(pr);
     G.renderer.shadowMap.enabled = (g !== "low");
+    if (G.renderer.shadowMap.enabled && isMobile) G.renderer.shadowMap.needsUpdate = true;
     if (THREE.ACESFilmicToneMapping) G.renderer.toneMappingExposure = G.prefs.exposure || 1.16;
     const cl = document.getElementById("cinematicLens"); if (cl) cl.style.display = (G.prefs.cinGlow !== false) ? "block" : "none";
     if (G.oceanMat) G.oceanMat.uniforms.uWaveScale.value = G.prefs.waterWaves ? 0.44 : 0.0;
@@ -4535,7 +4551,7 @@
     } else if (type === "bunker") {
       openModal("UNDERGROUND BUNKER & CHOP SHOP", `
         <div class="item-card"><div><h4>Sell Stolen Car (Chop Shop)</h4><p>+$22,000 Payout</p></div><button class="btn-primary" style="width:auto;padding:7px 12px;" onclick="sellStolenCar()">SELL (+$22K)</button></div>
-        <div class="item-card"><div><h4>Police Signal Jammer</h4></div><button class="btn-secondary" onclick="G.player.wanted=0;deactivatePolice();updateHUD();toast('Police cleared!');closeModal();">CLEAR COPS</button></div>
+        <div class="item-card"><div><h4>Police Signal Jammer</h4></div><button class="btn-secondary" onclick="clearBunkerPolice()">CLEAR COPS</button></div>
         <div class="item-card"><div><h4>Smuggling Contract</h4><p>+$45,000 • 2-Star Risk</p></div><button class="btn-danger" onclick="commitHeist('Underworld Contract', 45000, 2)">RUN JOB</button></div>`);
     } else if (type === "real_estate") {
       openModal("REAL ESTATE & HOME ARCHITECT", `
@@ -4678,7 +4694,10 @@
     openModal(`${getRegion().name} DIRECTORY`, shops.map(b => `<div class="item-card"><div><h4>${b.name}</h4><p>Walk-in 3D Interior</p></div><button class="btn-secondary" onclick="setGPSWaypointFromUI(${b.x},${b.z},'${b.name}')">GPS ROUTE</button></div>`).join(""));
   }
 
-  function openBankApp(atBank = false) {
+  window.clearBunkerPolice = function() {
+    G.player.wanted = 0; deactivatePolice(); updateHUD(); toast("Police wanted level cleared!"); closeModal();
+  };
+  window.openBankApp = function openBankApp(atBank = false) {
     const st = window.XyroxSync.getState(), others = Object.keys(st.players).filter(n => n !== G.player.name);
     const pOpts = (others.length ? others : ["Anwar Sath"]).map(n => `<option value="${n}">${n}</option>`).join("");
     const myCars = (G.player.cars || []).map(c => `<option value="${c}">${c}</option>`).join("");
@@ -4755,7 +4774,7 @@
     else toast("Invalid or VIP-only code!");
     updateHUD(); closeModal();
   };
-  function openLeaderboard() {
+  window.openLeaderboard = function openLeaderboard() {
     const list = Object.values(window.XyroxSync.getState().players).sort((a, b) => b.money - a.money);
     openModal("BILLIONAIRE LEADERBOARD", list.map((p, idx) => `<div class="item-card"><div><h4>#${idx + 1} ${p.name} ${p.isVIP ? '[VIP]' : ''}</h4><p>Region: ${(p.region || 'xyrox').toUpperCase()} | Cars: ${(p.cars||[]).length}</p></div><div class="price-tag">$${p.money.toLocaleString()}</div></div>`).join(""));
   }
@@ -4763,83 +4782,168 @@
   window.setMultiplayerSyncRate = function(rate) {
     G.prefs.mpRate = rate || "smooth";
     window.XyroxSync.saveLocalPrefs(G.prefs);
-    toast(`MP Sync Mode: ${rate === "smooth" ? "ULTRA SMOOTH 16Hz" : rate === "balanced" ? "BALANCED 10Hz" : "DATA SAVER 6Hz"}`);
+    toast("MP Sync Mode: " + (rate === "smooth" ? "ULTRA SMOOTH 16Hz" : rate === "balanced" ? "BALANCED 10Hz" : "DATA SAVER 6Hz"));
+    openMultiplayerModal();
+  };
+
+  function setMpModalStatus(msg, color = "#38bdf8") {
+    const el = document.getElementById("mpLiveStatus");
+    if (el) {
+      el.textContent = msg;
+      el.style.color = color;
+      el.style.borderColor = color;
+      el.style.display = "block";
+    }
+  }
+
+  window.mpHostRoomUI = function() {
+    const inp = document.getElementById("joinRoomInp");
+    const btn = document.getElementById("mpHostBtn");
+    const customCode = inp ? inp.value.trim() : "";
+    if (btn) { btn.disabled = true; btn.textContent = "HOSTING..."; }
+    setMpModalStatus("Connecting to PeerJS Cloud & creating your Room...", "#facc15");
+    toast("Creating Online Multiplayer Room...");
+    window.XyroxSync.hostRoom(customCode, (r) => {
+      toast(r.msg);
+      if (r.ok) {
+        sendFastPlayerDelta(true);
+        if (window.XyroxMP) XyroxMP.updateSquadHud();
+        openMultiplayerModal();
+        setMpModalStatus("ROOM LIVE: " + r.code + " — Tap SHARE INVITE or COPY CODE for your friend!", "#4ade80");
+      } else {
+        if (btn) { btn.disabled = false; btn.textContent = "HOST ROOM"; }
+        setMpModalStatus(r.msg || "Could not host room. Check internet & retry!", "#f87171");
+      }
+    });
+  };
+
+  window.mpJoinRoomUI = function() {
+    const inp = document.getElementById("joinRoomInp");
+    const btn = document.getElementById("mpJoinBtn");
+    const code = inp ? inp.value.trim().toUpperCase() : "";
+    if (!code) {
+      setMpModalStatus("Type your friend's Room Code first (e.g. XYROX-1234)!", "#facc15");
+      toast("Enter your friend's Room Code first!");
+      if (inp) inp.focus();
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = "JOINING..."; }
+    setMpModalStatus("Connecting to Room " + code + "...", "#facc15");
+    toast("Joining Room " + code + "...");
+    window.XyroxSync.joinRoom(code, (r) => {
+      toast(r.msg);
+      if (r.ok) {
+        sendFastPlayerDelta(true);
+        if (window.XyroxMP) XyroxMP.updateSquadHud();
+        openMultiplayerModal();
+        setMpModalStatus("CONNECTED TO ROOM " + r.code + "! Spawning near your friend...", "#4ade80");
+      } else {
+        if (btn) { btn.disabled = false; btn.textContent = "JOIN ROOM"; }
+        setMpModalStatus(r.msg || "Could not connect to Room. Check code & retry!", "#f87171");
+      }
+    });
+  };
+
+  window.mpLeaveRoomUI = function() {
+    window.XyroxSync.disconnectMultiplayer(G.player.name);
+    if (window.XyroxMP) XyroxMP.updateSquadHud();
+    toast("Disconnected from Multiplayer Room.");
+    openMultiplayerModal();
+  };
+
+  window.mpSendChatUI = function() {
+    const inp = document.getElementById("mpChatInput");
+    if (!inp || !inp.value.trim()) return;
+    const msg = inp.value.trim();
+    window.XyroxSync.sendChat(G.player.name, msg);
+    attachChatBubbleToMesh(G.playerMesh, G.player.name, msg);
+    inp.value = "";
     openMultiplayerModal();
   };
 
   window.openMultiplayerModal = function() {
     const st = window.XyroxSync.getState();
-    const chatHtml = (st.chat || []).slice(-10).map(c => `<div style="font-size:11.5px;margin-bottom:4px;"><b style="color:#38bdf8">${c.sender}:</b> ${c.text}</div>`).join("");
-    const others = Object.values(st.players || {}).filter(p => p.name !== G.player.name);
+    const chatHtml = (st.chat || []).slice(-10).map(c =>
+      '<div style="font-size:11.5px;margin-bottom:4px;"><b style="color:#38bdf8">' + c.sender + ':</b> ' + c.text + '</div>'
+    ).join("");
+    const others = Object.values(st.players || {}).filter(p => p && p.name && p.name !== G.player.name && p.name !== "__MASTER_ADMIN__");
     const friendsHtml = others.map(p => {
-      const isOnline = (p.online !== false) && (Date.now() - (p.lastSeen || 0) < 15000);
+      const isOnline = (p.online !== false) && (Date.now() - (p.lastSeen || 0) < 16000);
       const maxS = p.inCarName ? getVehicleMaxSeats(p.inCarName) : 0;
       const riders = p.inCarName ? (1 + Object.values(st.players || {}).filter(x => x.ridingDriver === p.name).length) : 0;
-      const locTxt = p.inInteriorId ? `Inside ${p.inInteriorId.replace(/_/g, " ")}` : p.inCarName ? `Driving ${p.inCarName} (${riders}/${maxS})` : (p.region || "xyrox").toUpperCase();
-      const rideBtn = (p.inCarName && !p.tinyCar) ? `<button class="btn-primary cyan" style="width:auto;padding:5px 9px;font-size:10px;" onclick="boardFriendVehicle('${p.name}')">RIDE (${riders}/${maxS})</button>` : "";
-      return `<div class="mp-friend-card">
-        <div>
-          <div style="font-size:12px;font-weight:800;color:${isOnline ? '#4ade80' : '#94a3b8'};">${p.isVIP ? '[VIP] ' : ''}${p.name} <span style="font-size:10px;color:#f9a8d4;">(${(p.gender || 'male').toUpperCase()})</span></div>
-          <div style="font-size:10px;color:#cbd5e1;">${isOnline ? 'ONLINE' : 'OFFLINE'} &bull; ${locTxt}</div>
-        </div>
-        <div class="mp-friend-actions">
-          <button class="btn-primary" style="width:auto;padding:5px 10px;font-size:10px;" onclick="spawnNearFriend('${p.name}')">SPAWN NEAR</button>
-          ${rideBtn}
-        </div>
-      </div>`;
-    }).join("") || `<p style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;">Host a Room &amp; share the 1-Tap Invite Link with friends, or enter their Room Code to Join!</p>`;
+      const locTxt = p.inInteriorId ? ("Inside " + p.inInteriorId.replace(/_/g, " ")) : p.inCarName ? ("Driving " + p.inCarName + " (" + riders + "/" + maxS + ")") : (p.region || "xyrox").toUpperCase();
+      const safeName = String(p.name).split("'").join("");
+      const rideBtn = (p.inCarName && !p.tinyCar) ? ('<button class="btn-primary cyan" style="width:auto;padding:5px 9px;font-size:10px;" onclick="boardFriendVehicle(\'' + safeName + '\')">RIDE (' + riders + '/' + maxS + ')</button>') : "";
+      return '<div class="mp-friend-card"><div>'
+        + '<div style="font-size:12px;font-weight:800;color:' + (isOnline ? '#4ade80' : '#94a3b8') + ';">' + (p.isVIP ? '[VIP] ' : '') + p.name + ' <span style="font-size:10px;color:#f9a8d4;">(' + (p.gender || 'male').toUpperCase() + ')</span></div>'
+        + '<div style="font-size:10px;color:#cbd5e1;">' + (isOnline ? 'ONLINE NOW' : 'OFFLINE') + ' &bull; ' + locTxt + '</div>'
+        + '</div><div class="mp-friend-actions">'
+        + '<button class="btn-primary" style="width:auto;padding:5px 10px;font-size:10px;" onclick="spawnNearFriend(\'' + safeName + '\')">WARP NEAR</button>'
+        + rideBtn + '</div></div>';
+    }).join("") || '<p style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;">1. Tap <b>HOST ROOM</b> &rarr; 2. Tap <b>SHARE INVITE</b> (WhatsApp/Link) &rarr; Your friend opens the link and auto-joins beside you!</p>';
 
     const myBaby = (st.mpBabies || []).find(b => b.parents.includes(G.player.name));
     const babyBar = myBaby
-      ? `<div class="item-card" style="border-color:#f472b6;background:rgba(131,24,67,0.35);">
-           <div><h4 style="color:#f9a8d4;">MP FAMILY BABY ACTIVE</h4><p>"I am your baby!" — Following <b>${myBaby.followParent}</b> (Auto-leaves on MP disconnect)</p></div>
-           <button class="btn-secondary" onclick="switchMyBabyParent();openMultiplayerModal();">SWITCH PARENT</button>
-         </div>` : "";
+      ? ('<div class="item-card" style="border-color:#f472b6;background:rgba(131,24,67,0.35);">'
+        + '<div><h4 style="color:#f9a8d4;">MP FAMILY BABY ACTIVE</h4><p>"I am your baby!" — Following <b>' + myBaby.followParent + '</b> (Auto-leaves on MP disconnect)</p></div>'
+        + '<button class="btn-secondary" onclick="switchMyBabyParent();openMultiplayerModal();">SWITCH PARENT</button></div>')
+      : "";
 
-    const q = window.XyroxSync.getConnectionQuality ? window.XyroxSync.getConnectionQuality() : { label: "LOCAL SYNC", color: "#38bdf8", ms: 0 };
+    const q = window.XyroxSync.getConnectionQuality ? window.XyroxSync.getConnectionQuality() : { label: "READY", color: "#38bdf8", ms: 0 };
     const rc = window.XyroxSync.roomCode || "";
     const peers = window.XyroxSync.getPeerCount ? window.XyroxSync.getPeerCount() : 0;
     const mpRate = (G.prefs && G.prefs.mpRate) || "smooth";
     const peerReady = (typeof Peer !== "undefined");
 
-    openModal("ZERO-LAG PRO MULTIPLAYER HUB (v25.1)", `
-      <div style="background:linear-gradient(135deg,#0f1c36,#16223b);border:1px solid rgba(56,189,248,0.35);padding:10px;border-radius:12px;margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap;">
-          <span style="font-size:11px;font-weight:800;color:#38bdf8;">
-            ${rc ? `ROOM: <b style="color:#facc15;">${rc}</b> (${window.XyroxSync.isHost ? 'HOST' : 'GUEST'} • ${peers} PEER${peers === 1 ? '' : 'S'})` : 'ONLINE ROOMS (WEBRTC 6-STUN)'}
-          </span>
-          <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(2,6,23,0.7);border:1px solid ${q.color};color:${q.color};">${peerReady ? q.label : 'LOADING PEERJS...'}</span>
-        </div>
-        <div style="display:flex;gap:6px;margin-bottom:7px;">
-          <input id="joinRoomInp" placeholder="Leave blank to Host OR paste Room Code..." value="${rc}" style="flex:1;padding:7px 9px;border-radius:8px;background:#091120;color:#fff;border:1px solid #334155;font-size:12px;font-weight:700;text-transform:uppercase;">
-          <button class="btn-primary cyan" style="width:auto;padding:7px 11px;font-size:11px;" onclick="toast('Hosting Room...');window.XyroxSync.hostRoom(document.getElementById('joinRoomInp').value,r=>{toast(r.msg);if(r.ok){openMultiplayerModal();if(window.XyroxMP)XyroxMP.updateSquadHud();}})">HOST</button>
-          <button class="btn-primary" style="width:auto;padding:7px 11px;font-size:11px;" onclick="toast('Connecting to Room...');window.XyroxSync.joinRoom(document.getElementById('joinRoomInp').value,r=>{toast(r.msg);if(r.ok){openMultiplayerModal();if(window.XyroxMP)XyroxMP.updateSquadHud();}})">JOIN</button>
-        </div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-          <button class="btn-secondary" style="font-size:10px;padding:4px 8px;" onclick="XyroxMP.copyRoomCode()">COPY CODE</button>
-          <button class="btn-primary" style="width:auto;font-size:10px;padding:4px 9px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;" onclick="XyroxMP.copyInviteLink()">COPY INVITE LINK</button>
-          <button class="btn-primary cyan" style="width:auto;font-size:10px;padding:4px 9px;" onclick="closeModal();XyroxMP.summonSquadToMe();">SUMMON ALL</button>
-          ${rc ? `<button class="btn-danger" style="padding:4px 8px;font-size:10px;margin-left:auto;" onclick="window.XyroxSync.disconnectMultiplayer(G.player.name);openMultiplayerModal();">LEAVE ROOM</button>` : ''}
-        </div>
-        <div style="display:flex;gap:5px;align-items:center;margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);flex-wrap:wrap;">
-          <span style="font-size:9.5px;font-weight:800;color:#94a3b8;">NETCODE MODE:</span>
-          <button class="btn-secondary" style="font-size:9.5px;padding:3px 7px;${mpRate==='smooth'?'border-color:#4ade80;color:#4ade80;':''}" onclick="setMultiplayerSyncRate('smooth')">16Hz ULTRA SMOOTH</button>
-          <button class="btn-secondary" style="font-size:9.5px;padding:3px 7px;${mpRate==='balanced'?'border-color:#38bdf8;color:#38bdf8;':''}" onclick="setMultiplayerSyncRate('balanced')">10Hz BALANCED</button>
-          <button class="btn-secondary" style="font-size:9.5px;padding:3px 7px;${mpRate==='saver'?'border-color:#facc15;color:#facc15;':''}" onclick="setMultiplayerSyncRate('saver')">6Hz LOW DATA</button>
-        </div>
-      </div>
-      ${babyBar}
-      <div style="margin-bottom:6px;font-size:10.5px;font-weight:800;color:#facc15;text-transform:uppercase;">Online Room Friends (Warp Near / Co-Op Ride):</div>
-      <div style="max-height:130px;overflow-y:auto;margin-bottom:8px;">${friendsHtml}</div>
-      <div style="background:#020617;padding:8px;border-radius:10px;height:78px;overflow-y:auto;margin-bottom:7px;">${chatHtml}</div>
-      <div style="display:flex;gap:6px;margin-bottom:8px;">
-        <input id="mpChatInput" placeholder="Send instant chat message..." style="flex:1;padding:7px;border-radius:8px;background:#0b1120;color:#fff;border:1px solid #334155;">
-        <button class="btn-primary" style="width:auto;padding:7px 14px;" onclick="const i=document.getElementById('mpChatInput');if(i.value.trim()){window.XyroxSync.sendChat(G.player.name,i.value);i.value='';openMultiplayerModal();}">SEND</button>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="btn-secondary" onclick="openBankApp(false)">TRANSFER / GIFT</button>
-        <button class="btn-secondary" onclick="openLeaderboard()">LEADERBOARD</button>
-      </div>`);
+    const roomTitleHtml = rc
+      ? ('ROOM: <b style="color:#facc15;font-size:13px;letter-spacing:0.6px;">' + rc + '</b> (' + (window.XyroxSync.isHost ? 'HOST' : 'GUEST') + ' &bull; ' + peers + ' FRIEND' + (peers === 1 ? '' : 'S') + ')')
+      : 'ONLINE ROOMS — PLAY WITH FRIENDS';
+    const liveStatusTxt = rc
+      ? (window.XyroxSync.isHost ? ('ROOM ACTIVE (' + rc + ')! Tap SHARE INVITE or send this code to your friend!') : ('CONNECTED TO ROOM ' + rc + '! Have fun with your squad!'))
+      : '';
+    const leaveBtnHtml = rc
+      ? '<button class="btn-danger" style="padding:5px 9px;font-size:10px;margin-left:auto;" onclick="mpLeaveRoomUI()">LEAVE</button>'
+      : '';
+
+    const modalHtml =
+      '<div style="background:linear-gradient(135deg,#0f1c36,#16223b);border:1.5px solid rgba(56,189,248,0.45);padding:10px;border-radius:12px;margin-bottom:8px;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap;">'
+      + '<span style="font-size:11.5px;font-weight:900;color:#38bdf8;">' + roomTitleHtml + '</span>'
+      + '<span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(2,6,23,0.75);border:1px solid ' + q.color + ';color:' + q.color + ';">' + (peerReady ? q.label : 'ONLINE READY') + '</span>'
+      + '</div>'
+      + '<div id="mpLiveStatus" style="display:' + (rc ? 'block' : 'none') + ';font-size:11px;font-weight:700;padding:6px 9px;border-radius:8px;margin-bottom:7px;background:rgba(2,6,23,0.65);border:1px solid ' + (rc ? '#4ade80' : '#38bdf8') + ';color:' + (rc ? '#4ade80' : '#38bdf8') + ';">' + liveStatusTxt + '</div>'
+      + '<div style="display:flex;gap:6px;margin-bottom:7px;">'
+      + '<input id="joinRoomInp" placeholder="Room Code (blank = Auto Host)..." value="' + rc + '" style="flex:1;padding:8px 9px;border-radius:8px;background:#091120;color:#fff;border:1px solid #334155;font-size:12.5px;font-weight:800;text-transform:uppercase;">'
+      + '<button id="mpHostBtn" class="btn-primary cyan" style="width:auto;padding:8px 12px;font-size:11px;" onclick="mpHostRoomUI()">HOST ROOM</button>'
+      + '<button id="mpJoinBtn" class="btn-primary" style="width:auto;padding:8px 12px;font-size:11px;" onclick="mpJoinRoomUI()">JOIN ROOM</button>'
+      + '</div>'
+      + '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">'
+      + '<button class="btn-primary" style="width:auto;font-size:10px;padding:5px 10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;" onclick="XyroxMP.shareInviteNative()">SHARE INVITE (WHATSAPP / LINK)</button>'
+      + '<button class="btn-secondary" style="font-size:10px;padding:5px 8px;" onclick="XyroxMP.copyRoomCode()">COPY CODE</button>'
+      + '<button class="btn-primary cyan" style="width:auto;font-size:10px;padding:5px 9px;" onclick="closeModal();XyroxMP.summonSquadToMe();">SUMMON ALL</button>'
+      + '<button class="btn-secondary" style="font-size:10px;padding:5px 8px;" onclick="closeModal();XyroxMP.triggerPartyFireworks();">PARTY</button>'
+      + leaveBtnHtml
+      + '</div>'
+      + '<div style="display:flex;gap:5px;align-items:center;margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);flex-wrap:wrap;">'
+      + '<span style="font-size:9.5px;font-weight:800;color:#94a3b8;">SYNC RATE:</span>'
+      + '<button class="btn-secondary" style="font-size:9.5px;padding:3px 7px;' + (mpRate === 'smooth' ? 'border-color:#4ade80;color:#4ade80;' : '') + '" onclick="setMultiplayerSyncRate(\'smooth\')">16Hz ULTRA</button>'
+      + '<button class="btn-secondary" style="font-size:9.5px;padding:3px 7px;' + (mpRate === 'balanced' ? 'border-color:#38bdf8;color:#38bdf8;' : '') + '" onclick="setMultiplayerSyncRate(\'balanced\')">10Hz BALANCED</button>'
+      + '<button class="btn-secondary" style="font-size:9.5px;padding:3px 7px;' + (mpRate === 'saver' ? 'border-color:#facc15;color:#facc15;' : '') + '" onclick="setMultiplayerSyncRate(\'saver\')">6Hz SAVER</button>'
+      + '</div></div>'
+      + babyBar
+      + '<div style="margin-bottom:6px;font-size:10.5px;font-weight:800;color:#facc15;text-transform:uppercase;">Squad &amp; Friends (Warp Near / Co-Op Ride):</div>'
+      + '<div style="max-height:130px;overflow-y:auto;margin-bottom:8px;">' + friendsHtml + '</div>'
+      + '<div style="background:#020617;padding:8px;border-radius:10px;height:78px;overflow-y:auto;margin-bottom:7px;">' + chatHtml + '</div>'
+      + '<div style="display:flex;gap:6px;margin-bottom:8px;">'
+      + '<input id="mpChatInput" placeholder="Send instant chat message..." onkeydown="if(event.key===\'Enter\')mpSendChatUI()" style="flex:1;padding:7px;border-radius:8px;background:#0b1120;color:#fff;border:1px solid #334155;">'
+      + '<button class="btn-primary" style="width:auto;padding:7px 14px;" onclick="mpSendChatUI()">SEND</button>'
+      + '</div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;">'
+      + '<button class="btn-secondary" onclick="openBankApp(false)">TRANSFER / GIFT</button>'
+      + '<button class="btn-secondary" onclick="openLeaderboard()">LEADERBOARD</button>'
+      + '</div>';
+
+    openModal("LIVE MULTIPLAYER ROOMS (v26.0)", modalHtml);
   };
 
   function getZoneName(x, z) {
@@ -5332,6 +5436,20 @@
       G.fpsFrames = 0; G.fpsLast = nowMs;
       const calls = (G.renderer && G.renderer.info && G.renderer.info.render) ? G.renderer.info.render.calls : 0;
       const fe = document.getElementById("fpsBadge"); if (fe) fe.textContent = `${G.fpsVal} FPS • ${calls} DC`;
+      if (G.started && G.isMobileDevice && !G.paused && !G.animSeq && !G.flight.active && !G.space.active) {
+        if (G.fpsVal > 0 && G.fpsVal < 26) {
+          G._lowFpsStreak = (G._lowFpsStreak || 0) + 1;
+          if (G._lowFpsStreak === 6 && !G._autoTurboApplied) {
+            G._autoTurboApplied = true;
+            G._autoDprCap = 0.95;
+            if (G.prefs.streamPreset !== "compact") G.prefs.streamPreset = "compact";
+            applyGraphicsPrefs();
+            toast("Auto 60 FPS Turbo Activated for smooth mobile gameplay!");
+          }
+        } else if (G.fpsVal >= 34) {
+          G._lowFpsStreak = 0;
+        }
+      }
     }
 
     // 1) CINEMATIC INTRO FLYOVER
@@ -7024,7 +7142,7 @@
       else { prEl.style.display = "none"; }
     }
 
-    // 3D Camera (v25.1 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
+    // 3D Camera (v26.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
     const camMorph = getPlayerMorphSpec();
     const isTinyCarCam = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
     const isAntCam = (isTinyCarCam || G.player.animalForm === "ant_man");
@@ -7094,9 +7212,10 @@
     }
 
     if (G.skyDome) G.skyDome.position.copy(G.camera.position);
+    if (G.isMobileDevice && G.renderer.shadowMap.enabled && frame % 2 === 0) G.renderer.shadowMap.needsUpdate = true;
     G.renderer.render(G.scene, G.camera);
 
-    // v25.1 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
+    // v26.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
     if (mctx && frame % 3 === 0) {
       const mw = miniCanvas.width, mh = miniCanvas.height;
       const nav = getActiveNavTheme();
@@ -7211,7 +7330,7 @@
     try {
       init3DScene();
     } catch (err) {
-      console.error("Xyrox v25.1 init3DScene error:", err);
+      console.error("Xyrox v26.0 init3DScene error:", err);
       const ltxt = document.getElementById("introLoadText");
       if (ltxt) {
         ltxt.style.color = "#fca5a5";

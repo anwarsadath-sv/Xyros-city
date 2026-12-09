@@ -1532,3 +1532,15 @@ input[type="range"] {
   .dr-gear { width: 29px; height: 22px; font-size: 11px; }
   .dr-sw { padding: 4px 6px; font-size: 8.5px; }
 }
+
+.pro-btn.indoor-ride-btn {
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.94), rgba(8, 51, 68, 0.95));
+  border: 1.5px solid #38bdf8;
+  color: #e0f2fe;
+}
+.pro-btn.indoor-ride-btn.active {
+  background: linear-gradient(135deg, #22c55e, #15803d);
+  border-color: #bbf7d0;
+  color: #052e16;
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.8);
+}

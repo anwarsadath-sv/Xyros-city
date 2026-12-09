@@ -22,7 +22,7 @@
       ltxt.style.color = "#fca5a5";
       ltxt.innerHTML = "Missing: " + _missingAssets.join(", ") + ' — <a href="javascript:location.reload()" style="color:#38bdf8;text-decoration:underline;font-weight:800;">TAP TO RETRY</a>';
     }
-    console.error("Xyrox v30.0 missing assets:", _missingAssets);
+    console.error("Xyrox v31.0 missing assets:", _missingAssets);
     return;
   }
 
@@ -198,7 +198,7 @@
     } catch (e) {}
   }
 
-  // ---------------- v30.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
+  // ---------------- v31.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
   function playBedCreakSFX(volScale = 1.0) {
     if (G.prefs.sfxVol <= 0.02) return;
     ensureAudio(); if (!G.audioCtx) return;
@@ -533,7 +533,7 @@
     if (G.taxiJob.active) clearTaxiMissionProps();
     G.moonObj = null;
     if (regionId === "moon" && SPACE && SPACE.buildMoonWorld3D) {
-      // === v30.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
+      // === v31.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.moonObj = SPACE.buildMoonWorld3D(G.regionContentGroup);
@@ -727,7 +727,7 @@
       const npcCust = WR ? WR.getRandomNpcCustomization(idx + 11, nGender, n.color) : null;
       const mesh = W3D.createDudeCharacter(n.color, n.name, false, nGlasses, nGender, npcCust);
       mesh.position.set(n.x, getExteriorGroundY(n.x, n.z), n.z); G.regionContentGroup.add(mesh);
-      G.npcs.push({ ...n, gender: nGender, glasses: nGlasses, custom: npcCust, displayLabel: n.name, origStatic: true, mesh, vx: 0, vy: 0, vz: 0, static: true, ragdoll: 0 });
+      G.npcs.push({ ...n, gender: nGender, glasses: nGlasses, custom: npcCust, displayLabel: n.name, origStatic: true, mesh, vx: 0, vy: 0, vz: 0, static: true, ragdoll: 0, koTimer: 0, staggerTimer: 0, hp: 100 });
     });
 
     const walkerCount = isHyper ? 42 : 28;
@@ -757,7 +757,7 @@
         origStatic: false,
         role: isHyper ? "Hyper City Resident" : "Xyrox Citizen",
         dialog: isHyper ? "Living in Hyper City is awesome! Have you tried the Football Turf & Neon Park?" : "Check out the new City Bus Service, Zoo & Football Turf!",
-        x: cx, y: 0, z: cz, vx: Math.cos(ang) * spd, vy: 0, vz: Math.sin(ang) * spd, static: false, ragdoll: 0, mesh
+        x: cx, y: 0, z: cz, vx: Math.cos(ang) * spd, vy: 0, vz: Math.sin(ang) * spd, static: false, ragdoll: 0, koTimer: 0, staggerTimer: 0, hp: 100, mesh
       });
     }
 
@@ -1581,6 +1581,8 @@
     const isBike = !!(G.player.inCar && G.player.inCar.bike);
     const dash = document.getElementById("drDrivingDash");
     const mirrorEl = document.getElementById("rearMirrorFrame");
+    const indoorBtn = document.getElementById("indoorRideBtn");
+    if (indoorBtn) indoorBtn.classList.toggle("active", inCockpit);
     if (dash) dash.style.display = (inCockpit && !isAir) ? "flex" : "none";
     if (mirrorEl) mirrorEl.style.display = (inCockpit && !isAir && G.player.rearMirrorOn) ? "block" : "none";
 
@@ -1595,17 +1597,34 @@
     const indR = document.getElementById("drIndRBtn");
     const hazB = document.getElementById("drHazBtn");
     const lgtB = document.getElementById("drLightBtn");
+    const radB = document.getElementById("drRadioBtn");
     const wipB = document.getElementById("drWiperBtn");
     const mirB = document.getElementById("drMirrorBtn");
     if (indL) indL.classList.toggle("blink", G.player.turnSignal === "left");
     if (indR) indR.classList.toggle("blink", G.player.turnSignal === "right");
     if (hazB) hazB.classList.toggle("blink", G.player.turnSignal === "hazard");
     if (lgtB) lgtB.classList.toggle("active", !!G.player.headlightsOn);
+    if (radB) radB.classList.toggle("active", !!G.player.radioOn);
     if (wipB) { wipB.style.display = isBike ? "none" : "inline-block"; wipB.classList.toggle("active", !!G.player.wipersOn); }
     if (mirB) mirB.classList.toggle("active", !!G.player.rearMirrorOn);
     const rmLbl = document.getElementById("rmLabel");
     if (rmLbl) rmLbl.textContent = (G.player.gear === "R") ? "REVERSE CAM (R) • TAP TO HIDE" : "REAR MIRROR • TAP TO HIDE";
   }
+
+  window.toggleIndoorRideMode = function() {
+    if (!G.player.inCar || G.inInterior) return;
+    if (G.player.camMode === 1) {
+      G.player.camMode = 0;
+      toast("Outside 3rd-Person Chase View (Auto Gear)");
+    } else {
+      G.player.camMode = 1;
+      if (!G.player.gear) G.player.gear = "D";
+      toast(`Dr. Driving Indoor Cockpit: ${G.player.inCar.name}!`);
+    }
+    playSFX("door");
+    updateFPSGlassesOverlay();
+    updateDrDrivingDashUI();
+  };
 
   window.setVehicleGear = function(g) {
     if (!G.player.inCar) return;
@@ -1914,7 +1933,7 @@
         });
       }, 900);
     } else {
-      toast(`Welcome to Anwar's Xyrox City v30.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
+      toast(`Welcome to Anwar's Xyrox City v31.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
     }
   };
 
@@ -1938,7 +1957,7 @@
 
 
 
-  // ---------------- v30.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
+  // ---------------- v31.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
   function rebuildActiveVehicleCockpit(spec) {
     if (G.cockpitMesh && G.camera) {
       G.camera.remove(G.cockpitMesh);
@@ -1959,7 +1978,7 @@
     if (G.cockpitMesh.userData.sleeveMat) G.cockpitMesh.userData.sleeveMat.color.set(sleeve);
   }
 
-  // ---------------- v30.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
+  // ---------------- v31.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
   function damagePlayer(amount, reason = "Injury") {
     if (!G.started || G.player.isDead || G.flight.active || G.space.active || G.animSeq) return;
     if (G.damageCooldown > 0 && amount < 40) return;
@@ -2760,7 +2779,7 @@
     toast(`Spawned right next to ${friendName}!`);
   };
 
-  // ---------------- v30.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
+  // ---------------- v31.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
   function getVehicleMaxSeats(carName) {
     const spec = DATA.VEHICLES.find(v => v.name === carName);
     if (!spec) return 4;
@@ -3145,23 +3164,71 @@
       G.camShake = Math.max(G.camShake, w.explosive ? 0.35 : 0.10);
     }
     const useCamAim = (G.player.scopeActive || G.player.camMode === 1);
-    const yaw = useCamAim ? G.player.camYaw : (G.player.rotY + Math.PI);
-    const pitchAng = useCamAim ? (-G.player.camPitch * 0.58) : 0;
-    const cosP = Math.cos(pitchAng);
-    const dirX = -Math.sin(yaw) * cosP, dirY = Math.sin(pitchAng), dirZ = -Math.cos(yaw) * cosP;
-    if (useCamAim && !G.player.inCar) G.player.rotY = yaw + Math.PI;
-    const rX = Math.cos(yaw), rZ = -Math.sin(yaw);
-    const sideOff = useCamAim ? 0 : 0.58;
-    const mx = G.player.x + dirX * 1.45 + rX * sideOff;
-    const my = G.player.y + (useCamAim ? 2.85 : 2.38);
-    const mz = G.player.z + dirZ * 1.45 + rZ * sideOff;
+    let yaw = useCamAim ? G.player.camYaw : (G.player.rotY + Math.PI);
+    let dirX, dirY, dirZ, mx, my, mz;
+
+    if (useCamAim) {
+      // Exact Screen-Center Camera Ray (100% pixel-accurate to Scope Crosshair & FPS Aim!)
+      const pitchAng = G.player.scopeActive ? (-G.player.camPitch * 0.58) : Math.atan2(-G.player.camPitch * 12, 20);
+      const cosP = Math.cos(pitchAng);
+      dirX = -Math.sin(yaw) * cosP;
+      dirY = Math.sin(pitchAng);
+      dirZ = -Math.cos(yaw) * cosP;
+      if (!G.player.inCar) G.player.rotY = yaw + Math.PI;
+      mx = G.camera.position.x + dirX * 0.85;
+      my = G.camera.position.y + dirY * 0.85;
+      mz = G.camera.position.z + dirZ * 0.85;
+    } else {
+      // 3rd-Person Tactical Aiming with Smart Forward Aim-Assist onto nearby Citizens & Cars!
+      const camDirX = -Math.sin(G.player.camYaw), camDirZ = -Math.cos(G.player.camYaw);
+      let bDirX = -Math.sin(yaw), bDirZ = -Math.cos(yaw);
+      let aimTarget = null, bestSc = 9999;
+
+      G.npcs.forEach(n => {
+        if (!n.mesh || !n.mesh.visible || (n.koTimer || 0) > 0) return;
+        const dx = n.x - G.player.x, dz = n.z - G.player.z, d = Math.hypot(dx, dz);
+        if (d < 0.8 || d > 70) return;
+        const dot = Math.max((dx * bDirX + dz * bDirZ) / d, (dx * camDirX + dz * camDirZ) / d);
+        if (dot > 0.70) {
+          const sc = d * (1.22 - dot);
+          if (sc < bestSc) { bestSc = sc; aimTarget = { x: n.x, y: (n.y || 0) + 2.05, z: n.z }; }
+        }
+      });
+      if (!aimTarget) {
+        const vehPools = [...(G.traffic || []), ...(G.streetCars || []).filter(s => !s.stolen), ...(G.cityBuses || [])];
+        vehPools.forEach(v => {
+          if (!v.mesh || !v.mesh.visible || v.destroyed) return;
+          const dx = v.x - G.player.x, dz = v.z - G.player.z, d = Math.hypot(dx, dz);
+          if (d < 1.2 || d > 72) return;
+          const dot = Math.max((dx * bDirX + dz * bDirZ) / d, (dx * camDirX + dz * camDirZ) / d);
+          if (dot > 0.72) {
+            const sc = d * (1.25 - dot);
+            if (sc < bestSc) { bestSc = sc; aimTarget = { x: v.x, y: (v.y || 0.2) + 1.25, z: v.z }; }
+          }
+        });
+      }
+
+      const rX = Math.cos(yaw), rZ = -Math.sin(yaw);
+      mx = G.player.x + bDirX * 1.35 + rX * 0.56;
+      my = G.player.y + 2.38;
+      mz = G.player.z + bDirZ * 1.35 + rZ * 0.56;
+      if (aimTarget) {
+        const tdx = aimTarget.x - mx, tdy = aimTarget.y - my, tdz = aimTarget.z - mz;
+        const tlen = Math.max(0.3, Math.hypot(tdx, tdy, tdz));
+        dirX = tdx / tlen; dirY = tdy / tlen; dirZ = tdz / tlen;
+        G.player.rotY = Math.atan2(dirX, dirZ);
+      } else {
+        dirX = bDirX; dirY = -0.01; dirZ = bDirZ;
+      }
+    }
+
     const tMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(w.explosive ? 0.38 : 0.12, w.explosive ? 0.38 : 0.12, w.explosive ? 1.45 : 2.4),
+      new THREE.BoxGeometry(w.explosive ? 0.38 : 0.13, w.explosive ? 0.38 : 0.13, w.explosive ? 1.45 : 2.3),
       new THREE.MeshBasicMaterial({ color: w.explosive ? 0xef4444 : 0xfde047 })
     );
     tMesh.position.set(mx, my, mz); tMesh.rotation.y = Math.atan2(dirX, dirZ);
     G.exteriorGroup.add(tMesh);
-    G.tracers.push({ mesh: tMesh, x: mx, y: my, z: mz, vx: dirX * 4.4, vy: dirY * 4.4, vz: dirZ * 4.4, life: 30, weapon: w });
+    G.tracers.push({ mesh: tMesh, x: mx, y: my, z: mz, vx: dirX * 4.2, vy: dirY * 4.2, vz: dirZ * 4.2, life: 32, weapon: w });
   };
   function spawnHitDustBurst(x, y, z, crimson = true) {
     const geo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
@@ -3169,6 +3236,106 @@
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: (crimson && i < 4) ? 0xdc2626 : 0xcbd5e1 }));
       m.position.set(x, y + 0.65, z); G.exteriorGroup.add(m);
       G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.24, vy: 0.06 + Math.random() * 0.14, vz: (Math.random() - 0.5) * 0.24, life: 16, shrink: true });
+    }
+  }
+
+
+  function spawnHeadshotShatterBurst(x, y, z) {
+    // Dramatic Head-Pop / Shatter Visual Effect (crimson mist + dark fragments + bright impact spark!)
+    const g1 = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+    const g2 = new THREE.DodecahedronGeometry(0.18, 0);
+    for (let i = 0; i < 16; i++) {
+      const col = i < 10 ? 0xdc2626 : (i < 13 ? 0x7f1d1d : 0xfde047);
+      const m = new THREE.Mesh(i % 2 === 0 ? g1 : g2, new THREE.MeshBasicMaterial({ color: col }));
+      m.position.set(x, y, z); G.exteriorGroup.add(m);
+      G.particles.push({
+        mesh: m,
+        vx: (Math.random() - 0.5) * 0.48,
+        vy: 0.14 + Math.random() * 0.34,
+        vz: (Math.random() - 0.5) * 0.48,
+        life: 24 + Math.floor(Math.random() * 12),
+        shrink: true
+      });
+    }
+  }
+
+  function triggerNpcHeadshotKill(npc, srcX, srcZ) {
+    if (!npc || (npc.koTimer || 0) > 0) return;
+    const dx = npc.x - srcX, dz = npc.z - srcZ, len = Math.max(0.35, Math.hypot(dx, dz));
+    const nx = dx / len, nz = dz / len;
+    const gy = getExteriorGroundY(npc.x, npc.z);
+
+    // Pop / shatter the NPC's 3D head mesh cleanly!
+    const headGrp = npc.mesh && npc.mesh.userData && npc.mesh.userData.parts && npc.mesh.userData.parts.headGroup;
+    if (headGrp) { headGrp.visible = false; npc.headPopped = true; }
+    spawnHeadshotShatterBurst(npc.x, gy + 2.95, npc.z);
+
+    npc.hp = 0;
+    npc.hostile = false;
+    npc.staggerTimer = 0;
+    npc.slideVx = nx * 0.22;
+    npc.slideVz = nz * 0.22;
+    npc.fallYaw = Math.atan2(nx, nz);
+    npc.twitchTimer = 26; // Quick dramatic head-shatter twitch/convulsion collapse!
+    npc.koFallProgress = 0;
+    npc.koTimer = 380;
+    npc.y = gy + 0.20;
+
+    playSFX("crash");
+    setTimeout(() => playSFX("splash"), 45);
+    spawnCashFountain(npc.x, npc.z, 4);
+    addWanted(1, "Headshot");
+    toast("HEADSHOT!! Instant Kill!");
+  }
+
+  function getGunVehicleDamage(weapon) {
+    if (!weapon) return 10;
+    if (weapon.explosive || weapon.id === "rpg") return 140; // RPG-7: 1-shot instant explosion!
+    if (weapon.id === "ak47") return 22;                    // AK-47: ~5 shots to blow up a car!
+    if (weapon.id === "pistol") return 12;                  // Pistol: ~8-9 shots to blow up a car!
+    return Math.max(10, Math.round((weapon.force || 1.2) * 10));
+  }
+
+  function damageWorldVehicle(v, kind, dmg, hitX, hitY, hitZ, weapon) {
+    if (!v || v.destroyed) return;
+    const isBus = !!(v.spec && v.spec.bus);
+    const isHeavy = !!(v.spec && (v.spec.monster || v.spec.shape === "cybertruck" || v.spec.shape === "gwagon"));
+    if (typeof v.hp !== "number") v.hp = isBus ? 180 : isHeavy ? 150 : 100;
+
+    v.hp = Math.max(0, v.hp - dmg);
+    spawnImpactSparks(hitX, hitY, hitZ);
+    playSFX("crash");
+    // Subtle realistic bullet impact jolt on the car!
+    if (v.mesh) {
+      v.mesh.rotation.z = (Math.random() - 0.5) * 0.09;
+      setTimeout(() => { if (v.mesh && !(v.kTimer > 0)) v.mesh.rotation.z = 0; }, 90);
+    }
+
+    if (v.hp <= 0 || (weapon && weapon.explosive)) {
+      v.destroyed = true;
+      v.hp = 0;
+      v.fireTimer = 0;
+      const vx = v.x !== undefined ? v.x : (v.data ? v.data.x : hitX);
+      const vz = v.z !== undefined ? v.z : (v.data ? v.data.z : hitZ);
+      const vy = getExteriorGroundY(vx, vz);
+      triggerCarExplosion(vx, vy, vz, false);
+      addWanted(1, "Vehicle Destroyed");
+      if (kind === "traffic") {
+        v.kTimer = 0; v.hp = 100; v.destroyed = false; v.fireTimer = 0;
+        v.x = -500 + Math.random() * 100;
+        if (v.mesh) v.mesh.position.set(v.x, 0.17, v.z);
+      } else if (kind === "street") {
+        v.stolen = true;
+        if (v.mesh) v.mesh.visible = false;
+      } else if (kind === "parked" && v.data) {
+        G.player.parkedVehicles = (G.player.parkedVehicles || []).filter(p => p.id !== v.data.id);
+        rebuildParkedVehicles3D();
+      } else if (kind === "bus") {
+        v.hp = 180; v.destroyed = false; v.fireTimer = 0; v.x = -410;
+      }
+    } else if (v.hp <= 18 && !v.fireTimer) {
+      v.fireTimer = 115; // Burns fiercely for ~2 seconds then EXPLODES!
+      playSFX("boom");
     }
   }
 
@@ -3290,7 +3457,7 @@
     m.position.set(x, 0.5, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.08, vy: 0.06, vz: (Math.random() - 0.5) * 0.08, life: 22, shrink: true });
   }
 
-  // ---------------- v30.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
+  // ---------------- v31.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
   let activeWardrobeCat = "outfit";
 
   function getActiveNavTheme() {
@@ -5372,6 +5539,7 @@
         osc.connect(g); g.connect(G.audioCtx.destination); osc.start(); osc.stop(G.audioCtx.currentTime + 0.32); step++;
       }, 370);
     } else { clearInterval(G.radioInterval); toast("Radio FM: OFF"); }
+    updateDrDrivingDashUI();
   }
   window.toggleRadio = toggleRadio;
 
@@ -5700,7 +5868,7 @@
       + '<button class="btn-secondary" onclick="openLeaderboard()">LEADERBOARD</button>'
       + '</div>';
 
-    openModal("LIVE MULTIPLAYER ROOMS (v30.0)", modalHtml);
+    openModal("LIVE MULTIPLAYER ROOMS (v31.0)", modalHtml);
   };
 
   function getZoneName(x, z) {
@@ -6380,33 +6548,40 @@
     const dist = Math.hypot(dx, dz) || 0.01;
     if (dist >= hitRadius) return false;
     const impactSpd = Math.hypot(pVx, pVz);
-    if (impactSpd < 0.18) return false;
+    if (impactSpd < 0.14) return false;
 
     const nx = dx / dist, nz = dz / dist;
-    const intensity = Math.min(2.6, impactSpd * playerMass * 1.18);
-    targetVeh.kVx = nx * intensity * 1.18 + pVx * 0.65;
-    targetVeh.kVz = nz * intensity * 1.18 + pVz * 0.65;
-    targetVeh.kVy = Math.min(0.62, 0.18 + intensity * 0.24);
-    targetVeh.kSpin = (Math.random() > 0.5 ? 1 : -1) * (0.12 + intensity * 0.16);
-    targetVeh.kRoll = (Math.random() > 0.5 ? 1 : -1) * Math.min(0.65, 0.20 + intensity * 0.25);
-    targetVeh.kTimer = Math.round(150 + intensity * 60);
-    if (targetVeh.y === undefined) targetVeh.y = getExteriorGroundY(targetVeh.x, targetVeh.z);
+    // v31.0 REALISTIC GROUNDED STREET PUSH & SKID (Slides 4-10m toward footpath/curb, spins realistically, pauses, then drives off — ZERO sky flinging!)
+    const pushPow = Math.min(0.88, Math.max(0.26, impactSpd * playerMass * 0.52));
+    targetVeh.kVx = nx * pushPow * 0.72 + pVx * 0.34;
+    targetVeh.kVz = nz * pushPow * 0.72 + pVz * 0.34;
+    targetVeh.kVy = 0; // Stays firmly grounded on road/footpath!
+    // Natural yaw spin based on off-center impact angle (turns realistically onto footpath!)
+    const cross = (pVx * nz - pVz * nx);
+    const spinDir = cross >= 0 ? 1 : -1;
+    targetVeh.kSpin = spinDir * Math.min(0.13, 0.045 + pushPow * 0.09);
+    targetVeh.kRoll = -spinDir * Math.min(0.14, 0.04 + pushPow * 0.09);
+    targetVeh.kTimer = 175;        // ~0.9s skid + ~2.0s shocked pause before driving off!
+    targetVeh.recoverPause = 115;  // Stops briefly on footpath before steering back & driving off!
+    targetVeh.y = getExteriorGroundY(targetVeh.x, targetVeh.z);
 
-    targetVeh.x = px + nx * (hitRadius + 0.45);
-    targetVeh.z = pz + nz * (hitRadius + 0.45);
+    targetVeh.x = px + nx * (hitRadius + 0.35);
+    targetVeh.z = pz + nz * (hitRadius + 0.35);
 
     const midX = (px + targetVeh.x) * 0.5, midZ = (pz + targetVeh.z) * 0.5;
-    spawnImpactSparks(midX, (G.player.y || 0) + 1.1, midZ);
-    spawnImpactSparks(midX, (G.player.y || 0) + 1.5, midZ);
-    spawnDriftSmoke(midX, midZ);
-    playSFX(intensity > 1.15 ? "boom" : "crash");
-    G.camShake = Math.min(0.75, 0.18 + intensity * 0.34);
-    G.player.suspVy -= Math.min(0.24, 0.08 + intensity * 0.10);
-    G.player.bodyDive += Math.min(0.10, 0.03 + intensity * 0.04);
-    damageDrivenVehicle(Math.round(intensity * 6.5));
-    const retain = Math.max(-0.22, Math.min(0.68, 0.46 * playerMass - 0.18 * intensity));
+    spawnImpactSparks(midX, (G.player.y || 0) + 1.0, midZ);
+    spawnDriftSmoke(targetVeh.x, targetVeh.z);
+    playSFX("crash");
+    G.camShake = Math.min(0.48, 0.12 + pushPow * 0.32);
+    G.player.suspVy -= Math.min(0.18, 0.06 + pushPow * 0.09);
+    G.player.bodyDive += Math.min(0.08, 0.025 + pushPow * 0.04);
+    damageDrivenVehicle(Math.round(pushPow * 10));
+    // Also dent the hit traffic car's hidden HP!
+    if (typeof targetVeh.hp !== "number") targetVeh.hp = 100;
+    targetVeh.hp = Math.max(10, targetVeh.hp - Math.round(pushPow * 14));
+    const retain = Math.max(0.15, Math.min(0.70, 0.52 * playerMass - 0.14 * pushPow));
     G.player.speed *= retain;
-    G.crashCooldown = 14;
+    G.crashCooldown = 16;
     return true;
   }
 
@@ -7439,7 +7614,7 @@
       }
       if (Math.hypot(fwd, turn) > 0.65) standUpPosture();
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // v30.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
+      // v31.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
       const drv = (G.worldState.players || {})[G.player.ridingDriver];
       const drvRp = G.remotePlayers && G.remotePlayers[G.player.ridingDriver];
       if (G.player.ridingGrace > 0) G.player.ridingGrace--;
@@ -7855,7 +8030,7 @@
       if (p) {
         const hasGun = (G.player.activeWeapon !== "fists" || !!G.player.activeBioGun);
         if (G.player.danceTimer > 0) {
-          // v30.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
+          // v31.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
           const beat = frame * 0.24;
           const phaseIdx = Math.floor(G.player.danceTimer / 60) % 3;
           const legSw = Math.sin(beat) * 0.78;
@@ -7892,7 +8067,7 @@
             p.upperBody.position.y = 1.18;
           }
         } else {
-          // v30.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
+          // v31.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
           const sw = Math.sin(G.player.walkCycle) * (isSprinting ? 0.82 : 0.64) * Math.min(1.25, G.player.moveBlend);
           const idleWeight = Math.max(0, 1 - Math.min(1, G.player.moveBlend));
           const breath = Math.sin(frame * 0.068) * 0.036;
@@ -8012,27 +8187,89 @@
 
       // Tracers, Cash Drops, Particles
       G.tracers.forEach(tr => {
+        const px0 = tr.x, py0 = tr.y, pz0 = tr.z;
         tr.x += tr.vx; tr.y += (tr.vy || 0); tr.z += tr.vz; tr.life--;
         tr.mesh.position.set(tr.x, tr.y, tr.z);
-        if (tr.y <= getExteriorGroundY(tr.x, tr.z) + 0.15) tr.life = 0;
-        G.npcs.forEach(n => {
-          if (tr.life > 0 && n.koTimer <= 0 && Math.hypot(tr.x - n.x, tr.z - n.z) < 2.8 && Math.abs(tr.y - ((n.y || 0) + 1.8)) < 2.4) {
-            if (tr.weapon.explosive) spawnExplosion(tr.x, tr.y, tr.z);
-            else damageNpcGrounded(n, tr.weapon.id === "ak47" ? 36 : 45, "gun", tr.x - tr.vx, tr.z - tr.vz, 0.25);
-            tr.life = 0;
+
+        // 3-Step Swept Raycast Sub-Sampling (ZERO bullet tunneling, 100% accurate Headshot vs Body & Car hits!)
+        let hitSomething = false;
+        const gunBodyDmg = tr.weapon.id === "ak47" ? 46 : tr.weapon.id === "pistol" ? 34 : 100;
+        const gunVehDmg  = getGunVehicleDamage(tr.weapon);
+
+        for (let step = 1; step <= 3 && !hitSomething; step++) {
+          const frac = step / 3;
+          const sx = px0 + tr.vx * frac;
+          const sy = py0 + (tr.vy || 0) * frac;
+          const sz = pz0 + tr.vz * frac;
+
+          // 1) Check ALL visible City Citizens (Head Hitbox vs Body Hitbox!)
+          for (let ni = 0; ni < G.npcs.length; ni++) {
+            const n = G.npcs[ni];
+            if (!n.mesh || !n.mesh.visible || (n.koTimer || 0) > 0) continue;
+            const ny = n.y || getExteriorGroundY(n.x, n.z);
+            const hd = Math.hypot(sx - n.x, sz - n.z);
+            // Head hitbox (y: ny+2.30 .. ny+3.65, radius 1.15m) -> INSTANT HEADSHOT SHATTER!
+            if (hd < 1.15 && sy >= ny + 2.30 && sy <= ny + 3.65 && !n.animalForm) {
+              if (tr.weapon.explosive) spawnExplosion(sx, sy, sz);
+              else triggerNpcHeadshotKill(n, px0, pz0);
+              hitSomething = true; tr.life = 0; break;
+            }
+            // Body hitbox (y: ny .. ny+2.50, radius 1.45m)
+            if (hd < 1.45 && sy >= ny - 0.1 && sy <= ny + 2.55) {
+              if (tr.weapon.explosive) spawnExplosion(sx, sy, sz);
+              else damageNpcGrounded(n, gunBodyDmg, "gun", px0, pz0, 0.25);
+              hitSomething = true; tr.life = 0; break;
+            }
           }
-        });
-        if (tr.life > 0) {
+          if (hitSomething) break;
+
+          // 2) Check ALL Shootable Cars & Buses (Per-Gun Weapon Power -> Sparks -> Smoke -> Fire -> Explosion!)
           for (let ti = 0; ti < G.traffic.length; ti++) {
             const t = G.traffic[ti];
-            if (Math.hypot(tr.x - t.x, tr.z - t.z) < 2.9 && Math.abs(tr.y - ((t.y || 0.2) + 1.3)) < 2.2) {
-              spawnImpactSparks(tr.x, tr.y, tr.z);
-              if (tr.weapon.explosive) { spawnExplosion(t.x, 1.2, t.z); t.kVx = tr.vx * 0.35; t.kVz = tr.vz * 0.35; t.kVy = 0.45; t.kSpin = 0.2; t.kTimer = 140; }
-              tr.life = 0; break;
+            if (!t.mesh || !t.mesh.visible || t.destroyed) continue;
+            if (Math.hypot(sx - t.x, sz - t.z) < 2.65 && Math.abs(sy - ((t.y || 0.2) + 1.25)) < 1.95) {
+              damageWorldVehicle(t, "traffic", gunVehDmg, sx, sy, sz, tr.weapon);
+              hitSomething = true; tr.life = 0; break;
+            }
+          }
+          if (hitSomething) break;
+
+          for (let si = 0; si < G.streetCars.length; si++) {
+            const sc = G.streetCars[si];
+            if (sc.stolen || !sc.mesh || !sc.mesh.visible || sc.destroyed) continue;
+            if (Math.hypot(sx - sc.x, sz - sc.z) < 2.65 && Math.abs(sy - ((sc.y || 0.2) + 1.25)) < 1.95) {
+              damageWorldVehicle(sc, "street", gunVehDmg, sx, sy, sz, tr.weapon);
+              hitSomething = true; tr.life = 0; break;
+            }
+          }
+          if (hitSomething) break;
+
+          for (let pi = 0; pi < G.parkedMeshes.length; pi++) {
+            const pm = G.parkedMeshes[pi];
+            if (!pm.mesh || !pm.mesh.visible || pm.destroyed) continue;
+            const rP = (pm.tinyScale || 1) < 0.5 ? 0.7 : 2.65;
+            if (Math.hypot(sx - pm.data.x, sz - pm.data.z) < rP && Math.abs(sy - 1.25) < 1.95) {
+              damageWorldVehicle(pm, "parked", gunVehDmg, sx, sy, sz, tr.weapon);
+              hitSomething = true; tr.life = 0; break;
+            }
+          }
+          if (hitSomething) break;
+
+          for (let bi = 0; bi < G.cityBuses.length; bi++) {
+            const cb = G.cityBuses[bi];
+            if (!cb.mesh || !cb.mesh.visible || cb.destroyed) continue;
+            if (Math.hypot(sx - cb.x, sz - cb.z) < 4.2 && Math.abs(sy - 2.1) < 2.6) {
+              damageWorldVehicle(cb, "bus", gunVehDmg, sx, sy, sz, tr.weapon);
+              hitSomething = true; tr.life = 0; break;
             }
           }
         }
-        if (tr.life <= 0) { if (tr.weapon.explosive && tr.life === 0) spawnExplosion(tr.x, Math.max(0.5, tr.y), tr.z); G.exteriorGroup.remove(tr.mesh); }
+
+        if (!hitSomething && tr.y <= getExteriorGroundY(tr.x, tr.z) + 0.15) tr.life = 0;
+        if (tr.life <= 0) {
+          if (tr.weapon.explosive && !hitSomething) spawnExplosion(tr.x, Math.max(0.5, tr.y), tr.z);
+          G.exteriorGroup.remove(tr.mesh);
+        }
       });
       G.tracers = G.tracers.filter(tr => tr.life > 0);
       G.cashDrops.forEach(cd => {
@@ -8122,34 +8359,66 @@
 
       // Traffic & Persistent Parked Vehicle Proximity
       G.nearTrafficCar = null; G.nearParkedCar = null;
+      for (let pi = 0; pi < G.parkedMeshes.length; pi++) {
+        const pm = G.parkedMeshes[pi];
+        if (typeof pm.hp === "number" && pm.hp < 65 && pm.mesh && pm.mesh.visible) {
+          const py = getExteriorGroundY(pm.data.x, pm.data.z);
+          if (pm.fireTimer > 0) {
+            pm.fireTimer--;
+            if (frame % 3 === 0) spawnEngineHoodEffect(pm.data.x, py, pm.data.z, pm.data.rotY || 0, 3);
+            if (pm.fireTimer === 0) { damageWorldVehicle(pm, "parked", 999, pm.data.x, py + 1, pm.data.z, { explosive: true }); break; }
+          } else if (pm.hp <= 35 && frame % 5 === 0) spawnEngineHoodEffect(pm.data.x, py, pm.data.z, pm.data.rotY || 0, 2);
+          else if (frame % 9 === 0) spawnEngineHoodEffect(pm.data.x, py, pm.data.z, pm.data.rotY || 0, 1);
+        }
+      }
       if (!G.player.inCar) {
         for (const pm of G.parkedMeshes) if (Math.hypot(G.player.x - pm.data.x, G.player.z - pm.data.z) < 8) { G.nearParkedCar = pm; break; }
       }
       // === GTA LIVING TRAFFIC BUBBLE (Renders only nearby cars & seamlessly recycles distant traffic ahead!) ===
       const regRoads = getRegion().roadLines || [0];
       G.traffic.forEach(t => {
+        // Shot/Damaged Traffic Car Smoke, Fire & Explosion Ticker!
+        if (typeof t.hp === "number" && t.hp < 65 && t.mesh && t.mesh.visible) {
+          const rotT = t.mesh.rotation.y || Math.atan2(t.vx, t.vz);
+          if (t.fireTimer > 0) {
+            t.fireTimer--;
+            if (frame % 3 === 0) spawnEngineHoodEffect(t.x, t.y || 0.17, t.z, rotT, 3);
+            if (t.fireTimer === 0) { damageWorldVehicle(t, "traffic", 999, t.x, 1.0, t.z, { explosive: true }); return; }
+          } else if (t.hp <= 35) {
+            if (frame % 5 === 0) spawnEngineHoodEffect(t.x, t.y || 0.17, t.z, rotT, 2);
+          } else {
+            if (frame % 9 === 0) spawnEngineHoodEffect(t.x, t.y || 0.17, t.z, rotT, 1);
+          }
+        }
         if (t.kTimer > 0) {
           t.kTimer--;
+          // Grounded Skid -> Shocked Pause on Footpath -> Smoothly Steer Back & Drive Off!
           t.x += t.kVx; t.z += t.kVz;
-          t.y = (t.y || 0.17) + t.kVy;
-          t.kVy -= 0.026;
-          const gyT = getExteriorGroundY(t.x, t.z);
-          if (t.y < gyT) {
-            t.y = gyT;
-            if (Math.abs(t.kVy) > 0.08) { t.kVy = -t.kVy * 0.40; spawnImpactSparks(t.x, gyT + 0.3, t.z); }
-            else t.kVy = 0;
-            t.kVx *= 0.88; t.kVz *= 0.88; t.kSpin *= 0.90; t.kRoll *= 0.88;
-          } else {
-            t.kVx *= 0.985; t.kVz *= 0.985;
+          t.kVx *= 0.85; t.kVz *= 0.85;
+          t.kSpin *= 0.86; t.kRoll *= 0.82;
+          // Keep pushed car outside solid buildings!
+          for (let bi = 0; bi < G.staticAABBs.length; bi++) {
+            const b = G.staticAABBs[bi];
+            const res = PHYS.resolveCircleAABB(t.x, t.z, 2.2, b.minX, b.maxX, b.minZ, b.maxZ);
+            if (res) { t.x = res.x; t.z = res.z; t.kVx *= -0.3; t.kVz *= -0.3; break; }
           }
+          const gyT = getExteriorGroundY(t.x, t.z);
+          t.y = gyT;
           t.mesh.visible = true;
-          t.mesh.position.set(t.x, t.y, t.z);
+          t.mesh.position.set(t.x, gyT, t.z);
           t.mesh.rotation.y += t.kSpin;
           t.mesh.rotation.z = t.kRoll;
-          if (t.kTimer % 7 === 0 && t.kTimer > 30) spawnDriftSmoke(t.x, t.z);
+          if (Math.hypot(t.kVx, t.kVz) > 0.08 && frame % 3 === 0) spawnDriftSmoke(t.x, t.z);
+          if (t.kTimer < 38) {
+            // Smoothly steer back toward original lane heading before pulling away!
+            const targetYaw = Math.atan2(t.vx, t.vz);
+            t.mesh.rotation.y = lerpShortAngle(t.mesh.rotation.y, targetYaw, 0.14);
+            t.curSpdF = 0.25;
+          }
           if (t.kTimer === 0) {
-            t.y = gyT; t.mesh.rotation.z = 0;
+            t.mesh.rotation.z = 0;
             t.mesh.rotation.y = Math.atan2(t.vx, t.vz);
+            t.curSpdF = 0.20; // Accelerates smoothly back into traffic!
           }
           return;
         }
@@ -8374,14 +8643,32 @@
           n.slideVx = (n.slideVx || 0) * 0.80;
           n.slideVz = (n.slideVz || 0) * 0.80;
           const kgy = getExteriorGroundY(n.x, n.z);
-          n.koFallProgress = Math.min(1, (n.koFallProgress || 0) + 0.16);
+          n.koFallProgress = Math.min(1, (n.koFallProgress || 0) + (n.headPopped ? 0.24 : 0.16));
           n.y = kgy + 0.24 * n.koFallProgress;
           n.mesh.visible = true;
+          let twitchZ = 0;
+          if (n.twitchTimer > 0) {
+            n.twitchTimer--;
+            twitchZ = Math.sin(n.twitchTimer * 1.45) * 0.26 * (n.twitchTimer / 26);
+            const pts = n.mesh.userData && n.mesh.userData.parts;
+            if (pts) {
+              const tw = Math.sin(n.twitchTimer * 1.6) * 0.65;
+              if (pts.leftArm) pts.leftArm.rotation.x = -1.2 + tw;
+              if (pts.rightArm) pts.rightArm.rotation.x = -1.2 - tw;
+              if (pts.leftLeg) pts.leftLeg.rotation.x = tw * 0.5;
+              if (pts.rightLeg) pts.rightLeg.rotation.x = -tw * 0.5;
+            }
+          }
           n.mesh.position.set(n.x, n.y, n.z);
           n.mesh.rotation.order = "YXZ";
-          n.mesh.rotation.set(n.koFallProgress * (Math.PI / 2), n.fallYaw || 0, 0);
+          n.mesh.rotation.set(n.koFallProgress * (Math.PI / 2), n.fallYaw || 0, twitchZ);
           if (n.koTimer === 0) {
-            n.hp = 100; n.hostile = false; n.punchAnim = 0; n.mesh.rotation.order = "XYZ"; n.mesh.rotation.set(0, 0, 0);
+            n.hp = 100; n.hostile = false; n.punchAnim = 0; n.twitchTimer = 0;
+            if (n.headPopped && n.mesh.userData && n.mesh.userData.parts && n.mesh.userData.parts.headGroup) {
+              n.mesh.userData.parts.headGroup.visible = true;
+              n.headPopped = false;
+            }
+            n.mesh.rotation.order = "XYZ"; n.mesh.rotation.set(0, 0, 0);
             n.y = kgy; n.mesh.position.y = kgy;
           }
           return;
@@ -8607,14 +8894,29 @@
       G.nearStreetCar = null;
       for (const sc of G.streetCars) {
         if (sc.stolen) { sc.mesh.visible = false; continue; }
+        if (typeof sc.hp === "number" && sc.hp < 65 && sc.mesh && sc.mesh.visible) {
+          if (sc.fireTimer > 0) {
+            sc.fireTimer--;
+            if (frame % 3 === 0) spawnEngineHoodEffect(sc.x, sc.y || getExteriorGroundY(sc.x, sc.z), sc.z, sc.rotY || 0, 3);
+            if (sc.fireTimer === 0) { damageWorldVehicle(sc, "street", 999, sc.x, 1.0, sc.z, { explosive: true }); continue; }
+          } else if (sc.hp <= 35) {
+            if (frame % 5 === 0) spawnEngineHoodEffect(sc.x, sc.y || getExteriorGroundY(sc.x, sc.z), sc.z, sc.rotY || 0, 2);
+          } else if (frame % 9 === 0) {
+            spawnEngineHoodEffect(sc.x, sc.y || getExteriorGroundY(sc.x, sc.z), sc.z, sc.rotY || 0, 1);
+          }
+        }
         if (sc.kTimer > 0) {
           sc.kTimer--;
           sc.x += sc.kVx; sc.z += sc.kVz;
-          sc.y = (sc.y || getExteriorGroundY(sc.x, sc.z)) + sc.kVy;
-          sc.kVy -= 0.026;
+          sc.kVx *= 0.84; sc.kVz *= 0.84; sc.kSpin *= 0.85; sc.kRoll *= 0.82;
+          for (let bi = 0; bi < G.staticAABBs.length; bi++) {
+            const b = G.staticAABBs[bi];
+            const res = PHYS.resolveCircleAABB(sc.x, sc.z, 2.2, b.minX, b.maxX, b.minZ, b.maxZ);
+            if (res) { sc.x = res.x; sc.z = res.z; sc.kVx *= -0.3; sc.kVz *= -0.3; break; }
+          }
           const sgy = getExteriorGroundY(sc.x, sc.z);
-          if (sc.y < sgy) { sc.y = sgy; sc.kVy = Math.abs(sc.kVy) > 0.08 ? -sc.kVy * 0.35 : 0; sc.kVx *= 0.85; sc.kVz *= 0.85; sc.kSpin *= 0.88; sc.kRoll *= 0.85; }
-          sc.mesh.position.set(sc.x, sc.y, sc.z);
+          sc.y = sgy;
+          sc.mesh.position.set(sc.x, sgy, sc.z);
           sc.mesh.rotation.y += sc.kSpin; sc.rotY = sc.mesh.rotation.y;
           sc.mesh.rotation.z = sc.kRoll;
           if (sc.kTimer === 0) sc.mesh.rotation.z = 0;
@@ -8761,7 +9063,7 @@
       else { prEl.style.display = "none"; }
     }
 
-    // 3D Camera (v30.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
+    // 3D Camera (v31.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
     const camMorph = getPlayerMorphSpec();
     const isTinyCarCam = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
     const isAntCam = (isTinyCarCam || G.player.animalForm === "ant_man");
@@ -8788,7 +9090,7 @@
       G.camera.position.lerp(G._camTargetVec, 0.08);
       G.camera.lookAt(bRef.x, G.player.y + 0.55, bRef.z - 0.6);
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // === v30.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
+      // === v31.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
       const dSpec = G.player._rideSpec || DATA.VEHICLES[0];
       const rx = (G.player._rideBaseX !== undefined) ? G.player._rideBaseX : G.player.x;
       const ry = (G.player._rideBaseY !== undefined) ? G.player._rideBaseY : G.player.y;
@@ -8956,6 +9258,21 @@
           ckUd.wiperPivotR.rotation.z += (-1.35 - ckUd.wiperPivotR.rotation.z) * 0.15;
         }
       }
+      // Live Sweeping 3D Speedometer & RPM Needles + Animated 3D Radio Equalizer Bars!
+      const spdFrac = Math.min(1, Math.abs(G.player.speed || 0) / Math.max(0.6, G.player.inCar.speed || 1.4));
+      if (ckUd.speedoNeedle) ckUd.speedoNeedle.rotation.z = 1.9 - spdFrac * 3.8;
+      if (ckUd.rpmNeedle) {
+        const rpmFrac = Math.min(1, 0.14 + (spdFrac * 0.85) % 0.72 + (nosActive ? 0.25 : 0));
+        ckUd.rpmNeedle.rotation.z = 1.9 - rpmFrac * 3.6;
+      }
+      if (ckUd.radioScreenMat) ckUd.radioScreenMat.color.setHex(G.player.radioOn ? 0x0ea5e9 : 0x0f172a);
+      if (ckUd.radioEqBars && ckUd.radioEqBars.length) {
+        for (let eb = 0; eb < ckUd.radioEqBars.length; eb++) {
+          const bar = ckUd.radioEqBars[eb];
+          bar.scale.y = G.player.radioOn ? (0.25 + Math.abs(Math.sin(frame * 0.22 + eb * 1.15)) * 0.85) : 0.12;
+        }
+      }
+
       // Blinking Turn Signal / Hazard Lamps + Headlight Indicator on 3D Dashboard!
       const blinkOn = (Math.floor(frame / 18) % 2 === 0);
       if (G.player.turnSignal && frame % 18 === 1) playSFX("jump"); // Crisp indicator tick!
@@ -8980,7 +9297,7 @@
     if (G.isMobileDevice && G.renderer.shadowMap.enabled && frame % 2 === 0) G.renderer.shadowMap.needsUpdate = true;
     G.renderer.render(G.scene, G.camera);
 
-    // === v30.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
+    // === v31.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
     if (showCockpit && G.player.rearMirrorOn && G.rearCam && G.player.inCar && G.player.inCar.cat !== "air") {
       const rmEl = document.getElementById("rearMirrorFrame");
       if (rmEl && rmEl.style.display !== "none") {
@@ -9023,7 +9340,7 @@
       }
     }
 
-    // v30.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
+    // v31.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
     if (mctx && frame % 3 === 0) {
       const mw = miniCanvas.width, mh = miniCanvas.height;
       const nav = getActiveNavTheme();
@@ -9138,7 +9455,7 @@
     try {
       init3DScene();
     } catch (err) {
-      console.error("Xyrox v30.0 init3DScene error:", err);
+      console.error("Xyrox v31.0 init3DScene error:", err);
       const ltxt = document.getElementById("introLoadText");
       if (ltxt) {
         ltxt.style.color = "#fca5a5";

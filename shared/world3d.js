@@ -2631,20 +2631,87 @@ window.XyroxWorld3D = (function() {
       }
     }
 
+    // === v31.0 RICH 3D CAR RADIO / STEREO HEAD UNIT (EQUALIZER + KNOBS), AC VENTS & LIVE SPEEDO NEEDLES! ===
+    let speedoNeedle = null, rpmNeedle = null, radioScreenMat = null;
+    const radioEqBars = [];
+
+    if (!isBike && !isAir && !isBoat && shape !== "f1") {
+      // 3D Center Dashboard Stereo Radio Unit (FM Tuner + 2 Rotary Knobs + 5 Animated Equalizer Bars!)
+      const radGrp = new THREE.Group();
+      radGrp.position.set(0.46, -0.35, -0.60);
+      radGrp.rotation.y = -0.22;
+      const radFace = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.045), carbonMat);
+      const radBezel = new THREE.Mesh(new THREE.BoxGeometry(0.335, 0.155, 0.03), chromeMat); radBezel.position.z = -0.01;
+      radioScreenMat = new THREE.MeshBasicMaterial({ color: 0x0c4a6e });
+      const radDisp = new THREE.Mesh(new THREE.PlaneGeometry(0.20, 0.072), radioScreenMat);
+      radDisp.position.set(0, 0.014, 0.025);
+      // 2 Rotary Volume & Tune Knobs + 4 Preset Buttons
+      [-0.125, 0.125].forEach(kx => {
+        const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.028, 12), chromeMat);
+        knob.rotation.x = Math.PI / 2; knob.position.set(kx, 0.005, 0.028);
+        radGrp.add(knob);
+      });
+      for (let pb = 0; pb < 4; pb++) {
+        const btn = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.014, 0.014), pb === 0 ? accGlow : steelMat);
+        btn.position.set(-0.06 + pb * 0.04, -0.042, 0.026);
+        radGrp.add(btn);
+      }
+      // 5 Live Animated 3D Audio Equalizer Bars on the Stereo Display!
+      const eqCols = [0x38bdf8, 0x22c55e, 0xfacc15, 0xf97316, 0xec4899];
+      for (let eb = 0; eb < 5; eb++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.048, 0.008), new THREE.MeshBasicMaterial({ color: eqCols[eb] }));
+        bar.position.set(-0.062 + eb * 0.031, -0.012, 0.028);
+        bar.scale.y = 0.25;
+        radGrp.add(bar);
+        radioEqBars.push(bar);
+      }
+      grp.add(radGrp);
+
+      // Sleek 3D AC Air Vents with Slats on Left & Center Dashboard!
+      [-0.48, 0.26].forEach(vx => {
+        const vBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.075, 0.04), dashDark);
+        vBox.position.set(vx, -0.34, -0.64);
+        const vRim = new THREE.Mesh(new THREE.BoxGeometry(0.172, 0.086, 0.025), chromeMat);
+        vRim.position.set(vx, -0.34, -0.65);
+        grp.add(vBox, vRim);
+        for (let sl = -1; sl <= 1; sl++) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.008, 0.015), steelMat);
+          slat.position.set(vx, -0.34 + sl * 0.020, -0.618);
+          grp.add(slat);
+        }
+      });
+
+      // Live Sweeping Red Speedometer & RPM Needles inside Instrument Cluster!
+      const needleMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      speedoNeedle = new THREE.Group();
+      speedoNeedle.position.set(-0.095, -0.28, -0.616);
+      const snBar = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.046, 0.006), needleMat); snBar.position.y = 0.02;
+      speedoNeedle.add(snBar); speedoNeedle.rotation.z = 1.9;
+      rpmNeedle = new THREE.Group();
+      rpmNeedle.position.set(0.095, -0.28, -0.616);
+      const rnBar = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.046, 0.006), goldGlow); rnBar.position.y = 0.02;
+      rpmNeedle.add(rnBar); rpmNeedle.rotation.z = 1.9;
+      grp.add(speedoNeedle, rpmNeedle);
+    }
+
     // Glowing Green Left/Right Turn-Signal Arrows & Blue Headlight Beam Lamp on Instrument Cluster!
     const indLMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
     const indRMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
     const hlLampMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     dashIndL = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.044, 3), indLMat);
-    dashIndL.rotation.z = Math.PI / 2; dashIndL.position.set(-0.18, -0.22, -0.62); dashIndL.visible = false;
+    dashIndL.rotation.z = Math.PI / 2; dashIndL.position.set(-0.18, -0.22, -0.615); dashIndL.visible = false;
     dashIndR = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.044, 3), indRMat);
-    dashIndR.rotation.z = -Math.PI / 2; dashIndR.position.set(0.18, -0.22, -0.62); dashIndR.visible = false;
+    dashIndR.rotation.z = -Math.PI / 2; dashIndR.position.set(0.18, -0.22, -0.615); dashIndR.visible = false;
     dashHlLamp = new THREE.Mesh(new THREE.CircleGeometry(0.018, 10), hlLampMat);
-    dashHlLamp.position.set(0, -0.22, -0.62); dashHlLamp.visible = false;
+    dashHlLamp.position.set(0, -0.22, -0.615); dashHlLamp.visible = false;
     grp.add(dashIndL, dashIndR, dashHlLamp);
 
     grp.visible = false;
-    grp.userData = { steeringPivot, steerMode, skinMat, sleeveMat, isBike, vehicleName: s.name || "", gearStickPivot, wiperPivotL, wiperPivotR, dashIndL, dashIndR, dashHlLamp };
+    grp.userData = {
+      steeringPivot, steerMode, skinMat, sleeveMat, isBike, vehicleName: s.name || "",
+      gearStickPivot, wiperPivotL, wiperPivotR, dashIndL, dashIndR, dashHlLamp,
+      speedoNeedle, rpmNeedle, radioEqBars, radioScreenMat
+    };
     return grp;
   }
 

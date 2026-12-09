@@ -1,32 +1,26 @@
-# Anwar's Xyrox City & Space Center — v40.0 Interactive Mysterious World Expansion (235m Map, 6 New Rides/Activities & All Wonders Interactive!)
+# Anwar's Xyrox City & Space Center — v41.0 Free 360° Sky Camera, Cinematic Ride Views & Complete Mysterious World Bug Fixes
 
-## Major v40.0 Interactive Upgrades
-1. **Expanded 235m Mysterious World (+61% Larger Map!):**
-   - Expanded mossy forest floor (`worldRadius = 235`), deeper dream fog (`55–258m`), enlarged `350m` Twin-Moon Aurora Sky Dome, and outer-ring glowing giant mushrooms!
-2. **6 Brand-New Enjoyable Interactive Rides & Activities (`shared/miniworld3d.js`, `shared/engine3d.js`):**
-   - **Enchanted Bioluminescent Fairy Ferris Wheel (`-46, 72`):** Tap **`ACT`** at the deck to sit & ride 24m high inside a glowing crystal gondola!
-   - **Giant Glowing Magic Swing (`34, 56`):** Sit & pump the joystick forward/back to swing higher and higher into the sky!
-   - **Rainbow Crystal Water-Slide (spirals into the Dew Pond):** Tap **`ACT`** at the glowing warp ring to whoosh down the 14.5m curving rainbow slide with water splashes!
-   - **Enchanted Magic Flying Carpet (`-5.5, -1.5`):** Hop on with **`CAR`** or **`ACT`** and fly freely anywhere in 3D (`FLY UP` / `GLIDE`)!
-   - **Flower-Petal Sky Cannon (`52, -18`):** Blast yourself in a giant rainbow petal arc across the Wonderland (zero fall damage)!
-   - **Magical Glow-Pond Fishing Pier (`-8.2, -7.2`):** Cast a fairy fishing line to reel in glowing surreal treasures (`+$1,200` to `+$4,000`)!
-3. **9 Previously Static Existing Wonders Made Fully Interactive (`ACT`):**
-   - **All 5 Giant Fruits:** Taste Giant Strawberry (Super Speed), Watermelon (Mega Jump), Golden Apple (`+$3,000` & 100% HP), Mango (Full Energy + Speed), Glowing Berries (`+$1,200` & Mega Jump)!
-   - **Mysterious Center Crystal Obelisk:** Unleash an expanding **3D Crystal Symphony Aurora Shockwave** + fireworks!
-   - **Colossal Sunken Pocket Watch:** Wind & spin time wildly (`+$1,000`)!
-   - **Giant Fairy Teacup:** Sip Fairy Nectar Tea (`100%` Heal + Speed & Jump Boost)!
-   - **Giant Living Chessboard:** Command **Wizard's Gambit** — all giant chess pieces leap into the air (`+$1,500`)!
-   - **Giant Dandelion Towers:** Grab a **3D Dandelion Parachute** & glide softly across the jungle!
-   - **Giant Neon Lollipops:** Sweet Sugar Rush (`22s` Turbo Speed + `$500`)!
-   - **Dew Pond Giant Lotus:** Make a random **Magical Lotus Wish**!
-   - **Peaceful Gentle-Giant Titans (Moss Golem & Spirit Stag):** Greet them for a **Titan's Crystal Blessing (`+$2,000`)**!
+## Major v41.0 Camera, Flight & Ride Bug Fixes
+1. **100% Fixed Vertical Camera Look-Up / Look-Down Bug (`shared/engine3d.js`):**
+   - Previously `minPitch` was locked at `-0.22` and `lookAt.y` stayed glued to ground height (`0.34m`), making it physically impossible to look up at the Sky-Whale, Upside-Down Forest, Floating House, Ferris Wheel, or 22m Giants!
+   - Upgraded to **True Spherical 3D Orbit + Sky-Look Elevation (`-1.22` to `+1.10` rad)**: swipe UP/DOWN/LEFT/RIGHT freely in both **3rd-Person** and **1st-Person** to gaze straight up (+70°) at every floating wonder and down cleanly!
+   - Fixed **Panorama View (`camMode === 2`)** in Mysterious World (now a crisp `13.5m` Wide Wonderland Orbit instead of zooming 100m into fog!).
+2. **Dedicated Cinematic Ride Cameras for EVERY Ride & Mount (`shared/engine3d.js`):**
+   - **Fairy Ferris Wheel:** Pulls out smoothly (`8.4m`) outside the glowing gondola with free 360° sky orbit + fixed exact seat height (`-1.28`)!
+   - **Giant Magic Swing:** Wide `7.4m` swing-arc framing + fixed player body tilt alignment so you stay glued cleanly to the seat & ropes!
+   - **Rainbow Crystal Water-Slide:** Thrilling auto-chasing curve camera (`4.6m`) that smoothly tracks every spiral turn into the Dew Pond!
+   - **Flower-Petal Sky Cannon & Dandelion Parachute:** Clean wide aerial tracking cameras (`7.2m` / `4.9m`), heroic flying pose & safe world boundary clamping!
+   - **Magic Flying Carpet & Flying Bee:** Wider `4.6m` aerial camera, **heroic Aladdin surfer stance** on the Magic Carpet, **68m flight altitude ceiling** (fly right up alongside the 36m Sky-Whale & Upside-Down Forest!), faster smooth climb/descend + intuitive camera-pitch flight assist + `FLY UP` / `FLY DOWN` touch buttons with `pointercancel` safety!
+3. **Nimble Fairy-Bounce Jump & Quick `WONDERS` / `CAM VIEW` Buttons (`index.html`, `anwar.html`, `shared/engine3d.js`):**
+   - Fixed sluggish `ant_man` jump inside Mysterious World (now easily hops onto `1.8m` Bouncy Mushrooms, Pocket Watch, Chessboard & Ferris Deck!).
+   - Added **`WONDERS`** (instant list & warp to all 15 rides & landmarks!) and **`CAM VIEW`** right on the Mysterious World bar!
 
 ## Update Live GitHub Pages (Termux)
 ```bash
 cd ~/storage/downloads
-unzip -o Anwars_Xyrox_City_v40.0_InteractiveMysteriousWorld_Rides_Expanded.zip -d xyrox_v25
+unzip -o Anwars_Xyrox_City_v41.0_FreeSkyCamera_CinematicRideViews_BugFixes.zip -d xyrox_v25
 cd xyrox_v25
 git add -A
-git commit -m "v40.0 Interactive Mysterious World: 235m Map, Ferris Wheel, Magic Swing, Rainbow Slide, Flying Carpet, Fishing & All Landmarks Interactive"
+git commit -m "v41.0 Fix 360 Sky Camera + Cinematic Ride Views + 68m Flight + Swing/Ferris/Jump/Touch Fixes + Wonders Guide"
 git push -u origin main --force
 ```

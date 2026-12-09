@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v40.0 Wardrobe Studio, Pro GPS Nav & Ultra Graphics</title>
+  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v41.0 Wardrobe Studio, Pro GPS Nav & Ultra Graphics</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="shared/style.css?v=40.0">
+  <link rel="stylesheet" href="shared/style.css?v=41.0">
 </head>
 <body>
   <div id="introOverlay">
     <div class="intro-top-bar">
       <span class="studio-tag">PUBLIC CITIZEN EDITION</span>
-      <span class="studio-tag gold">GTA CHUNK STREAMING + HYPER CITY v40.0 WARDROBE STUDIO • PRO GPS RADAR • v40.0 INTERACTIVE WONDERLAND • 235M EXPANSION • FERRIS WHEEL • CARPET • SLIDE</span>
+      <span class="studio-tag gold">GTA CHUNK STREAMING + HYPER CITY v41.0 WARDROBE STUDIO • PRO GPS RADAR • v41.0 FREE 360° SKY CAMERA • CINEMATIC RIDE VIEWS • SMOOTH FLIGHT & BUG FIXES</span>
     </div>
     <div class="intro-center">
       <div class="intro-title">Welcome to Anwar's Xyrox City</div>
@@ -119,7 +119,7 @@
   <div class="rotate-card">
     <div class="rotate-icon-anim" data-ico="rotate"></div>
     <h2 style="color:#38bdf8;font-size:18px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">LANDSCAPE VIEW RECOMMENDED</h2>
-    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v40.0 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
+    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v41.0 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
     <button class="btn-primary cyan" style="margin-bottom:10px;" onclick="enterLandscapeFullscreen(true)">
       <span class="svg-ico" data-ico="fullscreen"></span> LOCK LANDSCAPE FULLSCREEN
     </button>
@@ -198,12 +198,12 @@
   <button class="btn-primary" id="rescueMedicBtn" style="width:auto;padding:6px 11px;font-size:10.5px;white-space:nowrap;" onclick="callHQLabsRescueMedic()">CALL RESCUE MEDIC</button>
 </div>
 
-<!-- v40.0 DR. DRIVING LIVE REAR-VIEW MIRROR FRAME (Tap to Hide/Show Rear Cam!) -->
+<!-- v41.0 DR. DRIVING LIVE REAR-VIEW MIRROR FRAME (Tap to Hide/Show Rear Cam!) -->
 <div id="rearMirrorFrame" onclick="toggleRearViewMirror()" title="Tap to toggle Rear-View Mirror">
   <span class="rm-label" id="rmLabel">REAR MIRROR &bull; TAP TO HIDE</span>
 </div>
 
-<!-- v40.0 DR. DRIVING INTERACTIVE COCKPIT DASHBOARD (ONLY VISIBLE IN 1ST-PERSON VEHICLE COCKPIT VIEW!) -->
+<!-- v41.0 DR. DRIVING INTERACTIVE COCKPIT DASHBOARD (ONLY VISIBLE IN 1ST-PERSON VEHICLE COCKPIT VIEW!) -->
 <div id="drDrivingDash">
   <div class="dr-gearbox" title="Dr. Driving Gear Shifter">
     <button class="dr-gear" id="gearBtnP" onclick="setVehicleGear('P')">P</button>
@@ -223,7 +223,7 @@
   </div>
 </div>
 
-<!-- v40.0 MYSTERIOUS MINIATURE WORLD COMMAND BAR (ANT COMMANDS, HUT DOOR & CREATURE RIDE!) -->
+<!-- v41.0 MYSTERIOUS MINIATURE WORLD COMMAND BAR (ANT COMMANDS, HUT DOOR & CREATURE RIDE!) -->
 <div id="miniWorldHud">
   <div class="mw-tag" id="mwTitle">MINIATURE WORLD &bull; ANT COMMANDS</div>
   <div class="mw-btns">
@@ -232,6 +232,8 @@
     <button class="mw-btn" id="antCmdGather" onclick="setMiniAntCommand('gather')">GATHER</button>
     <button class="mw-btn" id="antCmdStay" onclick="setMiniAntCommand('stay')">STAY</button>
     <button class="mw-btn cyan" id="mwDoorBtn" onclick="toggleMiniHutDoor()">HUT DOOR</button>
+    <button class="mw-btn" style="border-color:#facc15;color:#fde047;" onclick="openMiniWondersGuide()">WONDERS</button>
+    <button class="mw-btn" style="border-color:#38bdf8;color:#7dd3fc;" onclick="toggleCameraView()">CAM VIEW</button>
     <button class="mw-btn red" id="mwDismountBtn" style="display:none;" onclick="dismountMiniCreature()">DISMOUNT</button>
   </div>
 </div>
@@ -411,8 +413,8 @@
 
   <!-- Eagle Flight Controls (Automatically visible when transformed into an Eagle!) -->
   <div id="eagleFlyPad" style="display:none;">
-    <button class="pro-btn green" onpointerdown="setTouchCar('heliUp',true)" onpointerup="setTouchCar('heliUp',false)" onpointerleave="setTouchCar('heliUp',false)"><span class="svg-ico svg-lg" data-ico="up"></span>FLY UP</button>
-    <button class="pro-btn blue" onpointerdown="setTouchCar('heliDown',true)" onpointerup="setTouchCar('heliDown',false)" onpointerleave="setTouchCar('heliDown',false)"><span class="svg-ico svg-lg" data-ico="down"></span>GLIDE</button>
+    <button class="pro-btn green" onpointerdown="setTouchCar('heliUp',true)" onpointerup="setTouchCar('heliUp',false)" onpointerleave="setTouchCar('heliUp',false)" onpointercancel="setTouchCar('heliUp',false)"><span class="svg-ico svg-lg" data-ico="up"></span>FLY UP</button>
+    <button class="pro-btn blue" onpointerdown="setTouchCar('heliDown',true)" onpointerup="setTouchCar('heliDown',false)" onpointerleave="setTouchCar('heliDown',false)" onpointercancel="setTouchCar('heliDown',false)"><span class="svg-ico svg-lg" data-ico="down"></span>FLY DOWN</button>
   </div>
   <!-- RIGHT CONTROLS (PRO SVG BUTTONS) -->
   <div class="controls-right" id="footControlPad">
@@ -647,7 +649,7 @@
 
 <script>
 (function() {
-  var VER = "40.0";
+  var VER = "41.0";
   try {
     var _invP = new URLSearchParams(window.location.search || "");
     var _invR = (_invP.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -738,7 +740,7 @@
   function loadEngineSeq(idx) {
     if (idx >= engineScripts.length) return;
     var pct = 28 + Math.round((idx / engineScripts.length) * 45);
-    setBoot("Loading Xyrox v40.0 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
+    setBoot("Loading Xyrox v41.0 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
     loadScriptWithTimeout(engineScripts[idx] + "?v=" + VER, 12000, function() {
       loadEngineSeq(idx + 1);
     }, function() {

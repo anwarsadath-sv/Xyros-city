@@ -22,7 +22,7 @@
       ltxt.style.color = "#fca5a5";
       ltxt.innerHTML = "Missing: " + _missingAssets.join(", ") + ' — <a href="javascript:location.reload()" style="color:#38bdf8;text-decoration:underline;font-weight:800;">TAP TO RETRY</a>';
     }
-    console.error("Xyrox v40.0 missing assets:", _missingAssets);
+    console.error("Xyrox v41.0 missing assets:", _missingAssets);
     return;
   }
 
@@ -215,7 +215,7 @@
     } catch (e) {}
   }
 
-  // ---------------- v40.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
+  // ---------------- v41.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
   function playBedCreakSFX(volScale = 1.0) {
     if (G.prefs.sfxVol <= 0.02) return;
     ensureAudio(); if (!G.audioCtx) return;
@@ -559,7 +559,7 @@
     G.miniActivity = null;
     G.miniShockwaves = [];
     if (regionId === "miniworld" && MINI && MINI.buildMiniatureWorld3D) {
-      // === v40.0 ENCHANTED MYSTERIOUS MINIATURE JUNGLE WORLD ===
+      // === v41.0 ENCHANTED MYSTERIOUS MINIATURE JUNGLE WORLD ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.miniWorldObj = MINI.buildMiniatureWorld3D(G.regionContentGroup);
@@ -583,7 +583,7 @@
     }
     updateMiniWorldHudUI();
     if (regionId === "moon" && SPACE && SPACE.buildMoonWorld3D) {
-      // === v40.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
+      // === v41.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.moonObj = SPACE.buildMoonWorld3D(G.regionContentGroup);
@@ -684,7 +684,7 @@
         G.staticCircles.push({ x: pk[0], z: pk[1], r: pk[2] + 0.8, topY: pk[3] + 5 });
       });
     }
-    // === v40.0 WALK-INSIDE HOLLOW MYSTERIOUS PORTAL TREE CLEANLY BESIDE EVERY HOME ON FLAT GRASS! ===
+    // === v41.0 WALK-INSIDE HOLLOW MYSTERIOUS PORTAL TREE CLEANLY BESIDE EVERY HOME ON FLAT GRASS! ===
     if (MINI && MINI.createMysteriousPortalTree3D) {
       const homeTrees = isHyper
         ? [{ x: 104.5, z: -34.0, rotY: 0, label: "MYSTERIOUS TREE (ANWAR HYPER)" }]
@@ -1650,7 +1650,7 @@
     zone.addEventListener("pointerup", reset); zone.addEventListener("pointercancel", reset);
   }
 
-  // ---------------- v40.0 DR. DRIVING TOUCH-ROTATABLE STEERING WHEEL (+ CENTER HORN!) ----------------
+  // ---------------- v41.0 DR. DRIVING TOUCH-ROTATABLE STEERING WHEEL (+ CENTER HORN!) ----------------
   function setupDrSteerWheel() {
     const zone = document.getElementById("drSteerWheelZone");
     const disc = document.getElementById("drSteerWheelDisc");
@@ -1737,11 +1737,13 @@
       } else {
         G.player.camYaw -= dx * 0.0068 * sens * aimScale;
       }
-      const minPitch = G.player.scopeActive ? -0.45 : -0.22;
-      const maxPitch = G.player.scopeActive ? 0.48 : 0.88;
-      G.player.camPitch = Math.max(minPitch, Math.min(maxPitch, G.player.camPitch + dy * 0.0046 * sens * aimScale));
+      // v41.0 Full Spherical Vertical Look-Up (-1.22 rad = +70° straight up at sky/giants!) & Look-Down (+1.10 rad)!
+      const minPitch = G.player.scopeActive ? -0.55 : -1.22;
+      const maxPitch = G.player.scopeActive ? 0.55 : 1.10;
+      G.player.camPitch = Math.max(minPitch, Math.min(maxPitch, G.player.camPitch + dy * 0.0054 * sens * aimScale));
     });
     window.addEventListener("pointerup", e => { if (e.pointerId === dragId) dragId = null; });
+    window.addEventListener("pointercancel", e => { if (e.pointerId === dragId) dragId = null; });
   }
 
 
@@ -1865,7 +1867,7 @@
   };
 
 
-  // ---------------- v40.0 MYSTERIOUS MINIATURE WORLD: OZ VORTEX, ANT COMMANDS, BEE FLIGHT & SURVIVAL HUT ----------------
+  // ---------------- v41.0 MYSTERIOUS MINIATURE WORLD: OZ VORTEX, ANT COMMANDS, BEE FLIGHT & SURVIVAL HUT ----------------
 
   function playMagicalChime(freq = 659.25, dur = 0.42) {
     try {
@@ -1938,6 +1940,42 @@
       }
     }
   }
+
+
+  window.openMiniWondersGuide = function() {
+    if (G.regionId !== "miniworld" || !G.miniWorldObj) return toast("Enter the Mysterious Miniature World first!");
+    const spots = [
+      { name: "Enchanted Fairy Ferris Wheel (Ride)", x: -46, z: 77, desc: "24m Glowing Crystal Gondolas" },
+      { name: "Giant Glowing Magic Swing (Ride)", x: 34, z: 58.2, desc: "Pump Joystick to Swing High!" },
+      { name: "Rainbow Crystal Water-Slide", x: -4.2, z: -4.5, desc: "14.5m Spiral Slide into Dew Pond" },
+      { name: "Enchanted Magic Flying Carpet", x: -5.5, z: -1.5, desc: "Fly 3D up to the Sky-Whale (68m!)" },
+      { name: "Flower-Petal Sky Cannon", x: 52, z: -14.5, desc: "Blast Across the Wonderland!" },
+      { name: "Magical Glow-Pond Fishing Pier", x: -9.4, z: -7.2, desc: "Catch Surreal Treasures (+$4,000)" },
+      { name: "ULTA-PULTA Reality Shrine", x: 0, z: 40.5, desc: "Topsy-Turvy Low-G Rainbow Mode!" },
+      { name: "Reverse-Gravity Upward Waterfall", x: -52, z: 23, desc: "Ride Water UP to Floating Island!" },
+      { name: "Impossible Floating Sky Staircase", x: 48, z: -34.5, desc: "34 Floating Steps to Sky-Gazebo" },
+      { name: "Giant Cosmic Rubik's Magic Cube", x: -46, z: -43.5, desc: "Scramble Reality (+$2,500)" },
+      { name: "Giant Living Wizard's Chessboard", x: 64, z: 12, desc: "Command Wizard's Gambit (+$1,500)" },
+      { name: "Secret Crystal Cave & $5,000 Chest", x: -23, z: -9, desc: "Behind Waterfall + Amethyst Cave" },
+      { name: "Mysterious Center Crystal Spire", x: 0, z: -18, desc: "Unleash Aurora Crystal Symphony" },
+      { name: "Colossal Giant Fruits Grove", x: -19, z: 16, desc: "Taste Strawberry/Apple/Watermelon" },
+      { name: "Survival Hut & Return Portal", x: 3, z: 3, desc: "Closeable Door, Bed & Home Portal" }
+    ];
+    const html = `<p style="font-size:11.5px;color:#5eead4;margin-bottom:8px;">Swipe screen UP/DOWN/LEFT/RIGHT freely to admire the Sky-Whale, Upside-Down Forest &amp; Giants! Tap <b>CAM VIEW</b> anytime to switch views, or hop directly to any wonder:</p>` +
+      spots.map(s => `<div class="item-card"><div><h4 style="color:#fef08a;">${s.name}</h4><p>${s.desc}</p></div><button class="btn-secondary" style="border-color:#2dd4bf;color:#5eead4;" onclick="warpMiniWonder(${s.x}, ${s.z}, '${s.name.replace(/'/g, "")}')">GO</button></div>`).join("");
+    openModal("MYSTERIOUS WORLD • RIDES & WONDERS", html);
+  };
+
+  window.warpMiniWonder = function(wx, wz, label) {
+    closeModal();
+    if (G.regionId !== "miniworld") return;
+    if (G.miniActivity) dismountMiniCreature(true);
+    if (G.miniMount) dismountMiniCreature(true);
+    G.player.x = wx; G.player.z = wz; G.player.y = getExteriorGroundY(wx, wz) + 0.1; G.player.vy = 0;
+    G.player.camPitch = -0.15;
+    playSFX("vortex");
+    toast(`Warped to ${label}!`);
+  };
 
   window.setMiniAntCommand = function(cmd) {
     if (G.regionId !== "miniworld" || !G.miniWorldObj) return;
@@ -2389,7 +2427,7 @@
         });
       }, 900);
     } else {
-      toast(`Welcome to Anwar's Xyrox City v40.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
+      toast(`Welcome to Anwar's Xyrox City v41.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
     }
   };
 
@@ -2413,7 +2451,7 @@
 
 
 
-  // ---------------- v40.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
+  // ---------------- v41.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
   function rebuildActiveVehicleCockpit(spec) {
     if (G.cockpitMesh && G.exteriorGroup) {
       G.exteriorGroup.remove(G.cockpitMesh);
@@ -2440,7 +2478,7 @@
     if (G.cockpitMesh.userData.shoeMat) G.cockpitMesh.userData.shoeMat.color.set(shoe);
   }
 
-  // ---------------- v40.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
+  // ---------------- v41.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
   function damagePlayer(amount, reason = "Injury") {
     if (!G.started || G.player.isDead || G.flight.active || G.space.active || G.animSeq) return;
     if (G.damageCooldown > 0 && amount < 40) return;
@@ -3241,7 +3279,7 @@
     toast(`Spawned right next to ${friendName}!`);
   };
 
-  // ---------------- v40.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
+  // ---------------- v41.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
   function getVehicleMaxSeats(carName) {
     const spec = DATA.VEHICLES.find(v => v.name === carName);
     if (!spec) return 4;
@@ -3450,7 +3488,7 @@
   }
 
 
-  // ---------------- v40.0 GTA 2-SIDED CARJACKING ANIMATION (DRIVER PULL-OUT & PASSENGER SEAT-HOP!) ----------------
+  // ---------------- v41.0 GTA 2-SIDED CARJACKING ANIMATION (DRIVER PULL-OUT & PASSENGER SEAT-HOP!) ----------------
   function startCarjackAnim(vehObj, kind = "traffic") {
     if (!vehObj || G.animSeq || G.player.inCar || G.inInterior) return;
     const vScale = vehObj.tinyScale || 1.0;
@@ -4006,7 +4044,7 @@
         out.push({ x: allHT[i].x, z: allHT[i].z + 0.35, r: 1.85, topY: 10 });
       }
     }
-    // v40.0 Ant-Size Players & Tiny Ant-Sized Cars can glide/drive smoothly RIGHT UNDERNEATH full-sized cars, traffic & buses!
+    // v41.0 Ant-Size Players & Tiny Ant-Sized Cars can glide/drive smoothly RIGHT UNDERNEATH full-sized cars, traffic & buses!
     for (let i = 0; i < G.parkedMeshes.length; i++) {
       const pm = G.parkedMeshes[i];
       const isTinyObj = ((pm.tinyScale || pm.data.tinyScale || 1) < 0.5);
@@ -4051,7 +4089,7 @@
     m.position.set(x, 0.5, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.08, vy: 0.06, vz: (Math.random() - 0.5) * 0.08, life: 22, shrink: true });
   }
 
-  // ---------------- v40.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
+  // ---------------- v41.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
   let activeWardrobeCat = "outfit";
 
   function getActiveNavTheme() {
@@ -5040,8 +5078,25 @@
   });
   window.addEventListener("keyup", e => { G.keys[e.key.toLowerCase()] = false; });
   window.setTouchCar = function(prop, val) { G.touchCar[prop] = val; };
-  window.triggerJump = function() { if (G.player.carriedBy) { dropCarriedBaby(); return; } if (isPlayerImmobile()) { toast("You are frozen solid and cannot jump!"); return; } if (G.posture !== "stand") { standUpPosture(); return; } if (!G.player.inCar) { if (G.player.animalForm === "eagle" && !G.inInterior) { G.player.vy = 0.48; playSFX("jump"); return; } if (Math.abs(G.player.vy) < 0.04) { const as = G.player.animalForm ? BIO.getSerum(G.player.animalForm) : null; const moonG = isInMoonGravity(); const jBuff = (G.miniBuffs && Date.now() < G.miniBuffs.jumpUntil) ? 2.05 : 1.0;
-G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSFX("jump"); } } };
+  window.triggerJump = function() {
+    if (G.player.carriedBy) { dropCarriedBaby(); return; }
+    if (isPlayerImmobile()) { toast("You are frozen solid and cannot jump!"); return; }
+    if (G.posture !== "stand") { standUpPosture(); return; }
+    if (G.miniActivity && (G.miniActivity.type === "ferris" || G.miniActivity.type === "swing")) { dismountMiniCreature(false); return; }
+    if (G.miniMount && (G.miniMount.type === "bee" || G.miniMount.type === "carpet")) { G.player.vy = 0.36; playSFX("jump"); return; }
+    if (!G.player.inCar) {
+      if (G.player.animalForm === "eagle" && !G.inInterior) { G.player.vy = 0.48; playSFX("jump"); return; }
+      if (Math.abs(G.player.vy) < 0.06) {
+        const as = G.player.animalForm ? BIO.getSerum(G.player.animalForm) : null;
+        const moonG = isInMoonGravity();
+        const inMini = (G.regionId === "miniworld");
+        const jBuff = (G.miniBuffs && Date.now() < G.miniBuffs.jumpUntil) ? 1.85 : 1.0;
+        const baseVy = moonG ? 0.38 : inMini ? 0.44 : (0.46 * (as ? as.jumpMult : 1.0));
+        G.player.vy = baseVy * jBuff;
+        playSFX("jump");
+      }
+    }
+  };
   window.toggleHeadlights = function() { G.player.headlightsOn = !G.player.headlightsOn; updateDrDrivingDashUI(); toast(G.player.headlightsOn ? "Headlights: ON" : "Headlights: OFF"); };
   window.toggleSprintLock = function() { G.player.sprintLock = !G.player.sprintLock; toast(G.player.sprintLock ? "Sprint Lock: ON" : "Walk Mode"); };
   window.triggerDance = function() { if (G.posture !== "stand") return; G.player.danceTimer = 180; toast("Victory Dance!"); };
@@ -5062,7 +5117,9 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
     updateDrDrivingDashUI();
     const camNames = G.player.inCar
       ? ["3rd-Person Chase (Auto Gear)", `Dr. Driving Cockpit — ${G.player.inCar.name}`, "Aerial Drone"]
-      : ["3rd-Person 3D", "1st-Person FPS", "Aerial Drone"];
+      : (G.regionId === "miniworld")
+        ? ["3rd-Person Free Sky Orbit", "1st-Person Scenic Look", "Wide Wonderland Panorama"]
+        : ["3rd-Person 3D", "1st-Person FPS", "Aerial Drone"];
     toast("Camera: " + camNames[G.player.camMode]);
   };
 
@@ -6755,7 +6812,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       + '<button class="btn-secondary" onclick="openLeaderboard()">LEADERBOARD</button>'
       + '</div>';
 
-    openModal("LIVE MULTIPLAYER ROOMS (v40.0)", modalHtml);
+    openModal("LIVE MULTIPLAYER ROOMS (v41.0)", modalHtml);
   };
 
   function getZoneName(x, z) {
@@ -7438,7 +7495,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
     if (impactSpd < 0.14) return false;
 
     const nx = dx / dist, nz = dz / dist;
-    // v40.0 REALISTIC GROUNDED STREET PUSH & SKID (Slides 4-10m toward footpath/curb, spins realistically, pauses, then drives off — ZERO sky flinging!)
+    // v41.0 REALISTIC GROUNDED STREET PUSH & SKID (Slides 4-10m toward footpath/curb, spins realistically, pauses, then drives off — ZERO sky flinging!)
     const pushPow = Math.min(0.88, Math.max(0.26, impactSpd * playerMass * 0.52));
     targetVeh.kVx = nx * pushPow * 0.72 + pVx * 0.34;
     targetVeh.kVz = nz * pushPow * 0.72 + pVz * 0.34;
@@ -8253,7 +8310,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       }
 
       if (a.type === "mini_inner_door") {
-        // === v40.0 SWING INNER MAGIC TREE DOOR OPEN -> WALK THROUGH GLOWING PORTAL -> LAUNCH OZ VORTEX! ===
+        // === v41.0 SWING INNER MAGIC TREE DOOR OPEN -> WALK THROUGH GLOWING PORTAL -> LAUNCH OZ VORTEX! ===
         const tr = a.treeObj;
         const openF = Math.min(1, frac * 1.75);
         if (tr && tr.innerDoorPivot) tr.innerDoorPivot.rotation.y = -1.45 * openF;
@@ -8283,7 +8340,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       }
 
       if (a.type === "mini_vortex") {
-        // === v40.0 OZ-STYLE MYSTERIOUS DIMENSIONAL VORTEX TRAVEL ANIMATION ===
+        // === v41.0 OZ-STYLE MYSTERIOUS DIMENSIONAL VORTEX TRAVEL ANIMATION ===
         const vObj = a.vortex;
         vObj.uniforms.uTime.value = a.t * 0.045;
         const speedZ = a.entering ? 1.45 : -1.45;
@@ -8345,7 +8402,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       }
 
       if (a.type === "carjack") {
-        // === v40.0 FULL 2-SIDED GTA CARJACKING ANIMATION ===
+        // === v41.0 FULL 2-SIDED GTA CARJACKING ANIMATION ===
         // Driver Side: Open Door -> Grab & Yank Citizen Out -> Throw Down on Road -> Climb In & Drive!
         // Passenger Side: Open Pass Door -> Climb In -> Driver Bails Out Opposite Side & Runs -> Hop Across to Driver Seat!
         const cX = a.carX, cY = a.carY, cZ = a.carZ, ry = a.carRotY;
@@ -8756,7 +8813,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
     let fwd = (G.keys["w"] || G.keys["arrowup"] || G.touchCar.gas) ? 1 : (G.keys["s"] || G.keys["arrowdown"] || G.touchCar.brake) ? -1 : 0;
     let turn = (G.keys["a"] || G.keys["arrowleft"] || G.touchCar.left) ? 1 : (G.keys["d"] || G.keys["arrowright"] || G.touchCar.right) ? -1 : 0;
     if (G.joy.active) { if (Math.abs(G.joy.y) > 0.08) fwd = -G.joy.y; if (Math.abs(G.joy.x) > 0.08) turn = -G.joy.x; }
-    // v40.0 Dr. Driving Touch-Rotatable Steering Wheel Input + Smooth Auto-Centering!
+    // v41.0 Dr. Driving Touch-Rotatable Steering Wheel Input + Smooth Auto-Centering!
     if (G.player.inCar && !G.inInterior && G.player.camMode === 1 && G.player.inCar.cat !== "air") {
       if (G.steerWheel.active) {
         turn = G.steerWheel.turn;
@@ -8855,7 +8912,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       }
       if (Math.hypot(fwd, turn) > 0.65) standUpPosture();
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // v40.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
+      // v41.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
       const drv = (G.worldState.players || {})[G.player.ridingDriver];
       const drvRp = G.remotePlayers && G.remotePlayers[G.player.ridingDriver];
       if (G.player.ridingGrace > 0) G.player.ridingGrace--;
@@ -8890,7 +8947,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
         if (Math.abs(G.player.ridingYawOff || 0) > 0.005) G.player.ridingYawOff *= 0.94;
       }
     } else if (G.miniActivity && G.regionId === "miniworld" && G.miniWorldObj && !G.inInterior) {
-      // === v40.0 INTERACTIVE RIDES: FERRIS WHEEL, GIANT SWING, RAINBOW WATER-SLIDE, CANNON & DANDELION PARACHUTE ===
+      // === v41.0 INTERACTIVE RIDES: FERRIS WHEEL, GIANT SWING, RAINBOW WATER-SLIDE, CANNON & DANDELION PARACHUTE ===
       const act = G.miniActivity;
       const mwA = G.miniWorldObj;
       G.fpsModel.visible = false;
@@ -8903,27 +8960,28 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
         const gd = fw.gondolas[act.gondolaIdx || 0];
         const a = gd.baseAng + fw.angle;
         G.player.x = fw.x + Math.cos(a) * 11.5;
-        G.player.y = 14.5 + Math.sin(a) * 11.5 - 1.15;
+        G.player.y = 14.5 + Math.sin(a) * 11.5 - 1.28;
         G.player.z = fw.z;
+        G.player.rotY = 0;
         G.playerMesh.position.set(G.player.x, G.player.y, G.player.z);
-        G.playerMesh.rotation.set(0, G.player.rotY, 0);
-        if (mp) { mp.leftLeg.rotation.x = -1.35; mp.rightLeg.rotation.x = -1.35; mp.leftArm.rotation.x = -0.6; mp.rightArm.rotation.x = -0.6; }
+        G.playerMesh.rotation.set(0, 0, 0);
+        if (mp) { mp.leftLeg.rotation.x = -1.35; mp.rightLeg.rotation.x = -1.35; mp.leftArm.rotation.x = -0.55; mp.rightArm.rotation.x = -0.55; }
       } else if (act.type === "swing" && mwA.magicSwing) {
         const sw = mwA.magicSwing;
-        // Player pumps the swing forward & backward with joystick / W-S!
-        if (Math.abs(fwd) > 0.1) sw.angVel += fwd * 0.0022;
-        sw.angVel += -Math.sin(sw.ang) * 0.0038;
-        sw.angVel *= 0.992;
-        sw.ang = Math.max(-1.12, Math.min(1.12, sw.ang + sw.angVel));
+        if (Math.abs(fwd) > 0.1) sw.angVel += fwd * 0.0028;
+        sw.angVel += -Math.sin(sw.ang) * 0.0040;
+        sw.angVel *= 0.994;
+        sw.ang = Math.max(-1.15, Math.min(1.15, sw.ang + sw.angVel));
         sw.pivot.rotation.x = sw.ang;
-        const seatY = 11.4 - Math.cos(sw.ang) * sw.armLen;
-        const seatZ = sw.z - Math.sin(sw.ang) * sw.armLen;
-        G.player.x = sw.x; G.player.y = seatY; G.player.z = seatZ; G.player.rotY = Math.PI;
+        const seatY = 11.4 - Math.cos(sw.ang) * 9.32;
+        const seatZ = sw.z - Math.sin(sw.ang) * 9.32;
+        G.player.x = sw.x; G.player.y = seatY; G.player.z = seatZ; G.player.rotY = 0;
         G.playerMesh.position.set(G.player.x, G.player.y, G.player.z);
-        G.playerMesh.rotation.set(sw.ang * 0.65, Math.PI, 0);
+        G.playerMesh.rotation.order = "YXZ";
+        G.playerMesh.rotation.set(sw.ang, 0, 0);
         if (mp) {
-          mp.leftLeg.rotation.x = -1.25 + sw.ang * 0.4; mp.rightLeg.rotation.x = -1.25 + sw.ang * 0.4;
-          mp.leftArm.rotation.x = -2.25; mp.rightArm.rotation.x = -2.25;
+          mp.leftLeg.rotation.x = -1.25 - sw.ang * 0.35; mp.rightLeg.rotation.x = -1.25 - sw.ang * 0.35;
+          mp.leftArm.rotation.x = -2.35; mp.rightArm.rotation.x = -2.35;
         }
       } else if (act.type === "slide" && mwA.rainbowSlide) {
         const pts = mwA.rainbowSlide.pts;
@@ -8953,11 +9011,17 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       } else if (act.type === "cannon_flight") {
         act.t++;
         G.player.x += act.vx; G.player.z += act.vz;
+        const maxCR = (mwA.worldRadius || 230) - 8;
+        const curCD = Math.hypot(G.player.x, G.player.z);
+        if (curCD > maxCR) { G.player.x = (G.player.x / curCD) * maxCR; G.player.z = (G.player.z / curCD) * maxCR; }
         G.player.vy -= 0.011;
         G.player.y += G.player.vy;
+        G.player.rotY = Math.atan2(act.vx, act.vz);
         const gy = getExteriorGroundY(G.player.x, G.player.z);
         G.playerMesh.position.set(G.player.x, Math.max(gy, G.player.y), G.player.z);
-        G.playerMesh.rotation.set(act.t * 0.12, Math.atan2(act.vx, act.vz), 0);
+        G.playerMesh.rotation.order = "YXZ";
+        G.playerMesh.rotation.set(Math.max(-0.9, Math.min(0.9, 1.15 - G.player.vy * 1.4)), G.player.rotY, 0);
+        if (mp) { mp.leftArm.rotation.x = -2.9; mp.rightArm.rotation.x = -2.9; mp.leftLeg.rotation.x = 0.2; mp.rightLeg.rotation.x = 0.2; }
         if (frame % 2 === 0) {
           const cols = [0xec4899, 0xfacc15, 0x22d3ee, 0x4ade80];
           const tr = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: cols[act.t % 4] }));
@@ -8977,15 +9041,19 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
         if (Math.abs(turn) > 0.05) { mx -= cRX * turn; mz -= cRZ * turn; }
         if (Math.hypot(mx, mz) > 0.05) {
           const ml = Math.hypot(mx, mz);
-          G.player.x += (mx / ml) * 0.22; G.player.z += (mz / ml) * 0.22;
+          G.player.x += (mx / ml) * 0.26; G.player.z += (mz / ml) * 0.26;
           G.player.rotY = lerpShortAngle(G.player.rotY, Math.atan2(mx, mz), 0.15);
         }
-        G.player.y -= 0.042; // Super soft dandelion parachute descent!
+        const maxPR = (mwA.worldRadius || 230) - 8;
+        const curPD = Math.hypot(G.player.x, G.player.z);
+        if (curPD > maxPR) { G.player.x = (G.player.x / curPD) * maxPR; G.player.z = (G.player.z / curPD) * maxPR; }
+        G.player.y -= 0.038;
         const gy = getExteriorGroundY(G.player.x, G.player.z);
         G.playerMesh.position.set(G.player.x, Math.max(gy, G.player.y), G.player.z);
+        G.playerMesh.rotation.order = "YXZ";
         G.playerMesh.rotation.set(0, G.player.rotY, Math.sin(frame * 0.08) * 0.12);
-        if (mp) { mp.leftArm.rotation.x = -2.85; mp.rightArm.rotation.x = -2.85; mp.leftLeg.rotation.x = 0.25; mp.rightLeg.rotation.x = -0.25; }
-        if (act.chuteMesh) { act.chuteMesh.position.set(G.player.x, G.player.y + 0.15, G.player.z); act.chuteMesh.rotation.y += 0.03; }
+        if (mp) { mp.leftArm.rotation.x = -2.92; mp.rightArm.rotation.x = -2.92; mp.leftLeg.rotation.x = 0.22; mp.rightLeg.rotation.x = -0.22; }
+        if (act.chuteMesh) { act.chuteMesh.position.set(G.player.x, G.player.y + 0.36, G.player.z); act.chuteMesh.rotation.y += 0.03; }
         if (G.player.y <= gy + 0.1) {
           G.player.y = gy;
           dismountMiniCreature(true);
@@ -8993,7 +9061,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
         }
       }
     } else if (G.miniMount && G.regionId === "miniworld" && !G.inInterior) {
-      // === v40.0 POLISHED RIDEABLE ANT, FLYING BEE & MINIATURE HORSE (PROPER STRADDLE SEATING, BANKING & SMOOTH FLIGHT!) ===
+      // === v41.0 POLISHED RIDEABLE ANT, FLYING BEE & MINIATURE HORSE (PROPER STRADDLE SEATING, BANKING & SMOOTH FLIGHT!) ===
       const mt = G.miniMount;
       const isCarpet = (mt.type === "carpet");
       const isBee = (mt.type === "bee" || isCarpet);
@@ -9031,10 +9099,15 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       if (isBee) {
         const upB = (G.keys[" "] || G.keys["q"] || G.touchCar.heliUp);
         const dnB = (G.keys["c"] || G.keys["control"] || G.touchCar.heliDown);
-        if (upB) G.player.vy = Math.min(0.26, G.player.vy + 0.036);
-        else if (dnB) G.player.vy = Math.max(-0.24, G.player.vy - 0.036);
-        else G.player.vy *= 0.85;
-        mt.y = Math.max(mPhys.groundY + 0.48, Math.min(28.0, (mt.y || 1.0) + G.player.vy));
+        if (upB) G.player.vy = Math.min(0.44, G.player.vy + 0.055);
+        else if (dnB) G.player.vy = Math.max(-0.42, G.player.vy - 0.055);
+        else if (movingM && Math.abs(G.player.camPitch) > 0.26) {
+          const pitchLift = (-G.player.camPitch) * 0.24;
+          G.player.vy += (pitchLift - G.player.vy) * 0.12;
+        } else {
+          G.player.vy *= 0.84;
+        }
+        mt.y = Math.max(mPhys.groundY + 0.48, Math.min(68.0, (mt.y || 1.0) + G.player.vy));
         curBobY = Math.sin(frame * 0.15) * 0.065;
         const tPitch = (movingM ? 0.16 : 0.03) - G.player.vy * 1.1;
         mt.pitch = (mt.pitch || 0) + (tPitch - (mt.pitch || 0)) * 0.16;
@@ -9088,13 +9161,20 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       G.playerMesh.rotation.set(curPitch * 0.85, mt.rotY, mt.bankRoll * 0.85);
       const mp = G.playerMesh.userData && G.playerMesh.userData.parts;
       if (mp) {
-        // Authentic Straddle Pose: Legs spread around saddle sides, body leaning forward, hands gripping reins/bar!
-        const legSpread = isBee ? 0.48 : isHorse ? 0.44 : 0.42;
-        if (mp.leftLeg)  { mp.leftLeg.rotation.x = -1.02; mp.leftLeg.rotation.z = legSpread; }
-        if (mp.rightLeg) { mp.rightLeg.rotation.x = -1.02; mp.rightLeg.rotation.z = -legSpread; }
-        if (mp.leftArm)  { mp.leftArm.rotation.x = -1.36; mp.leftArm.rotation.z = -0.18; }
-        if (mp.rightArm) { mp.rightArm.rotation.x = -1.36; mp.rightArm.rotation.z = 0.18; }
-        if (mp.upperBody) { mp.upperBody.rotation.set(isBee ? 0.34 : 0.22, 0, 0); }
+        if (isCarpet) {
+          if (mp.leftLeg)  { mp.leftLeg.rotation.set(-0.22, 0, 0.24); }
+          if (mp.rightLeg) { mp.rightLeg.rotation.set(0.22, 0, -0.24); }
+          if (mp.leftArm)  { mp.leftArm.rotation.set(-0.35, 0, 0.72); }
+          if (mp.rightArm) { mp.rightArm.rotation.set(-0.35, 0, -0.72); }
+          if (mp.upperBody) { mp.upperBody.rotation.set(movingM ? 0.16 : 0.04, 0, 0); }
+        } else {
+          const legSpread = isBee ? 0.48 : isHorse ? 0.44 : 0.42;
+          if (mp.leftLeg)  { mp.leftLeg.rotation.set(-1.02, 0, legSpread); }
+          if (mp.rightLeg) { mp.rightLeg.rotation.set(-1.02, 0, -legSpread); }
+          if (mp.leftArm)  { mp.leftArm.rotation.set(-1.36, 0, -0.18); }
+          if (mp.rightArm) { mp.rightArm.rotation.set(-1.36, 0, 0.18); }
+          if (mp.upperBody) { mp.upperBody.rotation.set(isBee ? 0.32 : 0.22, 0, 0); }
+        }
       }
       G.fpsModel.visible = false;
     } else if (G.player.inCar && !G.inInterior) {
@@ -9509,7 +9589,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       if (p) {
         const hasGun = (G.player.activeWeapon !== "fists" || !!G.player.activeBioGun);
         if (G.player.danceTimer > 0) {
-          // v40.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
+          // v41.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
           const beat = frame * 0.24;
           const phaseIdx = Math.floor(G.player.danceTimer / 60) % 3;
           const legSw = Math.sin(beat) * 0.78;
@@ -9546,7 +9626,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
             p.upperBody.position.y = 1.18;
           }
         } else {
-          // v40.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
+          // v41.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
           const sw = Math.sin(G.player.walkCycle) * (isSprinting ? 0.82 : 0.64) * Math.min(1.25, G.player.moveBlend);
           const idleWeight = Math.max(0, 1 - Math.min(1, G.player.moveBlend));
           const breath = Math.sin(frame * 0.068) * 0.036;
@@ -10235,7 +10315,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
             }
 
             if (n.fleeTimer > 0) {
-              // === v40.0 PANIC FLEE SPRINT AWAY FROM GUNSHOTS! ===
+              // === v41.0 PANIC FLEE SPRINT AWAY FROM GUNSHOTS! ===
               n.fleeTimer--;
               const fx = n.x - (n.fleeFromX !== undefined ? n.fleeFromX : G.player.x);
               const fz = n.z - (n.fleeFromZ !== undefined ? n.fleeFromZ : G.player.z);
@@ -10270,7 +10350,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
                 }
               }
             } else if (aimedAtMe) {
-              // === v40.0 SCARED HANDS-UP SURRENDER WHEN GUN POINTED AT CITIZEN! ===
+              // === v41.0 SCARED HANDS-UP SURRENDER WHEN GUN POINTED AT CITIZEN! ===
               n.handsUp = true;
               const nyBase = getExteriorGroundY(n.x, n.z);
               n.y = nyBase;
@@ -10606,7 +10686,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
         }
       }
 
-      // === v40.0 LIVE MYSTERIOUS MINIATURE JUNGLE WORLD SIMULATION (ANTS, BEES, HORSES, HUT DOOR & PROMPTS!) ===
+      // === v41.0 LIVE MYSTERIOUS MINIATURE JUNGLE WORLD SIMULATION (ANTS, BEES, HORSES, HUT DOOR & PROMPTS!) ===
       G.nearMiniCreature = null; G.nearMiniHutDoor = false; G.nearMiniHutBed = false; G.nearMiniReturn = false;
       if (G.regionId === "miniworld" && G.miniWorldObj) {
         const mw = G.miniWorldObj;
@@ -10740,7 +10820,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
           bt.mesh.rotation.y = Math.atan2(bt.vx, bt.vz);
         });
 
-        // v40.0 Time-Slow Factor from the Giant Golden Hourglass of Time!
+        // v41.0 Time-Slow Factor from the Giant Golden Hourglass of Time!
         const timeMul = (mw.hourglass && mw.hourglass.slowMo) ? 0.24 : 1.0;
 
         // 5) ANIMATE COLOSSAL PEACEFUL GENTLE-GIANT MONSTERS (NEVER ATTACK PLAYER!)
@@ -10873,7 +10953,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
             if (!G.nearMiniMirror && Math.hypot(G.player.x - mp.x, G.player.z - mp.z) < 2.3) G.nearMiniMirror = mp;
           });
         }
-        // 10) === ANIMATE ALL 10 NEW v40.0 MAGICAL & MYSTERIOUS WONDERS! ===
+        // 10) === ANIMATE ALL 10 NEW v41.0 MAGICAL & MYSTERIOUS WONDERS! ===
         // 10A. Floating Crystal Sky-Islands + Cozy Hut Ember Flicker
         if (mw.skyIslands) {
           mw.skyIslands.forEach(isl => {
@@ -10985,7 +11065,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
           });
         }
 
-        // 10I. === ANIMATE ALL 11 NEW v40.0 SURREAL "ULTA-PULTA" WONDERS & GLARE! ===
+        // 10I. === ANIMATE ALL 11 NEW v41.0 SURREAL "ULTA-PULTA" WONDERS & GLARE! ===
         const ultaOn = !!(mw.ultaShrine && mw.ultaShrine.active);
         if (mw.godRays) {
           mw.godRays.forEach(gr => {
@@ -11099,7 +11179,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
           mw.lolliPops.forEach(lp => { lp.head.rotation.y += 0.014 * timeMul; });
         }
 
-        // 10J. === v40.0 ANIMATE FERRIS WHEEL, SWING, MAGIC CARPET, SHOCKWAVES & DETECT ALL INTERACTIVE WONDERS! ===
+        // 10J. === v41.0 ANIMATE FERRIS WHEEL, SWING, MAGIC CARPET, SHOCKWAVES & DETECT ALL INTERACTIVE WONDERS! ===
         if (mw.ferrisWheel) {
           mw.ferrisWheel.angle += 0.0085 * timeMul;
           mw.ferrisWheel.wheelPivot.rotation.z = mw.ferrisWheel.angle;
@@ -11398,13 +11478,14 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       else { prEl.style.display = "none"; }
     }
 
-    // 3D Camera (v40.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
+    // 3D Camera (v41.0 FULL FREE 360° SKY-LOOK ORBIT + DEDICATED CINEMATIC RIDE CAMERAS!)
     const camMorph = getPlayerMorphSpec();
     const isTinyCarCam = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
     const isAntCam = (isTinyCarCam || G.player.animalForm === "ant_man");
+    const isMiniWorldNow = (G.regionId === "miniworld" && !G.inInterior);
     const isIndoorCamNow = !!(G.player.inCar && !G.inInterior && G.player.camMode === 1);
-    const desiredNear = (isAntCam || isIndoorCamNow) ? 0.05 : (camMorph && camMorph.camNear ? Math.max(0.16, camMorph.camNear) : 0.85);
-    const desiredFar  = isAntCam ? 450 : 1150;
+    const desiredNear = isMiniWorldNow ? 0.08 : (isAntCam || isIndoorCamNow) ? 0.05 : (camMorph && camMorph.camNear ? Math.max(0.16, camMorph.camNear) : 0.85);
+    const desiredFar  = isMiniWorldNow ? 680 : isAntCam ? 480 : 1150;
     if (Math.abs(G.camera.near - desiredNear) > 0.01 || Math.abs(G.camera.far - desiredFar) > 5) {
       G.camera.near = desiredNear;
       G.camera.far = desiredFar;
@@ -11414,10 +11495,9 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
     const eyeH = G.posture === "lie" ? 2.4 : G.posture === "sit" ? 2.1
       : isTinyCarCam ? 0.42
       : G.player.inCar ? 2.5
-      : (camMorph && camMorph.camLookY) ? Math.max(0.40, camMorph.camLookY * 1.18)
+      : (camMorph && camMorph.camLookY) ? Math.max(0.42, camMorph.camLookY * 1.24)
       : 3.05;
     if (G.posture === "lie" && G.coSleepMoodActive && G.inInterior && G.player.bedRef) {
-      // Dreamy Cinematic Slow-Orbit Close-Up Camera around the Romantic Double Bed!
       const bRef = G.player.bedRef;
       const orbitYaw = G.player.camYaw + Math.sin(frame * 0.008) * 0.55;
       const bDist = 5.4;
@@ -11426,7 +11506,6 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       G.camera.position.lerp(G._camTargetVec, 0.08);
       G.camera.lookAt(bRef.x, G.player.y + 0.55, bRef.z - 0.6);
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // === v40.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
       const dSpec = G.player._rideSpec || DATA.VEHICLES[0];
       const rx = (G.player._rideBaseX !== undefined) ? G.player._rideBaseX : G.player.x;
       const ry = (G.player._rideBaseY !== undefined) ? G.player._rideBaseY : G.player.y;
@@ -11437,11 +11516,12 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       if (rMode === 1) {
         const seatEyeY = dSpec.bus ? 1.55 : dSpec.bike ? 1.72 : 1.38;
         const lookYaw = drvYaw + (G.player.ridingYawOff || 0);
+        const lP = -G.player.camPitch * 0.85;
         G.camera.position.set(G.player.x + Math.sin(drvYaw) * 0.25, G.player.y + seatEyeY, G.player.z + Math.cos(drvYaw) * 0.25);
         G.camera.lookAt(
-          G.player.x + Math.sin(lookYaw) * 28,
-          G.player.y + seatEyeY - G.player.camPitch * 8,
-          G.player.z + Math.cos(lookYaw) * 28
+          G.player.x + Math.sin(lookYaw) * Math.cos(lP) * 28,
+          G.player.y + seatEyeY + Math.sin(lP) * 28,
+          G.player.z + Math.cos(lookYaw) * Math.cos(lP) * 28
         );
       } else if (rMode === 2) {
         G._camTargetVec.set(rx - Math.sin(drvYaw) * 24 + 10, ry + 32, rz - Math.cos(drvYaw) * 24 + 10);
@@ -11463,17 +11543,13 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
     } else if (G.player.scopeActive && isHoldingAimableGun()) {
       const scEyeY = isPlayerAntSized() ? 0.38 : (G.player.animalForm === "kid" ? 1.85 : 2.95);
       const syaw = G.player.camYaw;
-      const spitch = -G.player.camPitch * 0.58;
+      const spitch = -G.player.camPitch * 0.72;
       const scCos = Math.cos(spitch);
       const sx = G.player.x - Math.sin(syaw) * 0.35;
       const sy = G.player.y + scEyeY;
       const sz = G.player.z - Math.cos(syaw) * 0.35;
       G.camera.position.set(sx, sy, sz);
-      G.camera.lookAt(
-        sx - Math.sin(syaw) * scCos * 40,
-        sy + Math.sin(spitch) * 40,
-        sz - Math.cos(syaw) * scCos * 40
-      );
+      G.camera.lookAt(sx - Math.sin(syaw) * scCos * 40, sy + Math.sin(spitch) * 40, sz - Math.cos(syaw) * scCos * 40);
     } else if (G.player.camMode === 1) {
       if (G.player.inCar && !G.inInterior) {
         const vc = G.player.inCar;
@@ -11502,56 +11578,102 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
         const lookPitch = -G.player.carPitch + (G.player.indoorLookPitch !== undefined ? G.player.indoorLookPitch : -0.05);
         const lCos = Math.cos(lookPitch);
         G.camera.position.set(camPx, camPy, camPz);
-        G.camera.lookAt(
-          camPx + Math.sin(lookYaw) * lCos * 34,
-          camPy + Math.sin(lookPitch) * 34,
-          camPz + Math.cos(lookYaw) * lCos * 34
-        );
+        G.camera.lookAt(camPx + Math.sin(lookYaw) * lCos * 34, camPy + Math.sin(lookPitch) * 34, camPz + Math.cos(lookYaw) * lCos * 34);
       } else {
+        // v41.0 TRUE SPHERICAL 1ST-PERSON VIEW (Look straight up +70° into the sky & down -62° cleanly!)
+        const fpPitch = Math.max(-1.12, Math.min(1.22, -G.player.camPitch));
+        const fpCos = Math.cos(fpPitch);
         G.camera.position.set(G.player.x, G.player.y + eyeH, G.player.z);
-        G.camera.lookAt(G.player.x - Math.sin(G.player.camYaw) * 20, G.player.y + eyeH - G.player.camPitch * 12, G.player.z - Math.cos(G.player.camYaw) * 20);
+        G.camera.lookAt(
+          G.player.x - Math.sin(G.player.camYaw) * fpCos * 30,
+          G.player.y + eyeH + Math.sin(fpPitch) * 30,
+          G.player.z - Math.cos(G.player.camYaw) * fpCos * 30
+        );
       }
     } else if (G.player.camMode === 2 && !G.inInterior) {
-      G._camTargetVec.set(G.player.x, G.player.y + 100, G.player.z + 60);
-      G.camera.position.lerp(G._camTargetVec, 0.1);
-      G.camera.lookAt(G.player.x, G.player.y, G.player.z);
+      if (isMiniWorldNow) {
+        // v41.0 WIDE SCENIC WONDERLAND ORBIT CAMERA (Free 360° swipe + up/down view of rides, giants & sky!)
+        const pYaw = G.player.camYaw;
+        const pPitch = Math.max(-0.55, Math.min(1.05, G.player.camPitch + 0.38));
+        const pDist = G.miniActivity ? 16.5 : 13.5;
+        const pH = Math.cos(pPitch) * pDist;
+        const pY = Math.max(getExteriorGroundY(G.player.x, G.player.z) + 1.2, G.player.y + 2.2 + Math.sin(pPitch) * pDist);
+        G._camTargetVec.set(G.player.x + Math.sin(pYaw) * pH, pY, G.player.z + Math.cos(pYaw) * pH);
+        G.camera.position.lerp(G._camTargetVec, 0.14);
+        const pLookUp = Math.max(0, -G.player.camPitch) * 14.0;
+        G.camera.lookAt(G.player.x, G.player.y + 1.2 + pLookUp, G.player.z);
+      } else {
+        G._camTargetVec.set(G.player.x, G.player.y + 100, G.player.z + 60);
+        G.camera.position.lerp(G._camTargetVec, 0.1);
+        G.camera.lookAt(G.player.x, G.player.y, G.player.z);
+      }
     } else {
       const isLand = (G.camera.aspect > 1.25);
-      const landScale = isLand ? 0.84 : 1.0;
-      let dist, height, lookY, pitchScale;
-      if (isTinyCarCam) {
-        dist = (G.player.inCar.bike ? 1.95 : 2.65) * landScale;
-        height = (G.player.inCar.bike ? 0.85 : 1.12) * landScale;
-        lookY = 0.36;
-        pitchScale = 1.6;
+      const landScale = isLand ? 0.86 : 1.0;
+      let dist, baseElev, lookY, camLerp = 0.16;
+      let yaw = (G.player.inCar && !G.inInterior) ? (G.player.rotY + Math.PI) : G.player.camYaw;
+
+      if (G.miniActivity && isMiniWorldNow) {
+        // === v41.0 DEDICATED CINEMATIC RIDE CAMERAS (FULL FREE 360° ORBIT & UP/DOWN SKY LOOK!) ===
+        const at = G.miniActivity.type;
+        if (at === "ferris") {
+          dist = 8.4 * landScale; baseElev = 0.18; lookY = 0.45; camLerp = 0.14;
+        } else if (at === "swing") {
+          dist = 7.4 * landScale; baseElev = 0.16; lookY = 0.55; camLerp = 0.15;
+        } else if (at === "slide") {
+          G.player.camYaw = lerpShortAngle(G.player.camYaw, G.player.rotY + Math.PI, 0.045);
+          yaw = G.player.camYaw;
+          dist = 4.6 * landScale; baseElev = 0.28; lookY = 0.40; camLerp = 0.18;
+        } else if (at === "cannon_flight") {
+          G.player.camYaw = lerpShortAngle(G.player.camYaw, G.player.rotY + Math.PI, 0.05);
+          yaw = G.player.camYaw;
+          dist = 7.2 * landScale; baseElev = 0.22; lookY = 0.35; camLerp = 0.16;
+        } else {
+          dist = 4.9 * landScale; baseElev = 0.22; lookY = 0.55; camLerp = 0.16;
+        }
+      } else if (isTinyCarCam) {
+        dist = (G.player.inCar.bike ? 2.15 : 2.85) * landScale; baseElev = 0.30; lookY = 0.38; camLerp = 0.20;
       } else if (G.player.inCar) {
         dist = (G.player.inCar.bus ? 19.2 : G.player.inCar.bike ? 9.2 : 14.8) * landScale;
-        height = (G.player.inCar.bus ? 7.6 : G.player.inCar.bike ? 4.3 : 6.0) * landScale;
-        lookY = G.player.inCar.bus ? 3.2 : 2.15;
-        pitchScale = 8;
+        baseElev = 0.34; lookY = G.player.inCar.bus ? 3.2 : 2.15; camLerp = 0.15;
       } else if (G.miniMount) {
-        dist = (G.miniMount.type === "bee" ? 3.2 : 2.65) * landScale;
-        height = (G.miniMount.type === "bee" ? 1.45 : 1.15) * landScale;
-        lookY = G.miniMount.type === "bee" ? 0.35 : 0.45;
-        pitchScale = 2.4;
+        const isFlyM = (G.miniMount.type === "bee" || G.miniMount.type === "carpet");
+        dist = (isFlyM ? 4.6 : 3.3) * landScale;
+        baseElev = isFlyM ? 0.22 : 0.28;
+        lookY = isFlyM ? 0.52 : 0.55;
+        camLerp = 0.18;
+      } else if (isMiniWorldNow) {
+        dist = 2.65 * landScale; baseElev = 0.24; lookY = 0.44; camLerp = 0.20;
       } else if (camMorph && camMorph.camDist) {
         dist = (G.inInterior ? Math.min(7.0, camMorph.camDist) : camMorph.camDist) * landScale;
-        height = (G.inInterior ? Math.min(4.0, camMorph.camHeight) : camMorph.camHeight) * landScale;
-        lookY = camMorph.camLookY || 1.2;
-        pitchScale = Math.max(1.1, Math.min(8, camMorph.camDist * 0.72));
+        baseElev = 0.34; lookY = camMorph.camLookY || 1.2; camLerp = isPlayerAntSized() ? 0.20 : 0.15;
       } else {
         dist = (G.inInterior ? 7.0 : 9.8) * landScale;
-        height = (G.inInterior ? 4.0 : 4.7) * landScale;
-        lookY = 2.15;
-        pitchScale = G.inInterior ? 4 : 8;
+        baseElev = 0.36; lookY = 2.15; camLerp = 0.15;
       }
-      const yaw = (G.player.inCar && !G.inInterior) ? (G.player.rotY + Math.PI) : G.player.camYaw;
-      const camX = G.player.x + Math.sin(yaw) * dist;
-      const camZ = G.player.z + Math.cos(yaw) * dist;
+
+      // === TRUE SPHERICAL 3D ORBIT + SKY-LOOK ELEVATION (SWIPE UP TO GAZE STRAIGHT AT SKY-WHALE & GIANTS!) ===
+      const rawPitch = G.player.camPitch;
+      const orbitPitch = Math.max(-0.92, Math.min(1.18, baseElev + rawPitch));
+      const horizDist = Math.max(dist * 0.28, dist * Math.cos(orbitPitch));
+      const camX = G.player.x + Math.sin(yaw) * horizDist;
+      const camZ = G.player.z + Math.cos(yaw) * horizDist;
       const camFloor = G.inInterior ? 0 : getExteriorGroundY(camX, camZ);
-      G._camTargetVec.set(camX, Math.max(camFloor + 0.18, G.player.y + height + G.player.camPitch * pitchScale), camZ);
-      G.camera.position.lerp(G._camTargetVec, isTinyCarCam || isPlayerAntSized() ? 0.22 : 0.15);
-      G.camera.lookAt(G.player.x, G.player.y + lookY, G.player.z);
+      const rawCamY = G.player.y + lookY + dist * Math.sin(orbitPitch);
+      const safeCamY = Math.max(camFloor + (isMiniWorldNow || isPlayerAntSized() ? 0.20 : 0.42), rawCamY);
+
+      // When looking UP (rawPitch < 0) and camera sits near ground, tilt the look-target UP smoothly into the sky!
+      const skyTiltFactor = Math.max(0, -rawPitch);
+      const lookTargetY = G.player.y + lookY + skyTiltFactor * dist * 1.75;
+      const fwdLook = skyTiltFactor > 0.05 ? (skyTiltFactor * dist * 0.65) : 0;
+
+      G._camTargetVec.set(camX, safeCamY, camZ);
+      G.camera.position.lerp(G._camTargetVec, camLerp);
+      G.camera.lookAt(
+        G.player.x - Math.sin(yaw) * fwdLook,
+        lookTargetY,
+        G.player.z - Math.cos(yaw) * fwdLook
+      );
     }
 
     // Dynamic Speed Camera FOV Kick (Based on Adaptive Landscape/Portrait Base FOV!)
@@ -11594,7 +11716,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
         }
       }
 
-      // === v40.0 LIVE 3D BRAKE & GAS PEDALS + ANIMATED DRIVER FOOT PRESSING THEM! ===
+      // === v41.0 LIVE 3D BRAKE & GAS PEDALS + ANIMATED DRIVER FOOT PRESSING THEM! ===
       const pressingGas   = !!(G.keys["w"] || G.keys["arrowup"] || G.touchCar.gas);
       const pressingBrake = !!(G.keys["s"] || G.keys["arrowdown"] || G.touchCar.brake || G.touchCar.drift);
       if (ckUd.gasPedalPivot) {
@@ -11673,7 +11795,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
     if (G.isMobileDevice && G.renderer.shadowMap.enabled && frame % 2 === 0) G.renderer.shadowMap.needsUpdate = true;
     G.renderer.render(G.scene, G.camera);
 
-    // === v40.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
+    // === v41.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
     if (showCockpit && G.player.rearMirrorOn && G.rearCam && G.player.inCar && G.player.inCar.cat !== "air") {
       const rmEl = document.getElementById("rearMirrorFrame");
       if (rmEl && rmEl.style.display !== "none") {
@@ -11716,7 +11838,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
       }
     }
 
-    // v40.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
+    // v41.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
     if (mctx && frame % 3 === 0) {
       const mw = miniCanvas.width, mh = miniCanvas.height;
       const nav = getActiveNavTheme();
@@ -11831,7 +11953,7 @@ G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSF
     try {
       init3DScene();
     } catch (err) {
-      console.error("Xyrox v40.0 init3DScene error:", err);
+      console.error("Xyrox v41.0 init3DScene error:", err);
       const ltxt = document.getElementById("introLoadText");
       if (ltxt) {
         ltxt.style.color = "#fca5a5";

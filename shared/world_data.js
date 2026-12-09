@@ -226,6 +226,26 @@ window.XYROX_DATA = {
       taxiSpots: [],
       streetParked: [],
       buildings: []
+    },
+
+    // ================= FOURTH WORLD: MYSTERIOUS MINIATURE JUNGLE WORLD (ANT-SIZE ENTRY ONLY!) =================
+    miniworld: {
+      id: "miniworld",
+      name: "MINIATURE JUNGLE",
+      subtitle: "Mysterious Ant-Size Forest • Giant Mushrooms • Command Ants & Fly Bees!",
+      destRegion: "xyrox",
+      destName: "HOME TREE PORTAL",
+      ticketPrice: 0,
+      landColor: 0x14532d,
+      roadLines: [],
+      zones: [
+        { name: "Enchanted Mossy Glade & Survival Hut", x: 0, z: 0, w: 120, d: 120, color: 0x15803d, hex: "#10b981", mapPrice: 0 },
+        { name: "Glowing Mushroom Forest", x: 0, z: 0, w: 230, d: 230, color: 0x0f766e, hex: "#14b8a6", mapPrice: 0 }
+      ],
+      busStops: [],
+      taxiSpots: [],
+      streetParked: [],
+      buildings: []
     }
   },
 

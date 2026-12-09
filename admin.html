@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Anwar's Xyrox City 3D — Master Admin Command Center v35.0</title>
+  <title>Anwar's Xyrox City 3D — Master Admin Command Center v37.0</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { background: radial-gradient(circle at top, #0f1c38, #060a14 70%); color: #f1f5f9; padding: 14px; min-height: 100vh; }
@@ -48,7 +48,7 @@
 
   <!-- LOGIN VIEW -->
   <div id="loginView" class="login-box">
-    <div class="pill gold" style="margin-bottom:10px;">v35.0 MASTER COMMAND CENTER</div>
+    <div class="pill gold" style="margin-bottom:10px;">v37.0 MASTER COMMAND CENTER</div>
     <h1>Xyrox City Admin Panel</h1>
     <p style="font-size:12.5px;color:#94a3b8;margin-bottom:16px;line-height:1.45;">
       Full Live Control: Zero-Lag Multiplayer Rooms, HQ Labs 16 Chemicals, Wardrobe Studio, Space Center &amp; Moon, World Shaders &amp; Citizen Accounts.
@@ -63,7 +63,7 @@
     <div class="topbar">
       <div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <h1 style="color:#facc15;font-size:19px;text-transform:uppercase;letter-spacing:0.6px;">Anwar's Xyrox City — Master Admin v35.0</h1>
+          <h1 style="color:#facc15;font-size:19px;text-transform:uppercase;letter-spacing:0.6px;">Anwar's Xyrox City — Master Admin v37.0</h1>
           <span class="pill green" id="admConnBadge">LOCAL SYNC ACTIVE</span>
         </div>
         <div style="font-size:11px;color:#94a3b8;margin-top:3px;">Controls Xyrox City, Hyper City, The Moon, HQ Labs (16 Chemicals), Wardrobe &amp; Live Multiplayer Rooms</div>
@@ -169,6 +169,7 @@
           <button class="sec" onclick="admTeleport('xyrox', -140, 290, 'Int\'l Airport')">Airport</button>
           <button class="cyan" onclick="admTeleport('hyper', 0, 12, 'Hyper City')">Hyper City</button>
           <button class="purple" onclick="admTeleport('moon', 0, 4, 'THE MOON')">THE MOON</button>
+          <button class="green" onclick="admTeleport('miniworld', 0, 2, 'MINIATURE WORLD')">MINI WORLD</button>
         </div>
         <label style="margin-top:10px;">Live Character Style &amp; Space Suit</label>
         <div class="row-2">
@@ -262,9 +263,9 @@
       document.head.appendChild(s);
     })(0);
   </script>
-  <script src="shared/sync.js?v=35.0"></script>
-  <script src="shared/world_data.js?v=35.0"></script>
-  <script src="shared/wardrobe.js?v=35.0"></script>
+  <script src="shared/sync.js?v=37.0"></script>
+  <script src="shared/world_data.js?v=37.0"></script>
+  <script src="shared/wardrobe.js?v=37.0"></script>
   <script>
     const ADMIN_CHEMICALS = [
       { id: "cow", label: "Cow" }, { id: "eagle", label: "Eagle" }, { id: "lion", label: "Lion" }, { id: "monkey", label: "Monkey" },

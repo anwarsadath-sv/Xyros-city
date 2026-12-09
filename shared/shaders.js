@@ -8,8 +8,7 @@
 
 window.XyroxShaders = (function() {
 
-  let maxAniso = 8;
-  let _texPatchInstalled = false;
+  let maxAniso = 6;
 
   function applyCrispFiltering(tex, isSprite = false) {
     if (!tex) return tex;
@@ -43,24 +42,7 @@ window.XyroxShaders = (function() {
   }
 
   function setMaxAnisotropy(val) {
-    maxAniso = Math.max(1, Math.min(16, Number(val) || 8));
-    // Upgrade Three.js CanvasTexture defaults globally so EVERY procedural texture across all modules gets crisp trilinear + anisotropic filtering!
-    if (!_texPatchInstalled && typeof THREE !== "undefined" && THREE.CanvasTexture) {
-      _texPatchInstalled = true;
-      const OrigCT = THREE.CanvasTexture;
-      THREE.CanvasTexture = function(canvas, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy) {
-        const tex = new OrigCT(
-          canvas, mapping, wrapS, wrapT,
-          magFilter !== undefined ? magFilter : THREE.LinearFilter,
-          minFilter !== undefined ? minFilter : THREE.LinearMipmapLinearFilter,
-          format, type,
-          anisotropy !== undefined ? anisotropy : maxAniso
-        );
-        return tex;
-      };
-      THREE.CanvasTexture.prototype = OrigCT.prototype;
-      Object.setPrototypeOf(THREE.CanvasTexture, OrigCT);
-    }
+    maxAniso = Math.max(1, Math.min(16, Number(val) || 6));
   }
 
   // ---------------- 1. VOLUMETRIC ATMOSPHERIC SCATTERING SKY DOME ----------------
@@ -296,13 +278,17 @@ window.XyroxShaders = (function() {
       g.addColorStop(1.00, "#070b14");
       x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
 
-      // Luminous Sky Cloud Reflection Bands
-      x.fillStyle = "rgba(255, 255, 255, 0.44)";
+      // Studio Softbox Highlight Strips + Luminous Sky Cloud Reflection Bands (Makes cars gleam like AAA racers!)
+      x.fillStyle = "rgba(255, 255, 255, 0.62)";
       for (let i = 0; i < 10; i++) {
         x.beginPath();
-        x.ellipse(60 + i * 106, 105 + (i % 3) * 36, 75 + (i % 2) * 35, 14, 0, 0, Math.PI * 2);
+        x.ellipse(60 + i * 106, 98 + (i % 3) * 34, 82 + (i % 2) * 35, 13, 0, 0, Math.PI * 2);
         x.fill();
       }
+      x.fillStyle = "rgba(224, 242, 254, 0.45)";
+      x.fillRect(0, 178, 1024, 14);
+      x.fillStyle = "rgba(254, 249, 195, 0.38)";
+      x.fillRect(0, 212, 1024, 8);
       // Subtle City Skyline Silhouette Reflection Band on Horizon (Makes car hoods & glass buildings look photorealistic!)
       x.fillStyle = "rgba(15, 23, 42, 0.45)";
       for (let bx = 0; bx < 1024; bx += 22) {
@@ -457,54 +443,61 @@ window.XyroxShaders = (function() {
     const x = c.getContext("2d");
     const b = document.createElement("canvas"); b.width = 256; b.height = 256;
     const bx = b.getContext("2d");
-    x.fillStyle = "#5c3419"; x.fillRect(0, 0, 256, 256);
-    bx.fillStyle = "#808080"; bx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 95; i++) {
+    // Tonal light-brown base so material.color * map stays rich warm coconut/tree brown!
+    x.fillStyle = "#e6d2bf"; x.fillRect(0, 0, 256, 256);
+    bx.fillStyle = "#888888"; bx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 110; i++) {
       const rx = Math.random() * 256, rw = 2 + Math.random() * 6;
-      x.fillStyle = i % 2 === 0 ? "rgba(42, 20, 8, 0.55)" : "rgba(138, 90, 48, 0.36)";
+      x.fillStyle = i % 2 === 0 ? "rgba(92, 52, 22, 0.45)" : "rgba(255, 240, 220, 0.25)";
       x.fillRect(rx, 0, rw, 256);
-      bx.fillStyle = i % 2 === 0 ? "#3a3a3a" : "#c8c8c8";
+      bx.fillStyle = i % 2 === 0 ? "#383838" : "#c8c8c8";
       bx.fillRect(rx, 0, rw, 256);
     }
-    for (let ry = 0; ry < 256; ry += 18) {
-      x.fillStyle = "rgba(30, 14, 5, 0.35)"; x.fillRect(0, ry, 256, 3);
-      bx.fillStyle = "#282828"; bx.fillRect(0, ry, 256, 3);
+    // Distinct Coconut Palm Bark Rings (horizontal fibrous grooves)
+    for (let ry = 0; ry < 256; ry += 16) {
+      x.fillStyle = "rgba(70, 38, 14, 0.48)"; x.fillRect(0, ry, 256, 4);
+      x.fillStyle = "rgba(255, 236, 210, 0.22)"; x.fillRect(0, ry + 4, 256, 2);
+      bx.fillStyle = "#262626"; bx.fillRect(0, ry, 256, 4);
     }
-    const map = new THREE.CanvasTexture(c), bump = new THREE.CanvasTexture(b);
+    const map = applyCrispFiltering(new THREE.CanvasTexture(c), false);
+    const bump = applyCrispFiltering(new THREE.CanvasTexture(b), false);
     map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
     map.repeat.set(2, 3); bump.repeat.set(2, 3);
-    map.anisotropy = maxAniso; bump.anisotropy = maxAniso;
     return { map, bump };
   }
 
-  function createLeafCanopyMaps(baseHex = "#16803c", hiHex = "#4ade80", darkHex = "#0c4a22") {
+  function createLeafCanopyMaps(baseHex = "#d8f5dc", hiHex = "#f4fff5", darkHex = "#8bc996") {
     const c = document.createElement("canvas"); c.width = 256; c.height = 256;
     const x = c.getContext("2d");
-    const b = document.createElement("canvas"); b.width = 256; b.height = 256;
-    const bx = b.getContext("2d");
+    // Tonal sunlit-leaf variation map (multiplies cleanly with material's rich green color — NEVER washes white!)
     const g = x.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, hiHex); g.addColorStop(0.45, baseHex); g.addColorStop(1, darkHex);
+    g.addColorStop(0, hiHex); g.addColorStop(0.5, baseHex); g.addColorStop(1, darkHex);
     x.fillStyle = g; x.fillRect(0, 0, 256, 256);
-    bx.fillStyle = "#888888"; bx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 650; i++) {
+    // Leaf blade veins & organic dappled foliage cluster detail
+    for (let i = 0; i < 480; i++) {
       const lx = Math.random() * 256, ly = Math.random() * 256;
-      const lr = 4 + Math.random() * 10;
-      x.fillStyle = i % 3 === 0 ? "rgba(134, 239, 172, 0.30)" : i % 3 === 1 ? "rgba(5, 46, 22, 0.32)" : "rgba(250, 204, 21, 0.12)";
-      x.beginPath(); x.ellipse(lx, ly, lr, lr * 0.58, Math.random() * 3.14, 0, Math.PI * 2); x.fill();
-      bx.fillStyle = i % 2 === 0 ? "#c8c8c8" : "#444444";
-      bx.beginPath(); bx.arc(lx, ly, lr * 0.65, 0, Math.PI * 2); bx.fill();
+      const lr = 5 + Math.random() * 11;
+      x.fillStyle = i % 3 === 0 ? "rgba(255, 255, 235, 0.24)" : i % 3 === 1 ? "rgba(18, 72, 32, 0.30)" : "rgba(42, 118, 56, 0.22)";
+      x.beginPath(); x.ellipse(lx, ly, lr, lr * 0.52, Math.random() * 3.14, 0, Math.PI * 2); x.fill();
     }
-    const map = new THREE.CanvasTexture(c), bump = new THREE.CanvasTexture(b);
-    map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
-    map.anisotropy = maxAniso; bump.anisotropy = maxAniso;
-    return { map, bump };
+    // Crisp central leaf midrib & side veins (looks awesome on curved palm & banana leaves!)
+    x.strokeStyle = "rgba(220, 252, 200, 0.35)"; x.lineWidth = 4;
+    x.beginPath(); x.moveTo(128, 0); x.lineTo(128, 256); x.stroke();
+    x.strokeStyle = "rgba(20, 83, 45, 0.22)"; x.lineWidth = 2;
+    for (let vy = 12; vy < 256; vy += 16) {
+      x.beginPath(); x.moveTo(128, vy); x.lineTo(8, vy + 18); x.stroke();
+      x.beginPath(); x.moveTo(128, vy); x.lineTo(248, vy + 18); x.stroke();
+    }
+    const map = applyCrispFiltering(new THREE.CanvasTexture(c), false);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    return { map, bump: null };
   }
 
   function createWindGrassMaterial(isHyper = false) {
     const uniforms = {
       uTime: { value: 0.0 },
-      uBaseColor: { value: new THREE.Color(isHyper ? 0x0b3a4a : 0x0f5126) },
-      uTipColor:  { value: new THREE.Color(isHyper ? 0x22d3ee : 0x5ee86e) },
+      uBaseColor: { value: new THREE.Color(isHyper ? 0x0c3d52 : 0x0d5c26) },
+      uTipColor:  { value: new THREE.Color(isHyper ? 0x38bdf8 : 0x4ade58) },
       uSunColor:  { value: new THREE.Color(0xfff5c0) },
       uNightFactor: { value: isHyper ? 0.65 : 0.0 },
       uFogColor:  { value: new THREE.Color(0xbce6ff) },
@@ -583,8 +576,13 @@ window.XyroxShaders = (function() {
     const b = document.createElement("canvas"); b.width = 512; b.height = 512;
     const bx = b.getContext("2d");
 
-    // Deep realistic modern charcoal asphalt
-    x.fillStyle = isHyper ? "#121826" : "#181d25"; x.fillRect(0, 0, 512, 512);
+    // Deep realistic modern charcoal asphalt + subtle polished tire-wear lane tracks!
+    x.fillStyle = isHyper ? "#101624" : "#171c24"; x.fillRect(0, 0, 512, 512);
+    [128, 384].forEach(lx => {
+      const tg = x.createLinearGradient(lx - 48, 0, lx + 48, 0);
+      tg.addColorStop(0, "rgba(0,0,0,0)"); tg.addColorStop(0.5, "rgba(255,255,255,0.045)"); tg.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = tg; x.fillRect(lx - 48, 0, 96, 512);
+    });
     bx.fillStyle = "#808080"; bx.fillRect(0, 0, 512, 512);
 
     // Fine stone aggregate grain & micro-pebble bump

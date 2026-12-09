@@ -1168,11 +1168,42 @@ window.XyroxWorld3D = (function() {
       // Tarmac Apron + 2 Glass Passenger Jetbridges + 2 Giant Commercial Airliners!
       const apron = new THREE.Mesh(new THREE.PlaneGeometry(b.w + 26, 52), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75 }));
       apron.rotation.x = -Math.PI / 2; apron.position.set(0, 0.34, b.d / 2 + 26);
+      // v35.0 HYPE MEGA AIRPORT UPGRADE: Illuminated Roof Ribs, Giant Sky Sign, Aviation Beacon, 3 Jetbridges & Tarmac Guidance!
+      for (let ar = -3; ar <= 3; ar++) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.2, b.d + 6.5), chromeMat);
+        rib.position.set(ar * (b.w / 7), b.h * 0.90 + 0.8, 0);
+        grp.add(rib);
+      }
+      const megaRoofSign = new THREE.Mesh(
+        new THREE.BoxGeometry(36, 4.6, 0.9),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture("XYROX INT'L AIRPORT • TERMINAL 1", "#071429", "#38bdf8") })
+      );
+      megaRoofSign.position.set(0, b.h * 0.92 + 5.2, -b.d * 0.25);
+      const atcDeck = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 8.6, 0.55, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      atcDeck.position.set(b.w / 2 + 5, 42.2, -6);
+      const atcBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 10), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      atcBeacon.position.set(b.w / 2 + 5, 52.0, -6);
+
+      // Painted Yellow Tarmac Taxiway Guidance Lines & Glowing Blue Edge Lights!
+      const taxiMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      const edgeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      [-18, 0, 18].forEach(gx => {
+        const gLine = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 42), taxiMat);
+        gLine.rotation.x = -Math.PI / 2; gLine.position.set(gx, 0.39, b.d / 2 + 24);
+        grp.add(gLine);
+      });
+      for (let el = -36; el <= 36; el += 12) {
+        const bL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.75, 6), edgeMat);
+        bL.position.set(el, 0.72, b.d / 2 + 50);
+        grp.add(bL);
+      }
+
       const jb1 = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 22), glassShine); jb1.position.set(-18, 6.2, b.d / 2 + 12);
       const jb2 = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 22), glassShine); jb2.position.set(18, 6.2, b.d / 2 + 12);
+      const jbMid = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 16), glassShine); jbMid.position.set(0, 6.2, b.d / 2 + 9);
       const plane1 = createCommercialAirliner(); plane1.position.set(-18, 0, b.d / 2 + 34); plane1.rotation.y = Math.PI / 2;
       const plane2 = createCommercialAirliner(); plane2.position.set(18, 0, b.d / 2 + 34); plane2.rotation.y = -Math.PI / 2;
-      grp.add(wingL, wingR, waveRoof, canopyGlow, dropCanopy, dropGlow, depBanner, ctrl, ctrlCab, ctrlCap, radar, apron, jb1, jb2, plane1, plane2);
+      grp.add(wingL, wingR, waveRoof, canopyGlow, megaRoofSign, dropCanopy, dropGlow, depBanner, ctrl, ctrlCab, ctrlCap, atcDeck, atcBeacon, radar, apron, jb1, jb2, jbMid, plane1, plane2);
       grp.userData.radar = radar;
     } else if (b.style === "mega_showroom") {
       // === MASSIVE UNMISTAKABLE LUXURY CAR & SUPERBIKE SHOWROOM (PANORAMIC GLASS + GIANT ROOFTOP ROTATING SUPERCAR!) ===
@@ -1615,10 +1646,10 @@ window.XyroxWorld3D = (function() {
     }
     fGeo.computeVertexNormals();
     _treeSharedMats = {
-      barkMat: new THREE.MeshStandardMaterial({ map: bark.map, bumpMap: bark.bump, bumpScale: 0.26, roughness: 0.90 }),
-      leaf1Mat: new THREE.MeshStandardMaterial({ map: lf1.map, bumpMap: lf1.bump, bumpScale: 0.16, roughness: 0.70 }),
-      leaf2Mat: new THREE.MeshStandardMaterial({ map: lf2.map, bumpMap: lf2.bump, bumpScale: 0.14, roughness: 0.62, side: THREE.DoubleSide }),
-      cocoMat: new THREE.MeshStandardMaterial({ color: 0x5c3415, roughness: 0.78 }),
+      barkMat: new THREE.MeshStandardMaterial({ color: 0x7c4720, map: bark.map, bumpMap: bark.bump, bumpScale: 0.22, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.08 }),
+      leaf1Mat: new THREE.MeshStandardMaterial({ color: 0x168036, map: lf1.map, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.08 }),
+      leaf2Mat: new THREE.MeshStandardMaterial({ color: 0x1ea344, map: lf2.map, roughness: 0.82, metalness: 0.0, envMapIntensity: 0.10, side: THREE.DoubleSide }),
+      cocoMat: new THREE.MeshStandardMaterial({ color: 0x5d821c, roughness: 0.68, envMapIntensity: 0.12 }),
       frondGeo: fGeo
     };
     return _treeSharedMats;
@@ -1645,9 +1676,9 @@ window.XyroxWorld3D = (function() {
         grp.add(coco);
       }
     } else {
-      const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(3.0 * scale, 1), tm.leaf1Mat); c1.position.y = 5.4 * scale; c1.scale.set(1.12, 0.88, 1.12); c1.castShadow = true; c1.receiveShadow = true;
-      const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.3 * scale, 1), tm.leaf2Mat); c2.position.set(0.6 * scale, 7.0 * scale, 0.3 * scale); c2.scale.set(1.0, 0.85, 1.0); c2.castShadow = true; c2.receiveShadow = true;
-      const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65 * scale, 1), tm.leaf2Mat); c3.position.set(-0.4 * scale, 8.2 * scale, -0.3 * scale); c3.castShadow = true;
+      const c1 = new THREE.Mesh(new THREE.IcosahedronGeometry(3.0 * scale, 1), tm.leaf1Mat); c1.position.y = 5.4 * scale; c1.scale.set(1.12, 0.88, 1.12); c1.castShadow = true; c1.receiveShadow = true;
+      const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.3 * scale, 0), tm.leaf2Mat); c2.position.set(0.6 * scale, 7.0 * scale, 0.3 * scale); c2.scale.set(1.0, 0.85, 1.0); c2.receiveShadow = true;
+      const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65 * scale, 0), tm.leaf2Mat); c3.position.set(-0.4 * scale, 8.2 * scale, -0.3 * scale);
       grp.add(c1, c2, c3);
     }
     grp.add(trunk); grp.position.set(x, 0, z);

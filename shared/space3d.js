@@ -99,28 +99,28 @@ window.XyroxSpace3D = (function() {
 
   function getSpiralGalaxyTexture() {
     if (galaxyTexCache) return galaxyTexCache;
-    const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+    const c = document.createElement("canvas"); c.width = 1024; c.height = 1024;
     const x = c.getContext("2d");
-    x.clearRect(0, 0, 512, 512);
-    const core = x.createRadialGradient(256, 256, 4, 256, 256, 230);
-    core.addColorStop(0.00, "rgba(255,251,235,1.0)");
-    core.addColorStop(0.14, "rgba(250,204,21,0.85)");
-    core.addColorStop(0.35, "rgba(192,132,252,0.55)");
-    core.addColorStop(0.65, "rgba(56,189,248,0.28)");
+    x.clearRect(0, 0, 1024, 1024);
+    const core = x.createRadialGradient(512, 512, 10, 512, 512, 465);
+    core.addColorStop(0.00, "rgba(255,252,235,1.0)");
+    core.addColorStop(0.14, "rgba(250,204,21,0.90)");
+    core.addColorStop(0.32, "rgba(192,132,252,0.70)");
+    core.addColorStop(0.58, "rgba(56,189,248,0.40)");
+    core.addColorStop(0.84, "rgba(30,27,75,0.16)");
     core.addColorStop(1.00, "rgba(0,0,0,0)");
-    x.fillStyle = core; x.fillRect(0, 0, 512, 512);
+    x.fillStyle = core; x.fillRect(0, 0, 1024, 1024);
 
-    // 4 Glowing Spiral Galaxy Arms
-    for (let arm = 0; arm < 4; arm++) {
-      const baseA = (arm / 4) * Math.PI * 2;
-      for (let i = 0; i < 160; i++) {
-        const t = i / 160;
-        const ang = baseA + t * 4.4;
-        const rad = 14 + t * 215;
-        const px = 256 + Math.cos(ang) * rad + (Math.random() - 0.5) * 26 * t;
-        const py = 256 + Math.sin(ang) * rad + (Math.random() - 0.5) * 26 * t;
-        x.fillStyle = i % 3 === 0 ? "rgba(125,211,252,0.75)" : i % 3 === 1 ? "rgba(232,121,249,0.68)" : "rgba(255,255,255,0.9)";
-        x.beginPath(); x.arc(px, py, 1.5 + (1 - t) * 4.2, 0, Math.PI * 2); x.fill();
+    for (let arm = 0; arm < 5; arm++) {
+      const baseA = (arm / 5) * Math.PI * 2;
+      for (let i = 0; i < 300; i++) {
+        const t = i / 300;
+        const ang = baseA + t * 4.7;
+        const rad = 22 + t * 435;
+        const px = 512 + Math.cos(ang) * rad + (Math.random() - 0.5) * 48 * t;
+        const py = 512 + Math.sin(ang) * rad + (Math.random() - 0.5) * 48 * t;
+        x.fillStyle = i % 4 === 0 ? "rgba(125,211,252,0.82)" : i % 4 === 1 ? "rgba(232,121,249,0.72)" : i % 4 === 2 ? "rgba(250,204,21,0.62)" : "rgba(255,255,255,0.95)";
+        x.beginPath(); x.arc(px, py, 1.8 + (1 - t) * 5.2, 0, Math.PI * 2); x.fill();
       }
     }
     galaxyTexCache = new THREE.CanvasTexture(c);
@@ -214,6 +214,17 @@ window.XyroxSpace3D = (function() {
     const band2 = new THREE.Mesh(new THREE.CylinderGeometry(3.26, 3.26, 1.6, 20), orange); band2.position.y = 17.8;
     const band3 = new THREE.Mesh(new THREE.CylinderGeometry(3.26, 3.26, 0.9, 20), new THREE.MeshStandardMaterial({ color: 0x16a34a })); band3.position.y = 15.8;
     const interstage = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.2, 2.4, 20), dark); interstage.position.y = 23.4;
+    [-3.32, 3.32].forEach(px => {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 19.5, 8), chrome);
+      pipe.position.set(px, 11.2, 0);
+      lowerStage.add(pipe);
+    });
+    for (let n = 0; n < 4; n++) {
+      const na = (n / 4) * Math.PI * 2;
+      const gBell = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.0, 10), dark);
+      gBell.position.set(Math.sin(na) * 1.9, 0.9, Math.cos(na) * 1.9);
+      lowerStage.add(gBell);
+    }
     lowerStage.add(core1, band1, band2, band3, interstage);
 
     // Twin Side Solid Strap-On Boosters (S200 ISRO Style!)
@@ -288,7 +299,19 @@ window.XyroxSpace3D = (function() {
     const plasmaCone = new THREE.Mesh(new THREE.ConeGeometry(4.4, 6.5, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.72, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
     plasmaCone.rotation.x = Math.PI; plasmaCone.position.y = 22.8; plasmaCone.visible = false;
 
-    upperStage.add(svc, goldFoil, crewCap, winDome, hatch, lesTower, uNoz, upperFlame, chutes, plasmaCone);
+    const solarMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, emissive: 0x0c4a6e, emissiveIntensity: 0.45, metalness: 0.85, roughness: 0.12 });
+    [-1, 1].forEach(side => {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.12, 2.2), solarMat);
+      wing.position.set(side * 6.2, 28.8, 0);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.16, 0.18), chrome);
+      frame.position.set(side * 6.2, 28.8, 0);
+      const rcs = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.85, 0.55), chrome);
+      rcs.position.set(side * 3.05, 30.8, 0);
+      upperStage.add(wing, frame, rcs);
+    });
+    const dockRing = new THREE.Mesh(new THREE.TorusGeometry(2.88, 0.14, 8, 22), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    dockRing.rotation.x = Math.PI / 2; dockRing.position.y = 32.2;
+    upperStage.add(dockRing, svc, goldFoil, crewCap, winDome, hatch, lesTower, uNoz, upperFlame, chutes, plasmaCone);
     grp.add(lowerStage, upperStage);
     grp.scale.setScalar(scale);
     grp.userData = { lowerStage, upperStage, mainFlame, upperFlame, legs, chutes, plasmaCone };
@@ -383,7 +406,41 @@ window.XyroxSpace3D = (function() {
     mcRoof.position.set(w * 0.32, 18.8, -4);
     const mcLed = new THREE.Mesh(new THREE.BoxGeometry(w * 0.395, 0.35, d * 0.705), cyanGlow);
     mcLed.position.set(w * 0.32, 18.1, -4);
-    grp.add(vab, vabDoor, st1, st2, mcWing, mcRoof, mcLed);
+    for (let rib = -2; rib <= 2; rib++) {
+      const colRib = new THREE.Mesh(new THREE.BoxGeometry(1.1, h + 1.2, d * 0.78), steelMat);
+      colRib.position.set(-w * 0.14 + rib * (w * 0.14), h / 2 + 0.55, -6);
+      grp.add(colRib);
+    }
+    const vabCrownLed = new THREE.Mesh(new THREE.BoxGeometry(w * 0.635, 0.55, d * 0.78), cyanGlow);
+    vabCrownLed.position.set(-w * 0.14, h + 0.85, -6);
+
+    [-52, -40].forEach(fx => {
+      const sph = new THREE.Mesh(new THREE.SphereGeometry(4.4, 16, 12), whiteMat);
+      sph.position.set(fx, 5.4, -18); sph.castShadow = true;
+      const band = new THREE.Mesh(new THREE.TorusGeometry(4.45, 0.22, 8, 18), orangeMat);
+      band.rotation.x = Math.PI / 2; band.position.set(fx, 5.4, -18);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 3.0, 10), steelMat);
+      leg.position.set(fx, 1.8, -18);
+      grp.add(sph, band, leg);
+    });
+    const fuelPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 42, 8), orangeMat);
+    fuelPipe.rotation.x = Math.PI / 2; fuelPipe.position.set(-46, 1.8, 3);
+    grp.add(fuelPipe, vabCrownLed);
+
+    [[-48, 42], [-20, 42]].forEach(lt => {
+      const twr = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.85, 52, 8), steelMat);
+      twr.position.set(lt[0], 26, lt[1]);
+      const bcn = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      bcn.position.set(lt[0], 52.5, lt[1]);
+      grp.add(twr, bcn);
+    });
+
+    const cntBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(18, 4.2, 0.6),
+      new THREE.MeshBasicMaterial({ map: W3D.makeSignTexture("XYROX-1 MOON LAUNCH • T-MINUS LIVE", "#020617", "#38bdf8") })
+    );
+    cntBoard.position.set(28, 12.5, 8);
+    grp.add(cntBoard, vab, vabDoor, st1, st2, mcWing, mcRoof, mcLed);
 
     // Giant Rotating Deep-Space Radar Dish on VAB Roof!
     const dishGrp = new THREE.Group(); dishGrp.position.set(-w * 0.25, h + 1.2, -10);
@@ -702,9 +759,20 @@ window.XyroxSpace3D = (function() {
 
     // 4) GIANT GLOWING SPIRAL GALAXY & NEBULA IN DEEP SPACE!
     const galMat = new THREE.MeshBasicMaterial({ map: getSpiralGalaxyTexture(), transparent: true, opacity: 0.88, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
-    const galaxy = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), galMat);
+    const galaxy = new THREE.Mesh(new THREE.PlaneGeometry(280, 280), galMat);
     galaxy.position.set(-185, 85, -240); galaxy.rotation.set(0.35, 0.55, 0.2);
-    grp.add(galaxy);
+    const neb2 = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshBasicMaterial({ map: getSpiralGalaxyTexture(), color: 0xec4899, transparent: true, opacity: 0.52, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    neb2.position.set(210, 115, -280); neb2.rotation.set(-0.25, -0.45, 0.9);
+    const saturnGrp = new THREE.Group();
+    const satBody = new THREE.Mesh(new THREE.SphereGeometry(22, 24, 18), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.72, metalness: 0.1 }));
+    const satRing = new THREE.Mesh(new THREE.RingGeometry(28, 46, 36), new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.58, side: THREE.DoubleSide }));
+    satRing.rotation.x = Math.PI / 2 - 0.35; satRing.rotation.y = 0.22;
+    saturnGrp.add(satBody, satRing);
+    saturnGrp.position.set(-220, -45, -260);
+    const sunCore = new THREE.Mesh(new THREE.SphereGeometry(14, 16, 14), new THREE.MeshBasicMaterial({ color: 0xfffbeb }));
+    const sunHalo = new THREE.Mesh(new THREE.SphereGeometry(26, 16, 14), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }));
+    sunCore.position.set(240, 140, 180); sunHalo.position.copy(sunCore.position);
+    grp.add(galaxy, neb2, saturnGrp, sunCore, sunHalo);
 
     // 5) 28 TUMBLING 3D SPACE ASTEROIDS (Visible right outside spaceship & during EVA Spacewalk!)
     const astMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92, metalness: 0.15 });
@@ -814,9 +882,15 @@ window.XyroxSpace3D = (function() {
     earthRise.position.set(-140, 185, -340);
     parentGroup.add(earthRise);
 
-    const galaxy = new THREE.Mesh(new THREE.PlaneGeometry(250, 250), new THREE.MeshBasicMaterial({ map: getSpiralGalaxyTexture(), transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-    galaxy.position.set(170, 200, -320); galaxy.rotation.set(0.3, -0.4, 0.2);
-    parentGroup.add(galaxy);
+    const galaxy = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), new THREE.MeshBasicMaterial({ map: getSpiralGalaxyTexture(), transparent: true, opacity: 0.92, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    galaxy.position.set(170, 205, -320); galaxy.rotation.set(0.3, -0.4, 0.2);
+    const moonSat = new THREE.Group();
+    moonSat.add(
+      new THREE.Mesh(new THREE.SphereGeometry(24, 22, 16), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.7 })),
+      (() => { const r = new THREE.Mesh(new THREE.RingGeometry(31, 49, 32), new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.55, side: THREE.DoubleSide })); r.rotation.x = Math.PI / 2 - 0.3; return r; })()
+    );
+    moonSat.position.set(280, 140, 260);
+    parentGroup.add(galaxy, moonSat);
 
     // 5) Illuminated Lunar Landing Pad + Landed Moon Spaceship + Glowing Beacons!
     const padSteel = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.78 });

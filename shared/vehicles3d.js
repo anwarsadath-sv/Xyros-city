@@ -146,9 +146,13 @@ window.XyroxVehicles3D = (function() {
       intake.position.set(ex, ey, ez + 2.1);
       const fanCore = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.2, 10), darkGlass);
       fanCore.rotation.x = Math.PI / 2; fanCore.position.set(ex, ey, ez + 1.85);
+      const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.55, 8), chrome);
+      spinner.rotation.x = Math.PI / 2; spinner.position.set(ex, ey, ez + 2.08);
+      const exhaustGlow = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.78, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
+      exhaustGlow.position.set(ex, ey, ez - 2.12);
       const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.3, 2.8), bellyMat);
       pylon.position.set(ex, ey + 0.85, ez + 0.2);
-      grp.add(pod, intake, fanCore, pylon);
+      grp.add(pod, intake, fanCore, spinner, exhaustGlow, pylon);
       fans.push(fanCore);
     });
 
@@ -171,11 +175,17 @@ window.XyroxVehicles3D = (function() {
       const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.1, 12), tireMat); wh.rotation.z = Math.PI / 2; wh.position.set(gx, 0.7, -0.5);
       grp.add(st, wh);
     });
+    // Executive Blue & Gold Fuselage Livery Accent Stripes + Under-Wing Landing Floodlights!
+    const livL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 26), blueMat); livL.position.set(-2.64, 4.15, 0);
+    const livR = livL.clone(); livR.position.x = 2.64;
+    const livG = new THREE.Mesh(new THREE.BoxGeometry(5.32, 0.16, 25), goldMat); livG.position.set(0, 3.82, 0);
+    const lndL = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a })); lndL.position.set(-3.8, 3.85, 3.1);
+    const lndR = lndL.clone(); lndR.position.x = 3.8;
     const navL = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff2222 })); navL.position.set(-17.6, 6.6, -2.0);
     const navR = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22ff55 })); navR.position.set(17.6, 6.6, -2.0);
-    const strobeTop = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); strobeTop.position.set(0, 7.6, 2.0);
+    const strobeTop = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff3333 })); strobeTop.position.set(0, 7.65, 2.0);
 
-    grp.add(fuse, winBandL, winBandR, nose, cockpit, tailCone, wingL, wingR, wTipL, wTipR, tailFin, tailStripe, hStabL, hStabR, gStrutN, gWheelN, navL, navR, strobeTop);
+    grp.add(fuse, winBandL, winBandR, livL, livR, livG, lndL, lndR, nose, cockpit, tailCone, wingL, wingR, wTipL, wTipR, tailFin, tailStripe, hStabL, hStabR, gStrutN, gWheelN, navL, navR, strobeTop);
     grp.userData = { fans, strobeTop };
     return grp;
   }
@@ -188,8 +198,8 @@ window.XyroxVehicles3D = (function() {
 
     const bodyColor = isPolice ? 0x0f172a : (spec.color || 0xef4444);
     const bodyMat = (window._xyroxUseClearcoat && typeof THREE.MeshPhysicalMaterial !== "undefined")
-      ? new THREE.MeshPhysicalMaterial({ color: bodyColor, roughness: 0.14, metalness: 0.78, clearcoat: 1.0, clearcoatRoughness: 0.04, reflectivity: 1.0, envMapIntensity: 2.25 })
-      : new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.10, metalness: 0.84, envMapIntensity: 1.9 });
+      ? new THREE.MeshPhysicalMaterial({ color: bodyColor, roughness: 0.13, metalness: 0.74, clearcoat: 1.0, clearcoatRoughness: 0.04, reflectivity: 1.0, envMapIntensity: 2.35 })
+      : new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.12, metalness: 0.76, envMapIntensity: 2.10 });
     const carbonMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3, metalness: 0.65 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x082f49, roughness: 0.03, metalness: 0.96, envMapIntensity: 1.9 });
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.82 });
@@ -816,7 +826,17 @@ window.XyroxVehicles3D = (function() {
       const dicky = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.14, 1.18), pMat);
       dicky.position.set(0, baseH + 0.42, tlZ + 0.72);
 
-      bg.add(bumperF, bonnet, doorL, doorR, dicky);
+      // v35.0 Sleek Aero Wing Side Mirrors + Crisp LED DRL Bar & Rear Tail Lightbar on EVERY Car!
+      [-1, 1].forEach(side => {
+        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.24), pMat);
+        mir.position.set(side * (sideX + 0.14), baseH + 0.56, 0.88);
+        bg.add(mir);
+      });
+      const drlBar = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.06, 0.08), new THREE.MeshBasicMaterial({ color: spec.neon ? 0x38bdf8 : 0xe0f2fe }));
+      drlBar.position.set(0, hlY - 0.12, hlZ + 0.02);
+      const tailBar = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      tailBar.position.set(0, hlY + 0.04, tlZ - 0.02);
+      bg.add(drlBar, tailBar, bumperF, bonnet, doorL, doorR, dicky);
       ud.exposedEngineBay = engBay;
       ud.doorL = doorL;
       ud.doorR = doorR;

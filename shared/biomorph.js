@@ -880,9 +880,9 @@ window.XyroxBioMorph = (function() {
       labelY = 2.8;
     } else if (animalId === "banana_tree") {
       // === LUSH KERALA BANANA TREE (വാഴമരം — IMMOBILE!) ===
-      const stemMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.76 });
-      const stemLight = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.72 });
-      const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.58, side: THREE.DoubleSide });
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.84, envMapIntensity: 0.10 });
+      const stemLight = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.80, envMapIntensity: 0.10 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x1ea844, roughness: 0.76, envMapIntensity: 0.10, side: THREE.DoubleSide });
       const bananaMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.38 });
       const flowerMat = new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.55 });
 
@@ -926,9 +926,9 @@ window.XyroxBioMorph = (function() {
       labelY = 6.0;
     } else if (animalId === "coconut_tree") {
       // === TALL KERALA COCONUT PALM TREE (തെങ്ങ് — IMMOBILE!) ===
-      const barkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.90 });
-      const ringMat = new THREE.MeshStandardMaterial({ color: 0x57260b, roughness: 0.92 });
-      const frondMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.62, side: THREE.DoubleSide });
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x7c451e, roughness: 0.92, envMapIntensity: 0.08 });
+      const ringMat = new THREE.MeshStandardMaterial({ color: 0x542c10, roughness: 0.94, envMapIntensity: 0.08 });
+      const frondMat = new THREE.MeshStandardMaterial({ color: 0x1a8f3c, roughness: 0.78, envMapIntensity: 0.10, side: THREE.DoubleSide });
       const nutGreen = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.45 });
       const nutGold = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.40 });
 

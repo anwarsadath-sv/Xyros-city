@@ -339,7 +339,15 @@ window.XyroxArch3D = (function() {
       const bayFloor = new THREE.Mesh(new THREE.PlaneGeometry(gw - 1.2, gd - 1.2), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.14, metalness: 0.6 }));
       bayFloor.rotation.x = -Math.PI / 2; bayFloor.position.set(gx, 0.60, 0);
       const bayRing = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.6, 24), neonMat); bayRing.rotation.x = -Math.PI / 2; bayRing.position.set(gx, 0.64, 0);
-      grp.add(gBack, gSide, gRoof, gLed, gSign, bayFloor, bayRing);
+      // v35.0 Showroom Garage Ceiling LED Strips, Red Mechanics Tool Cabinet & Driveway Lights!
+      const ceilLed1 = new THREE.Mesh(new THREE.BoxGeometry(gw - 3.5, 0.12, 0.35), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+      ceilLed1.position.set(gx, gh + 0.42, -2.5);
+      const ceilLed2 = ceilLed1.clone(); ceilLed2.position.z = 2.5;
+      const toolCab = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 1.3), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3, metalness: 0.5 }));
+      toolCab.position.set(gx - 4.2, 1.65, -gd / 2 + 1.2);
+      const tireStack = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 1.6, 12), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
+      tireStack.position.set(gx + 5.2, 1.35, -gd / 2 + 1.3);
+      grp.add(gBack, gSide, gRoof, gLed, gSign, bayFloor, bayRing, ceilLed1, ceilLed2, toolCab, tireStack);
     }
 
     // === FRONT INFINITY GLASS-EDGE SWIMMING POOL + LOUNGERS ===
@@ -468,7 +476,11 @@ window.XyroxArch3D = (function() {
       const bayLines = new THREE.Mesh(new THREE.PlaneGeometry(0.22, gd - 3.5), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
       bayLines.rotation.x = -Math.PI / 2; bayLines.position.set(gx - 3.5, 0.54, 0);
       const bayLines2 = bayLines.clone(); bayLines2.position.x = gx + 3.5;
-      grp.add(gBack, gSide, gSideWin, gRoof, gHeader, gSign, bayFloor, bayLines, bayLines2);
+      const cLed = new THREE.Mesh(new THREE.BoxGeometry(gw - 3.2, 0.12, 0.32), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      cLed.position.set(gx, gh + 0.32, 0);
+      const cTool = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.0, 1.2), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.45 }));
+      cTool.position.set(gx - 4.2, 1.5, -gd / 2 + 1.1);
+      grp.add(gBack, gSide, gSideWin, gRoof, gHeader, gSign, bayFloor, bayLines, bayLines2, cLed, cTool);
     }
 
     if (cfg.hasPool) {
@@ -522,6 +534,13 @@ window.XyroxArch3D = (function() {
       const midLedge = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 0.55, d + 1.2), slabMat);
       midLedge.position.y = h * 0.52;
       grp.add(midLedge);
+      // Sleek vertical corner accent trim strips for crisp modern skyline geometry!
+      const trimEdgeMat = new THREE.MeshStandardMaterial({ color: isHyper ? 0x38bdf8 : 0xcbd5e1, metalness: 0.72, roughness: 0.24 });
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(c => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.42, h, 0.42), trimEdgeMat);
+        pillar.position.set(c[0] * (w / 2 + 0.08), h / 2 + 0.48, c[1] * (d / 2 + 0.08));
+        grp.add(pillar);
+      });
 
       // Exterior Scenic Panoramic Glass Elevator Shaft on Skyscrapers & Towers!
       if (h >= 30) {

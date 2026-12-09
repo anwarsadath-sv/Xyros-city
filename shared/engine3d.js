@@ -22,7 +22,7 @@
       ltxt.style.color = "#fca5a5";
       ltxt.innerHTML = "Missing: " + _missingAssets.join(", ") + ' — <a href="javascript:location.reload()" style="color:#38bdf8;text-decoration:underline;font-weight:800;">TAP TO RETRY</a>';
     }
-    console.error("Xyrox v34.0 missing assets:", _missingAssets);
+    console.error("Xyrox v35.0 missing assets:", _missingAssets);
     return;
   }
 
@@ -199,7 +199,7 @@
     } catch (e) {}
   }
 
-  // ---------------- v34.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
+  // ---------------- v35.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
   function playBedCreakSFX(volScale = 1.0) {
     if (G.prefs.sfxVol <= 0.02) return;
     ensureAudio(); if (!G.audioCtx) return;
@@ -411,17 +411,17 @@
     const _isMobInit = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
     G.isMobileDevice = _isMobInit;
     G.renderer.shadowMap.enabled = true;
-    G.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    G.renderer.shadowMap.type = _isMobInit ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     if (_isMobInit) { G.renderer.shadowMap.autoUpdate = false; G.renderer.shadowMap.needsUpdate = true; }
     if (THREE.ACESFilmicToneMapping) {
       G.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      G.renderer.toneMappingExposure = G.prefs.exposure || 1.15;
+      G.renderer.toneMappingExposure = G.prefs.exposure || 1.08;
     }
     container.innerHTML = ""; container.appendChild(G.renderer.domElement);
 
     if (SHD.setMaxAnisotropy && G.renderer.capabilities && G.renderer.capabilities.getMaxAnisotropy) {
       const hwAniso = G.renderer.capabilities.getMaxAnisotropy();
-      SHD.setMaxAnisotropy(_isMobInit ? Math.min(8, hwAniso) : Math.min(16, hwAniso));
+      SHD.setMaxAnisotropy(_isMobInit ? Math.min(4, hwAniso) : Math.min(16, hwAniso));
     }
     const envTex = SHD.createPBRReflectionEnv(G.renderer);
     if (envTex) G.scene.environment = envTex;
@@ -440,12 +440,12 @@
     G.sunLight = new THREE.DirectionalLight(0xfff4d6, 1.48);
     G.sunLight.position.set(130, 195, -95);
     G.sunLight.castShadow = true;
-    const shRes = _isMobInit ? 1024 : 2048;
+    const shRes = _isMobInit ? 768 : 2048;
     G.sunLight.shadow.mapSize.width = shRes; G.sunLight.shadow.mapSize.height = shRes;
-    G.sunLight.shadow.camera.near = 18; G.sunLight.shadow.camera.far = _isMobInit ? 420 : 520;
-    G.sunLight.shadow.bias = -0.00055;
+    G.sunLight.shadow.camera.near = 18; G.sunLight.shadow.camera.far = _isMobInit ? 390 : 520;
+    G.sunLight.shadow.bias = -0.0006;
     if (G.sunLight.shadow.normalBias !== undefined) G.sunLight.shadow.normalBias = 0.035;
-    const d = _isMobInit ? 88 : 126;
+    const d = _isMobInit ? 82 : 126;
     G.sunLight.shadow.camera.left = -d; G.sunLight.shadow.camera.right = d;
     G.sunLight.shadow.camera.top = d; G.sunLight.shadow.camera.bottom = -d;
     G.exteriorGroup.add(G.sunLight); G.exteriorGroup.add(G.sunLight.target);
@@ -538,7 +538,7 @@
     if (G.taxiJob.active) clearTaxiMissionProps();
     G.moonObj = null;
     if (regionId === "moon" && SPACE && SPACE.buildMoonWorld3D) {
-      // === v34.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
+      // === v35.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.moonObj = SPACE.buildMoonWorld3D(G.regionContentGroup);
@@ -1557,7 +1557,7 @@
     zone.addEventListener("pointerup", reset); zone.addEventListener("pointercancel", reset);
   }
 
-  // ---------------- v34.0 DR. DRIVING TOUCH-ROTATABLE STEERING WHEEL (+ CENTER HORN!) ----------------
+  // ---------------- v35.0 DR. DRIVING TOUCH-ROTATABLE STEERING WHEEL (+ CENTER HORN!) ----------------
   function setupDrSteerWheel() {
     const zone = document.getElementById("drSteerWheelZone");
     const disc = document.getElementById("drSteerWheelDisc");
@@ -2042,7 +2042,7 @@
         });
       }, 900);
     } else {
-      toast(`Welcome to Anwar's Xyrox City v34.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
+      toast(`Welcome to Anwar's Xyrox City v35.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
     }
   };
 
@@ -2066,7 +2066,7 @@
 
 
 
-  // ---------------- v34.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
+  // ---------------- v35.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
   function rebuildActiveVehicleCockpit(spec) {
     if (G.cockpitMesh && G.exteriorGroup) {
       G.exteriorGroup.remove(G.cockpitMesh);
@@ -2093,7 +2093,7 @@
     if (G.cockpitMesh.userData.shoeMat) G.cockpitMesh.userData.shoeMat.color.set(shoe);
   }
 
-  // ---------------- v34.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
+  // ---------------- v35.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
   function damagePlayer(amount, reason = "Injury") {
     if (!G.started || G.player.isDead || G.flight.active || G.space.active || G.animSeq) return;
     if (G.damageCooldown > 0 && amount < 40) return;
@@ -2894,7 +2894,7 @@
     toast(`Spawned right next to ${friendName}!`);
   };
 
-  // ---------------- v34.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
+  // ---------------- v35.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
   function getVehicleMaxSeats(carName) {
     const spec = DATA.VEHICLES.find(v => v.name === carName);
     if (!spec) return 4;
@@ -3102,7 +3102,7 @@
   }
 
 
-  // ---------------- v34.0 GTA 2-SIDED CARJACKING ANIMATION (DRIVER PULL-OUT & PASSENGER SEAT-HOP!) ----------------
+  // ---------------- v35.0 GTA 2-SIDED CARJACKING ANIMATION (DRIVER PULL-OUT & PASSENGER SEAT-HOP!) ----------------
   function startCarjackAnim(vehObj, kind = "traffic") {
     if (!vehObj || G.animSeq || G.player.inCar || G.inInterior) return;
     const vScale = vehObj.tinyScale || 1.0;
@@ -3680,7 +3680,7 @@
     m.position.set(x, 0.5, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.08, vy: 0.06, vz: (Math.random() - 0.5) * 0.08, life: 22, shrink: true });
   }
 
-  // ---------------- v34.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
+  // ---------------- v35.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
   let activeWardrobeCat = "outfit";
 
   function getActiveNavTheme() {
@@ -4335,8 +4335,8 @@
     const isMobile = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
     const isLand = window.innerWidth > window.innerHeight;
     const dpr = window.devicePixelRatio || 1;
-    const highCap = isMobile ? 1.35 : 1.75;
-    const ultraCap = isMobile ? 1.65 : 2.0;
+    const highCap = isMobile ? 1.22 : 1.75;
+    const ultraCap = isMobile ? 1.48 : 2.0;
     const autoDprCap = G._autoDprCap || 2.0;
     const rawPr = g === "low" ? 0.82
                 : g === "medium" ? Math.min(dpr, 1.0)
@@ -6091,7 +6091,7 @@
       + '<button class="btn-secondary" onclick="openLeaderboard()">LEADERBOARD</button>'
       + '</div>';
 
-    openModal("LIVE MULTIPLAYER ROOMS (v34.0)", modalHtml);
+    openModal("LIVE MULTIPLAYER ROOMS (v35.0)", modalHtml);
   };
 
   function getZoneName(x, z) {
@@ -6774,7 +6774,7 @@
     if (impactSpd < 0.14) return false;
 
     const nx = dx / dist, nz = dz / dist;
-    // v34.0 REALISTIC GROUNDED STREET PUSH & SKID (Slides 4-10m toward footpath/curb, spins realistically, pauses, then drives off — ZERO sky flinging!)
+    // v35.0 REALISTIC GROUNDED STREET PUSH & SKID (Slides 4-10m toward footpath/curb, spins realistically, pauses, then drives off — ZERO sky flinging!)
     const pushPow = Math.min(0.88, Math.max(0.26, impactSpd * playerMass * 0.52));
     targetVeh.kVx = nx * pushPow * 0.72 + pVx * 0.34;
     targetVeh.kVz = nz * pushPow * 0.72 + pVz * 0.34;
@@ -7589,7 +7589,7 @@
       }
 
       if (a.type === "carjack") {
-        // === v34.0 FULL 2-SIDED GTA CARJACKING ANIMATION ===
+        // === v35.0 FULL 2-SIDED GTA CARJACKING ANIMATION ===
         // Driver Side: Open Door -> Grab & Yank Citizen Out -> Throw Down on Road -> Climb In & Drive!
         // Passenger Side: Open Pass Door -> Climb In -> Driver Bails Out Opposite Side & Runs -> Hop Across to Driver Seat!
         const cX = a.carX, cY = a.carY, cZ = a.carZ, ry = a.carRotY;
@@ -8000,7 +8000,7 @@
     let fwd = (G.keys["w"] || G.keys["arrowup"] || G.touchCar.gas) ? 1 : (G.keys["s"] || G.keys["arrowdown"] || G.touchCar.brake) ? -1 : 0;
     let turn = (G.keys["a"] || G.keys["arrowleft"] || G.touchCar.left) ? 1 : (G.keys["d"] || G.keys["arrowright"] || G.touchCar.right) ? -1 : 0;
     if (G.joy.active) { if (Math.abs(G.joy.y) > 0.08) fwd = -G.joy.y; if (Math.abs(G.joy.x) > 0.08) turn = -G.joy.x; }
-    // v34.0 Dr. Driving Touch-Rotatable Steering Wheel Input + Smooth Auto-Centering!
+    // v35.0 Dr. Driving Touch-Rotatable Steering Wheel Input + Smooth Auto-Centering!
     if (G.player.inCar && !G.inInterior && G.player.camMode === 1 && G.player.inCar.cat !== "air") {
       if (G.steerWheel.active) {
         turn = G.steerWheel.turn;
@@ -8099,7 +8099,7 @@
       }
       if (Math.hypot(fwd, turn) > 0.65) standUpPosture();
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // v34.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
+      // v35.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
       const drv = (G.worldState.players || {})[G.player.ridingDriver];
       const drvRp = G.remotePlayers && G.remotePlayers[G.player.ridingDriver];
       if (G.player.ridingGrace > 0) G.player.ridingGrace--;
@@ -8515,7 +8515,7 @@
       if (p) {
         const hasGun = (G.player.activeWeapon !== "fists" || !!G.player.activeBioGun);
         if (G.player.danceTimer > 0) {
-          // v34.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
+          // v35.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
           const beat = frame * 0.24;
           const phaseIdx = Math.floor(G.player.danceTimer / 60) % 3;
           const legSw = Math.sin(beat) * 0.78;
@@ -8552,7 +8552,7 @@
             p.upperBody.position.y = 1.18;
           }
         } else {
-          // v34.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
+          // v35.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
           const sw = Math.sin(G.player.walkCycle) * (isSprinting ? 0.82 : 0.64) * Math.min(1.25, G.player.moveBlend);
           const idleWeight = Math.max(0, 1 - Math.min(1, G.player.moveBlend));
           const breath = Math.sin(frame * 0.068) * 0.036;
@@ -9227,7 +9227,7 @@
             }
 
             if (n.fleeTimer > 0) {
-              // === v34.0 PANIC FLEE SPRINT AWAY FROM GUNSHOTS! ===
+              // === v35.0 PANIC FLEE SPRINT AWAY FROM GUNSHOTS! ===
               n.fleeTimer--;
               const fx = n.x - (n.fleeFromX !== undefined ? n.fleeFromX : G.player.x);
               const fz = n.z - (n.fleeFromZ !== undefined ? n.fleeFromZ : G.player.z);
@@ -9262,7 +9262,7 @@
                 }
               }
             } else if (aimedAtMe) {
-              // === v34.0 SCARED HANDS-UP SURRENDER WHEN GUN POINTED AT CITIZEN! ===
+              // === v35.0 SCARED HANDS-UP SURRENDER WHEN GUN POINTED AT CITIZEN! ===
               n.handsUp = true;
               const nyBase = getExteriorGroundY(n.x, n.z);
               n.y = nyBase;
@@ -9673,7 +9673,7 @@
       else { prEl.style.display = "none"; }
     }
 
-    // 3D Camera (v34.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
+    // 3D Camera (v35.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
     const camMorph = getPlayerMorphSpec();
     const isTinyCarCam = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
     const isAntCam = (isTinyCarCam || G.player.animalForm === "ant_man");
@@ -9701,7 +9701,7 @@
       G.camera.position.lerp(G._camTargetVec, 0.08);
       G.camera.lookAt(bRef.x, G.player.y + 0.55, bRef.z - 0.6);
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // === v34.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
+      // === v35.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
       const dSpec = G.player._rideSpec || DATA.VEHICLES[0];
       const rx = (G.player._rideBaseX !== undefined) ? G.player._rideBaseX : G.player.x;
       const ry = (G.player._rideBaseY !== undefined) ? G.player._rideBaseY : G.player.y;
@@ -9864,7 +9864,7 @@
         }
       }
 
-      // === v34.0 LIVE 3D BRAKE & GAS PEDALS + ANIMATED DRIVER FOOT PRESSING THEM! ===
+      // === v35.0 LIVE 3D BRAKE & GAS PEDALS + ANIMATED DRIVER FOOT PRESSING THEM! ===
       const pressingGas   = !!(G.keys["w"] || G.keys["arrowup"] || G.touchCar.gas);
       const pressingBrake = !!(G.keys["s"] || G.keys["arrowdown"] || G.touchCar.brake || G.touchCar.drift);
       if (ckUd.gasPedalPivot) {
@@ -9940,7 +9940,7 @@
     if (G.isMobileDevice && G.renderer.shadowMap.enabled && frame % 2 === 0) G.renderer.shadowMap.needsUpdate = true;
     G.renderer.render(G.scene, G.camera);
 
-    // === v34.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
+    // === v35.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
     if (showCockpit && G.player.rearMirrorOn && G.rearCam && G.player.inCar && G.player.inCar.cat !== "air") {
       const rmEl = document.getElementById("rearMirrorFrame");
       if (rmEl && rmEl.style.display !== "none") {
@@ -9983,7 +9983,7 @@
       }
     }
 
-    // v34.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
+    // v35.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
     if (mctx && frame % 3 === 0) {
       const mw = miniCanvas.width, mh = miniCanvas.height;
       const nav = getActiveNavTheme();
@@ -10098,7 +10098,7 @@
     try {
       init3DScene();
     } catch (err) {
-      console.error("Xyrox v34.0 init3DScene error:", err);
+      console.error("Xyrox v35.0 init3DScene error:", err);
       const ltxt = document.getElementById("introLoadText");
       if (ltxt) {
         ltxt.style.color = "#fca5a5";

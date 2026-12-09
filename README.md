@@ -1,25 +1,29 @@
-# Anwar's Xyrox City & Space Center — v29.0 GTA Car Damage/Fire/Explosion, Citizen Fight-Back, BUSTED & Tactical Gun Scope
+# Anwar's Xyrox City & Space Center — v30.0 Dr. Driving Interactive Cockpit, GTA Detachable Parts & Smart Traffic Queue
 
-## Major v29.0 GTA Realism Upgrades
-1. **GTA-Style High-Energy Car Crashes & Progressive Visual Vehicle Damage (`shared/engine3d.js`):**
-   - Zero damage bar or text above cars — purely visual GTA progression!
-   - Stronger crash knockback & flinging when smashing into traffic/street cars!
-   - Progressive engine wear: **Light Grey Smoke** -> **Heavy Black Smoke** -> **Raging 3D Engine Fire** (~3.5s warning to bail out!) -> **Massive GTA Fireball Explosion** (even if you bail out, the burning wreck explodes behind you!).
-2. **Player 100 HP + GTA Citizens Fight Back (No HP Bar Above Citizens!):**
-   - Citizens have hidden 100 HP (no floating bar above heads).
-   - Punching or attacking a citizen makes them **turn hostile, chase you, and punch you back**, draining your 100 HP with screen flash & recoil! Injured citizens visibly hunch/limp before collapsing cleanly on the ground.
-3. **BUSTED Death Screen + -$100 Medical Fee + City Hospital Respawn:**
-   - Reaching `0 HP` plays a **`"Busted!"`** voice cue, shows **`BUSTED`**, deducts **$100**, and revives you fresh with 100 HP right outside **City Hospital**!
-4. **Fixed Gun Holding Position & Dedicated Tactical `SCOPE` Button (`shared/world3d.js`, `shared/engine3d.js`, `index.html`, `anwar.html`):**
-   - Fixed 3rd-person weapon alignment so Pistol, AK-47, RPG-7 & all 16 Bio-Guns point **100% straight forward horizontally** with proper two-handed combat stances, mounted optical scopes, and 3D barrel muzzle flash!
-   - Dedicated **`SCOPE`** button appears **ONLY when holding a gun** (hidden with Fists/in cars/indoors) — tap once to zoom smoothly into a **Tactical Scope Reticle View** with precision aim sensitivity, recoil kick, and accurate 3D pitch shooting right at the crosshair without cycling the main camera!
+## Major v30.0 Fixes & Upgrades
+1. **Fixed Traffic Car-on-Car Stacking Bug (`shared/engine3d.js`):**
+   - Traffic cars and City Buses now detect walking players, stopped player cars, parked cars, buses, AND all other traffic cars ahead in the same lane — smoothly braking into clean bumper-to-bumper queues with solid anti-overlap separation (ZERO cars driving into or climbing on top of stopped cars!).
+2. **True GTA Car Durability + Detachable 3D Parts + ZERO Player HP Loss on Normal Crashes (`shared/vehicles3d.js`, `shared/engine3d.js`):**
+   - Normal car-to-car and wall crashes **never drain your 100 HP** (only Car Explosions, Citizen/SWAT combat, RPG blasts, on-foot run-overs, or extreme high falls reduce player HP!).
+   - Cars now take **~12–15 solid impacts** before exploding:
+     - **Hits 1–2:** Clean sparks & knockback, intact body!
+     - **Hits 3–9:** Real 3D **Front Bumper → Hood/Bonnet (exposing dark engine bay!) → Left Door → Right Door → Rear Dicky/Trunk** visibly break off and tumble across the street!
+     - **Hits 10–11:** Light Grey Engine Smoke (still drives fine!).
+     - **Hits 12–13:** Heavy Black Smoke!
+     - **Hit 14+:** Raging Engine Fire (`~4s` to bail out!) -> Massive GTA Fireball Explosion!
+3. **Dr. Driving Interactive Interior Cockpit & Live 3D Rear-View Mirror (`shared/world3d.js`, `shared/engine3d.js`, `index.html`, `anwar.html`):**
+   - **3rd-Person Chase:** Smooth Automatic transmission as usual.
+   - **1st-Person Cockpit (`VIEW`):** Full **Dr. Driving** interactive dashboard matching each vehicle's unique structure:
+     - **Interactive Gear Box (`P` | `R` | `N` | `D`):** Physically moves the 3D center console gear lever! Shift to **`R`** for Reverse with reverse beep & auto Rear-View Camera, **`D`** for Drive, **`N`** Neutral, **`P`** Park handbrake!
+     - **Interactive Dashboard Switches:** Left/Right Turn Signals (`◄` / `►`), Hazard Blinkers (`▲`) with ticking sound & glowing 3D dash arrows, **`LIGHT`** (headlights), **`WIPER`** (animated dual 3D windshield wipers!), and **`MIRROR`**!
+     - **Live 3D Rear-View Mirror (`G.rearCam`):** Real-time 3D rear camera rendered right inside the top-center rearview mirror frame so you see traffic approaching behind you! Tap **`MIRROR`** or tap directly on the mirror frame to toggle it ON/OFF anytime!
 
 ## Update Live GitHub Pages (Termux)
 ```bash
 cd ~/storage/downloads
-unzip -o Anwars_Xyrox_City_v29.0_GTACombat_CarDamageExplode_Busted_Scope.zip -d xyrox_v25
+unzip -o Anwars_Xyrox_City_v30.0_DrDrivingCockpit_GTADamage_SmartTrafficQueue.zip -d xyrox_v25
 cd xyrox_v25
 git add -A
-git commit -m "v29.0 GTA Car Smoke/Fire/Explode + Citizen Fight-Back + BUSTED + Gun Hold Fix & Tactical Scope"
+git commit -m "v30.0 Dr. Driving Interactive Cockpit + Live Rear Mirror + GTA Detachable Parts + Traffic Queue Fix"
 git push -u origin main --force
 ```

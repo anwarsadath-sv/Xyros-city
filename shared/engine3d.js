@@ -22,7 +22,7 @@
       ltxt.style.color = "#fca5a5";
       ltxt.innerHTML = "Missing: " + _missingAssets.join(", ") + ' — <a href="javascript:location.reload()" style="color:#38bdf8;text-decoration:underline;font-weight:800;">TAP TO RETRY</a>';
     }
-    console.error("Xyrox v29.0 missing assets:", _missingAssets);
+    console.error("Xyrox v30.0 missing assets:", _missingAssets);
     return;
   }
 
@@ -109,14 +109,14 @@
       goldPhone: false, camMode: 0,
       camYaw: 0, camPitch: 0.2,
       portfolio: {}, gallery: [], crimesCommitted: 0,
-      danceTimer: 0, punchTimer: 0, punchSide: 0, recoilKick: 0, isDead: false, scopeActive: false, bedMood: false, radioOn: false, walkCycle: 0, sprintLock: false
+      danceTimer: 0, punchTimer: 0, punchSide: 0, recoilKick: 0, isDead: false, scopeActive: false, gear: "D", wipersOn: false, wiperPhase: 0, turnSignal: "", rearMirrorOn: true, bedMood: false, radioOn: false, walkCycle: 0, sprintLock: false
     },
     keys: {},
     joy: { active: false, x: 0, y: 0 },
     touchCar: { gas: false, brake: false, drift: false, left: false, right: false, nos: false, heliUp: false, heliDown: false },
     waypoint: null,
 
-    scene: null, camera: null, renderer: null,
+    scene: null, camera: null, rearCam: null, renderer: null, carDmgCooldown: 0,
     exteriorGroup: null, regionContentGroup: null, chunkGroup: null, chunkMgr: null,
     skyDome: null, oceanMat: null, poolWaterMat: null, roadMat: null, roadMaterials: [],
     sunLight: null, hemiLight: null, fillLight: null,
@@ -198,7 +198,7 @@
     } catch (e) {}
   }
 
-  // ---------------- v29.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
+  // ---------------- v30.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
   function playBedCreakSFX(volScale = 1.0) {
     if (G.prefs.sfxVol <= 0.02) return;
     ensureAudio(); if (!G.audioCtx) return;
@@ -396,6 +396,7 @@
     G.scene.fog = new THREE.Fog(0x99d6fa, 210, 465);
 
     G.camera = new THREE.PerspectiveCamera(G.prefs.fov || 65, window.innerWidth / window.innerHeight, 0.9, 1150);
+    G.rearCam = new THREE.PerspectiveCamera(68, 3.0, 0.5, 240);
     G.fpsModel = W3D.createFPSViewModel();
     G.camera.add(G.fpsModel);
     G.scene.add(G.camera);
@@ -532,7 +533,7 @@
     if (G.taxiJob.active) clearTaxiMissionProps();
     G.moonObj = null;
     if (regionId === "moon" && SPACE && SPACE.buildMoonWorld3D) {
-      // === v29.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
+      // === v30.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.moonObj = SPACE.buildMoonWorld3D(G.regionContentGroup);
@@ -1573,6 +1574,75 @@
     return !!(G.player.activeBioGun || (G.player.activeWeapon && G.player.activeWeapon !== "fists"));
   }
 
+
+  function updateDrDrivingDashUI() {
+    const inCockpit = !!(G.started && G.player.inCar && !G.inInterior && G.player.camMode === 1 && !G.player.isDead);
+    const isAir = !!(G.player.inCar && G.player.inCar.cat === "air");
+    const isBike = !!(G.player.inCar && G.player.inCar.bike);
+    const dash = document.getElementById("drDrivingDash");
+    const mirrorEl = document.getElementById("rearMirrorFrame");
+    if (dash) dash.style.display = (inCockpit && !isAir) ? "flex" : "none";
+    if (mirrorEl) mirrorEl.style.display = (inCockpit && !isAir && G.player.rearMirrorOn) ? "block" : "none";
+
+    if (!inCockpit || isAir) return;
+    ["P", "R", "N", "D"].forEach(g => {
+      const b = document.getElementById("gearBtn" + g);
+      if (b) b.classList.toggle("active", (G.player.gear || "D") === g);
+    });
+    const gb = dash ? dash.querySelector(".dr-gearbox") : null;
+    if (gb) gb.style.display = isBike ? "none" : "flex";
+    const indL = document.getElementById("drIndLBtn");
+    const indR = document.getElementById("drIndRBtn");
+    const hazB = document.getElementById("drHazBtn");
+    const lgtB = document.getElementById("drLightBtn");
+    const wipB = document.getElementById("drWiperBtn");
+    const mirB = document.getElementById("drMirrorBtn");
+    if (indL) indL.classList.toggle("blink", G.player.turnSignal === "left");
+    if (indR) indR.classList.toggle("blink", G.player.turnSignal === "right");
+    if (hazB) hazB.classList.toggle("blink", G.player.turnSignal === "hazard");
+    if (lgtB) lgtB.classList.toggle("active", !!G.player.headlightsOn);
+    if (wipB) { wipB.style.display = isBike ? "none" : "inline-block"; wipB.classList.toggle("active", !!G.player.wipersOn); }
+    if (mirB) mirB.classList.toggle("active", !!G.player.rearMirrorOn);
+    const rmLbl = document.getElementById("rmLabel");
+    if (rmLbl) rmLbl.textContent = (G.player.gear === "R") ? "REVERSE CAM (R) • TAP TO HIDE" : "REAR MIRROR • TAP TO HIDE";
+  }
+
+  window.setVehicleGear = function(g) {
+    if (!G.player.inCar) return;
+    if (g === "P" && Math.abs(G.player.speed) > 0.35) {
+      G.player.speed *= 0.3;
+    }
+    G.player.gear = g;
+    if (g === "R") G.player.rearMirrorOn = true; // Auto-open Rear-View Mirror in Reverse!
+    playSFX("door");
+    updateDrDrivingDashUI();
+    const names = { P: "PARK (Handbrake Locked)", R: "REVERSE (Press GAS to Reverse)", N: "NEUTRAL", D: "DRIVE (Forward)" };
+    toast("Gear: " + (names[g] || g));
+  };
+
+  window.toggleTurnSignal = function(mode) {
+    if (!G.player.inCar) return;
+    G.player.turnSignal = (G.player.turnSignal === mode) ? "" : mode;
+    playSFX("scan_ok");
+    updateDrDrivingDashUI();
+  };
+
+  window.toggleWipers = function() {
+    if (!G.player.inCar) return;
+    G.player.wipersOn = !G.player.wipersOn;
+    playSFX("door");
+    updateDrDrivingDashUI();
+    toast(G.player.wipersOn ? "Windshield Wipers: ON" : "Windshield Wipers: OFF");
+  };
+
+  window.toggleRearViewMirror = function() {
+    if (!G.player.inCar) return;
+    G.player.rearMirrorOn = !G.player.rearMirrorOn;
+    playSFX("door");
+    updateDrDrivingDashUI();
+    toast(G.player.rearMirrorOn ? "Rear-View Mirror: ON" : "Rear-View Mirror: OFF (Tap MIRROR to re-open)");
+  };
+
   function updateScopeUI() {
     const canScope = isHoldingAimableGun();
     if (!canScope && G.player.scopeActive) G.player.scopeActive = false;
@@ -1637,6 +1707,7 @@
     else { joyZone.style.display = "block"; steerZone.style.display = "none"; }
     refreshWeaponBar();
     updateScopeUI();
+    updateDrDrivingDashUI();
   }
   function refreshDrinkPouchBtn() {
     const btn = document.getElementById("drinkPouchBtn");
@@ -1843,7 +1914,7 @@
         });
       }, 900);
     } else {
-      toast(`Welcome to Anwar's Xyrox City v29.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
+      toast(`Welcome to Anwar's Xyrox City v30.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
     }
   };
 
@@ -1867,7 +1938,7 @@
 
 
 
-  // ---------------- v29.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
+  // ---------------- v30.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
   function rebuildActiveVehicleCockpit(spec) {
     if (G.cockpitMesh && G.camera) {
       G.camera.remove(G.cockpitMesh);
@@ -1888,7 +1959,7 @@
     if (G.cockpitMesh.userData.sleeveMat) G.cockpitMesh.userData.sleeveMat.color.set(sleeve);
   }
 
-  // ---------------- v29.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
+  // ---------------- v30.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
   function damagePlayer(amount, reason = "Injury") {
     if (!G.started || G.player.isDead || G.flight.active || G.space.active || G.animSeq) return;
     if (G.damageCooldown > 0 && amount < 40) return;
@@ -2689,7 +2760,7 @@
     toast(`Spawned right next to ${friendName}!`);
   };
 
-  // ---------------- v29.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
+  // ---------------- v30.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
   function getVehicleMaxSeats(carName) {
     const spec = DATA.VEHICLES.find(v => v.name === carName);
     if (!spec) return 4;
@@ -2873,7 +2944,7 @@
     if (G.vehicleMesh) G.exteriorGroup.remove(G.vehicleMesh);
     const tinyScale = isVehTiny ? 0.16 : 1.0;
     G.player.inCar = { ...spec, fuel: 100, hp: 100, fireTimer: 0, tinyScale };
-    G.player.scopeActive = false; updateScopeUI();
+    G.player.gear = "D"; G.player.turnSignal = ""; G.player.scopeActive = false; updateScopeUI(); updateDrDrivingDashUI();
     G.vehicleMesh = W3D.create3DVehicle(G.player.inCar, false);
     G.vehicleMesh.scale.setScalar(tinyScale);
     G.vehicleMesh.position.set(G.player.x, G.player.y, G.player.z);
@@ -2908,7 +2979,7 @@
       // EXIT VEHICLE -> KEEP IT PARKED IN THE 3D WORLD (PRESERVING ANT-SIZE IF IT WAS SHRUNK!)
       const v = G.player.inCar;
       const wasTiny = !!(v.tinyScale && v.tinyScale < 0.5);
-      const wasOnFire = (v.hp !== undefined && v.hp <= 18);
+      const wasOnFire = (v.hp !== undefined && v.hp <= 14);
       if (wasOnFire && G.vehicleMesh) {
         G.burningWrecks.push({
           mesh: G.vehicleMesh, x: G.player.x, y: G.player.y, z: G.player.z, rotY: G.player.rotY,
@@ -2930,6 +3001,7 @@
       G.player.helmetOn = false; if (!G.player.animalForm) W3D.setCharacterHelmet(G.playerMesh, false);
       if (G.vehicleMesh) { G.exteriorGroup.remove(G.vehicleMesh); G.vehicleMesh = null; }
       rebuildActiveVehicleCockpit(null);
+      updateDrDrivingDashUI();
       const stepOut = wasTiny ? 0.72 : 3.2;
       G.player.x += Math.cos(G.player.rotY) * stepOut;
       G.player.z -= Math.sin(G.player.rotY) * stepOut;
@@ -3218,7 +3290,7 @@
     m.position.set(x, 0.5, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.08, vy: 0.06, vz: (Math.random() - 0.5) * 0.08, life: 22, shrink: true });
   }
 
-  // ---------------- v29.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
+  // ---------------- v30.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
   let activeWardrobeCat = "outfit";
 
   function getActiveNavTheme() {
@@ -4207,7 +4279,7 @@
   window.addEventListener("keyup", e => { G.keys[e.key.toLowerCase()] = false; });
   window.setTouchCar = function(prop, val) { G.touchCar[prop] = val; };
   window.triggerJump = function() { if (G.player.carriedBy) { dropCarriedBaby(); return; } if (isPlayerImmobile()) { toast("You are frozen solid and cannot jump!"); return; } if (G.posture !== "stand") { standUpPosture(); return; } if (!G.player.inCar) { if (G.player.animalForm === "eagle" && !G.inInterior) { G.player.vy = 0.48; playSFX("jump"); return; } if (Math.abs(G.player.vy) < 0.04) { const as = G.player.animalForm ? BIO.getSerum(G.player.animalForm) : null; const moonG = isInMoonGravity(); G.player.vy = moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0)); playSFX("jump"); } } };
-  window.toggleHeadlights = function() { G.player.headlightsOn = !G.player.headlightsOn; toast(G.player.headlightsOn ? "Headlights: ON" : "Headlights: OFF"); };
+  window.toggleHeadlights = function() { G.player.headlightsOn = !G.player.headlightsOn; updateDrDrivingDashUI(); toast(G.player.headlightsOn ? "Headlights: ON" : "Headlights: OFF"); };
   window.toggleSprintLock = function() { G.player.sprintLock = !G.player.sprintLock; toast(G.player.sprintLock ? "Sprint Lock: ON" : "Walk Mode"); };
   window.triggerDance = function() { if (G.posture !== "stand") return; G.player.danceTimer = 180; toast("Victory Dance!"); };
   window.ejectFromVehicle = function() {
@@ -4221,8 +4293,12 @@
     G.player.camMode = (G.player.camMode + 1) % 3;
     document.getElementById("crosshair").style.display = (G.player.camMode === 1 && !G.player.inCar && !G.inInterior) ? "block" : "none";
     updateFPSGlassesOverlay();
+    if (G.player.inCar && G.player.camMode === 1) {
+      if (!G.player.gear) G.player.gear = "D";
+    }
+    updateDrDrivingDashUI();
     const camNames = G.player.inCar
-      ? ["3rd-Person Chase", `1st-Person ${G.player.inCar.name} Cockpit`, "Aerial Drone"]
+      ? ["3rd-Person Chase (Auto Gear)", `Dr. Driving Cockpit — ${G.player.inCar.name}`, "Aerial Drone"]
       : ["3rd-Person 3D", "1st-Person FPS", "Aerial Drone"];
     toast("Camera: " + camNames[G.player.camMode]);
   };
@@ -5624,7 +5700,7 @@
       + '<button class="btn-secondary" onclick="openLeaderboard()">LEADERBOARD</button>'
       + '</div>';
 
-    openModal("LIVE MULTIPLAYER ROOMS (v29.0)", modalHtml);
+    openModal("LIVE MULTIPLAYER ROOMS (v30.0)", modalHtml);
   };
 
   function getZoneName(x, z) {
@@ -6214,19 +6290,64 @@
     }
   }
 
+  function spawnDetachedCarPart(partObj, carX, carY, carZ, carRotY) {
+    if (!partObj || !partObj.mesh) return;
+    // Clone the actual 3D bumper / bonnet / door / dicky mesh and launch it spinning onto the street!
+    const debris = partObj.mesh.clone();
+    debris.visible = true;
+    const lp = partObj.mesh.position;
+    const wx = carX + Math.cos(carRotY) * lp.x + Math.sin(carRotY) * lp.z;
+    const wz = carZ - Math.sin(carRotY) * lp.x + Math.cos(carRotY) * lp.z;
+    const wy = carY + lp.y + 0.35;
+    debris.position.set(wx, wy, wz);
+    debris.rotation.set(0, carRotY, 0);
+    G.exteriorGroup.add(debris);
+
+    const outAng = carRotY + (partObj.id === "doorL" ? -Math.PI / 2 : partObj.id === "doorR" ? Math.PI / 2 : (Math.random() - 0.5) * 1.1);
+    const spd = 0.24 + Math.random() * 0.22;
+    G.fallingProps.push({
+      mesh: debris, x: wx, y: wy, z: wz,
+      vx: Math.sin(outAng) * spd,
+      vz: Math.cos(outAng) * spd,
+      vy: 0.22 + Math.random() * 0.14,
+      tilt: 0.1,
+      tiltVel: 0.14 + Math.random() * 0.10,
+      fallYaw: outAng,
+      isDebris: true,
+      settled: false,
+      life: 720
+    });
+    spawnImpactSparks(wx, wy, wz);
+  }
+
   function damageDrivenVehicle(dmg) {
-    if (!G.player.inCar || dmg <= 0) return;
+    if (!G.player.inCar || dmg <= 0 || G.carDmgCooldown > 0) return;
+    G.carDmgCooldown = 34; // Prevents multi-frame rapid draining from a single crash!
     if (typeof G.player.inCar.hp !== "number") G.player.inCar.hp = 100;
     const prevHp = G.player.inCar.hp;
-    G.player.inCar.hp = Math.max(0, G.player.inCar.hp - dmg);
-    if (G.vehicleMesh && G.vehicleMesh.userData && G.vehicleMesh.userData.bodyGroup && dmg > 10) {
-      G.vehicleMesh.userData.bodyGroup.rotation.z += (Math.random() - 0.5) * 0.04;
+    // Realistic GTA durability: takes ~12–15 solid crashes to blow up (hits 1–2 do zero visible breakage!)
+    const clampedDmg = Math.min(11, Math.max(4, Math.round(dmg)));
+    G.player.inCar.hp = Math.max(0, G.player.inCar.hp - clampedDmg);
+    const hp = G.player.inCar.hp;
+
+    // Detach real 3D body panels progressively (Bumper -> Bonnet -> Left Door -> Right Door -> Rear Dicky!)
+    const ud = G.vehicleMesh && G.vehicleMesh.userData;
+    if (ud && ud.detachableParts) {
+      ud.detachableParts.forEach(part => {
+        if (!part.detached && hp <= part.threshold) {
+          part.detached = true;
+          part.mesh.visible = false;
+          if (part.revealEngine && ud.exposedEngineBay) ud.exposedEngineBay.visible = true;
+          spawnDetachedCarPart(part, G.player.x, G.player.y, G.player.z, G.player.rotY);
+        }
+      });
     }
-    if (prevHp > 18 && G.player.inCar.hp <= 18 && G.player.inCar.hp > 0) {
+
+    if (prevHp > 14 && hp <= 14 && hp > 0) {
       toast("ENGINE ON FIRE! Bail out (EXIT) before the car explodes!");
       playSFX("boom");
     }
-    if (G.player.inCar.hp <= 0) {
+    if (hp <= 0) {
       triggerCarExplosion(G.player.x, G.player.y, G.player.z, true);
     }
   }
@@ -6282,8 +6403,7 @@
     G.camShake = Math.min(0.75, 0.18 + intensity * 0.34);
     G.player.suspVy -= Math.min(0.24, 0.08 + intensity * 0.10);
     G.player.bodyDive += Math.min(0.10, 0.03 + intensity * 0.04);
-    damageDrivenVehicle(Math.round(intensity * 15));
-    if (intensity > 1.05) damagePlayer(Math.round(intensity * 8), "High-Speed Vehicle Collision");
+    damageDrivenVehicle(Math.round(intensity * 6.5));
     const retain = Math.max(-0.22, Math.min(0.68, 0.46 * playerMass - 0.18 * intensity));
     G.player.speed *= retain;
     G.crashCooldown = 14;
@@ -7226,6 +7346,7 @@
     if (G.player.danceTimer > 0) G.player.danceTimer--;
     if (G.player.punchTimer > 0) G.player.punchTimer--;
     if (G.damageCooldown > 0) G.damageCooldown--;
+    if (G.carDmgCooldown > 0) G.carDmgCooldown--;
     if (G.policeHitCooldown > 0) G.policeHitCooldown--;
     if (G.player.recoilKick > 0.01) G.player.recoilKick *= 0.78; else G.player.recoilKick = 0;
     if (G.player.isDead) {
@@ -7318,7 +7439,7 @@
       }
       if (Math.hypot(fwd, turn) > 0.65) standUpPosture();
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // v29.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
+      // v30.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
       const drv = (G.worldState.players || {})[G.player.ridingDriver];
       const drvRp = G.remotePlayers && G.remotePlayers[G.player.ridingDriver];
       if (G.player.ridingGrace > 0) G.player.ridingGrace--;
@@ -7361,10 +7482,46 @@
       const isBraking = (fwd < -0.05 && G.player.speed > 0.06) || G.touchCar.drift;
       const isDrifting = !isAir && (G.touchCar.drift || (Math.abs(turn) > 0.72 && Math.abs(G.player.speed) > 0.88 * tinyCarMult));
 
-      if (fwd > 0.05) G.player.speed += fwd * (nosActive ? 0.095 : 0.068) * spdMult * tinyCarMult;
-      else if (fwd < -0.05) G.player.speed += fwd * (G.player.speed > 0.05 ? 0.11 : 0.055) * spdMult * tinyCarMult;
-      else G.player.speed *= G.touchCar.drift ? 0.91 : 0.955;
-      G.player.speed = Math.max(-maxSpd * 0.5, Math.min(maxSpd, G.player.speed));
+      const useManualGear = (G.player.camMode === 1 && !isAir && !isBike);
+      if (useManualGear) {
+        const gr = G.player.gear || "D";
+        if (gr === "P") {
+          G.player.speed *= 0.78;
+          if (Math.abs(G.player.speed) < 0.01) G.player.speed = 0;
+          if (fwd > 0.5 && frame % 90 === 0) toast("Gear is in PARK (P) — Tap D (Drive) or R (Reverse)!");
+        } else if (gr === "N") {
+          if (fwd < -0.05) G.player.speed *= 0.84;
+          else G.player.speed *= 0.982;
+        } else if (gr === "R") {
+          if (fwd > 0.05) {
+            G.player.speed -= fwd * 0.058 * spdMult * tinyCarMult;
+            if (frame % 38 === 0) playSFX("scan_ok"); // Realistic reverse beep!
+          } else if (fwd < -0.05) {
+            G.player.speed *= 0.82;
+            if (Math.abs(G.player.speed) < 0.02) G.player.speed = 0;
+          } else {
+            G.player.speed *= 0.95;
+          }
+          G.player.speed = Math.max(-maxSpd * 0.45, Math.min(0, G.player.speed));
+        } else {
+          // D (Drive Forward): GAS accelerates forward, BRAKE brings car to crisp 0 stop!
+          if (fwd > 0.05) G.player.speed += fwd * (nosActive ? 0.095 : 0.068) * spdMult * tinyCarMult;
+          else if (fwd < -0.05) {
+            G.player.speed = Math.max(0, G.player.speed + fwd * 0.12 * spdMult);
+          } else {
+            G.player.speed *= G.touchCar.drift ? 0.91 : 0.955;
+          }
+          G.player.speed = Math.max(0, Math.min(maxSpd, G.player.speed));
+        }
+      } else {
+        // Automatic Transmission in 3rd-Person Chase / Bikes / Air!
+        if (fwd > 0.05) G.player.speed += fwd * (nosActive ? 0.095 : 0.068) * spdMult * tinyCarMult;
+        else if (fwd < -0.05) G.player.speed += fwd * (G.player.speed > 0.05 ? 0.11 : 0.055) * spdMult * tinyCarMult;
+        else G.player.speed *= G.touchCar.drift ? 0.91 : 0.955;
+        G.player.speed = Math.max(-maxSpd * 0.5, Math.min(maxSpd, G.player.speed));
+        if (G.player.speed < -0.08) G.player.gear = "R";
+        else if (G.player.speed > 0.08) G.player.gear = "D";
+      }
 
       // Smooth speed-sensitive steering (nimble at low speed, super-planted at 300+ km/h!)
       const spdFactor = Math.min(1, Math.abs(G.player.speed) / Math.max(0.8, maxSpd));
@@ -7447,9 +7604,8 @@
           spawnImpactSparks(G.player.x - phys.nx * vRadius * 0.6, G.player.y, G.player.z - phys.nz * vRadius * 0.6);
           G.player.suspVy -= 0.09;
           G.camShake = Math.max(G.camShake, Math.min(0.55, Math.abs(vn) * 0.35));
-          damageDrivenVehicle(Math.round(Math.abs(vn) * 19));
-          if (Math.abs(vn) > 0.95) damagePlayer(Math.round(Math.abs(vn) * 12), "High-Speed Crash");
-          G.crashCooldown = 14;
+          if (Math.abs(vn) > 0.48) damageDrivenVehicle(Math.round(Math.abs(vn) * 8.5));
+          G.crashCooldown = 16;
         }
         if (vn < 0) G.player.speed *= Math.abs(vn) > 0.45 ? -0.22 : 0.48;
       }
@@ -7501,16 +7657,16 @@
 
       if (G.player.inCar && typeof G.player.inCar.hp === "number") {
         const chp = G.player.inCar.hp;
-        if (chp <= 18) {
+        if (chp <= 14) {
           G.player.inCar.fireTimer = (G.player.inCar.fireTimer || 0) + 1;
           if (frame % 3 === 0) spawnEngineHoodEffect(G.player.x, G.player.y, G.player.z, G.player.rotY, 3);
-          if (G.player.inCar.fireTimer >= 195) {
+          if (G.player.inCar.fireTimer >= 240) {
             triggerCarExplosion(G.player.x, G.player.y, G.player.z, true);
             return;
           }
-        } else if (chp < 38) {
+        } else if (chp <= 28) {
           if (frame % 5 === 0) spawnEngineHoodEffect(G.player.x, G.player.y, G.player.z, G.player.rotY, 2);
-        } else if (chp < 68) {
+        } else if (chp <= 42) {
           if (frame % 8 === 0) spawnEngineHoodEffect(G.player.x, G.player.y, G.player.z, G.player.rotY, 1);
         }
       }
@@ -7699,7 +7855,7 @@
       if (p) {
         const hasGun = (G.player.activeWeapon !== "fists" || !!G.player.activeBioGun);
         if (G.player.danceTimer > 0) {
-          // v29.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
+          // v30.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
           const beat = frame * 0.24;
           const phaseIdx = Math.floor(G.player.danceTimer / 60) % 3;
           const legSw = Math.sin(beat) * 0.78;
@@ -7736,7 +7892,7 @@
             p.upperBody.position.y = 1.18;
           }
         } else {
-          // v29.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
+          // v30.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
           const sw = Math.sin(G.player.walkCycle) * (isSprinting ? 0.82 : 0.64) * Math.min(1.25, G.player.moveBlend);
           const idleWeight = Math.max(0, 1 - Math.min(1, G.player.moveBlend));
           const breath = Math.sin(frame * 0.068) * 0.036;
@@ -8001,24 +8157,85 @@
         const tSpdLen = Math.hypot(t.vx, t.vz) || 0.001;
         const tDirX = t.vx / tSpdLen, tDirZ = t.vz / tSpdLen;
         let blockedAhead = false;
+        let hardStop = false;
+
+        // 1) Brake smoothly for walking player in front!
         if (!G.player.inCar && !G.player.ridingDriver && !G.inInterior && G.player.y < 2.2) {
           const pdx = G.player.x - t.x, pdz = G.player.z - t.z;
           const fwdD = pdx * tDirX + pdz * tDirZ;
           const latD = Math.abs(pdx * (-tDirZ) + pdz * tDirX);
-          if (fwdD > 1.8 && fwdD < 15.5 && latD < 3.3) {
+          if (fwdD > 1.5 && fwdD < 15.5 && latD < 3.3) {
             blockedAhead = true;
-            if (fwdD < 3.4 && (t.curSpdF === undefined ? 1 : t.curSpdF) > 0.60) {
+            if (fwdD < 5.5) hardStop = true;
+            if (fwdD < 3.2 && (t.curSpdF === undefined ? 1 : t.curSpdF) > 0.62) {
               damagePlayer(18, "Hit by Oncoming Traffic");
             }
           }
         }
+
+        // 2) Brake smoothly for player's DRIVEN CAR stopped/slow in front!
+        if (!blockedAhead && G.player.inCar && !G.inInterior && G.player.y < 2.5) {
+          const cdx = G.player.x - t.x, cdz = G.player.z - t.z;
+          const fwdD = cdx * tDirX + cdz * tDirZ;
+          const latD = Math.abs(cdx * (-tDirZ) + cdz * tDirX);
+          if (fwdD > 2.0 && fwdD < 16.0 && latD < 3.5) {
+            blockedAhead = true;
+            if (fwdD < 8.5) hardStop = true;
+          }
+        }
+
+        // 3) QUEUE BEHIND ANY OTHER TRAFFIC CAR AHEAD (ZERO CAR-ON-CAR STACKING OR CLIPPING!)
+        for (let oi = 0; oi < G.traffic.length; oi++) {
+          const ot = G.traffic[oi];
+          if (ot === t) continue;
+          const odx = ot.x - t.x, odz = ot.z - t.z;
+          const fwdD = odx * tDirX + odz * tDirZ;
+          const latD = Math.abs(odx * (-tDirZ) + odz * tDirX);
+          if (fwdD > 0.1 && fwdD < 15.0 && latD < 3.2) {
+            blockedAhead = true;
+            if (fwdD < 8.6) hardStop = true;
+            // Hard anti-overlap separation: if trailing car got within 7.2m, push it cleanly back behind bumper!
+            if (fwdD < 7.2) {
+              const pushBack = 7.2 - fwdD;
+              t.x -= tDirX * pushBack;
+              t.z -= tDirZ * pushBack;
+              t.curSpdF = 0;
+            }
+          }
+        }
+
+        // 4) Queue behind City Buses & Parked Cars in the same lane!
+        if (!blockedAhead) {
+          for (let bi = 0; bi < G.cityBuses.length; bi++) {
+            const cb = G.cityBuses[bi];
+            const bdx = cb.x - t.x, bdz = cb.z - t.z;
+            const fwdD = bdx * tDirX + bdz * tDirZ;
+            const latD = Math.abs(bdx * (-tDirZ) + bdz * tDirX);
+            if (fwdD > 1.0 && fwdD < 18.0 && latD < 3.8) { blockedAhead = true; if (fwdD < 10.5) hardStop = true; break; }
+          }
+        }
+        if (!blockedAhead) {
+          for (let pi = 0; pi < G.parkedMeshes.length; pi++) {
+            const pm = G.parkedMeshes[pi];
+            if ((pm.tinyScale || 1) < 0.5) continue;
+            const pdx = pm.data.x - t.x, pdz = pm.data.z - t.z;
+            const fwdD = pdx * tDirX + pdz * tDirZ;
+            const latD = Math.abs(pdx * (-tDirZ) + pdz * tDirX);
+            if (fwdD > 1.0 && fwdD < 14.0 && latD < 3.2) { blockedAhead = true; if (fwdD < 8.0) hardStop = true; break; }
+          }
+        }
+
         if (t.curSpdF === undefined) t.curSpdF = 1.0;
-        if (blockedAhead) {
-          t.curSpdF = Math.max(0, t.curSpdF - 0.14);
+        if (hardStop) {
+          t.curSpdF = 0;
           t.stopWait = (t.stopWait || 0) + 1;
-          if (t.stopWait === 55) playSFX("horn");
+          if (t.stopWait === 60) playSFX("horn");
+        } else if (blockedAhead) {
+          t.curSpdF = Math.max(0, t.curSpdF - 0.16);
+          t.stopWait = (t.stopWait || 0) + 1;
+          if (t.stopWait === 60) playSFX("horn");
         } else {
-          t.curSpdF = Math.min(1.0, t.curSpdF + 0.05);
+          t.curSpdF = Math.min(1.0, t.curSpdF + 0.045);
           t.stopWait = 0;
         }
 
@@ -8055,15 +8272,27 @@
           fp.y += fp.vy; fp.vy -= 0.022;
           const gy = getExteriorGroundY(fp.x, fp.z);
           if (fp.y < gy + 0.18) { fp.y = gy + 0.18; fp.vy = Math.abs(fp.vy) > 0.08 ? -fp.vy * 0.30 : 0; fp.vx *= 0.78; fp.vz *= 0.78; }
-          fp.tiltVel += 0.008;
-          fp.tilt += fp.tiltVel;
-          if (fp.tilt >= Math.PI / 2) {
-            fp.tilt = Math.PI / 2;
-            if (Math.abs(fp.tiltVel) > 0.05) { fp.tiltVel = -fp.tiltVel * 0.25; spawnImpactSparks(fp.x + Math.sin(fp.fallYaw) * 6.5, gy + 0.3, fp.z + Math.cos(fp.fallYaw) * 6.5); }
-            else { fp.tiltVel = 0; fp.settled = true; }
+          if (fp.isDebris) {
+            fp.tilt += fp.tiltVel;
+            fp.fallYaw += fp.tiltVel * 0.7;
+            if (fp.y <= gy + 0.22 && Math.abs(fp.vy) < 0.04 && Math.hypot(fp.vx, fp.vz) < 0.025) {
+              fp.settled = true;
+              fp.mesh.rotation.set(0.08, fp.fallYaw, 0.06);
+            } else {
+              fp.mesh.rotation.set(fp.tilt, fp.fallYaw, fp.tilt * 0.5);
+            }
+            fp.mesh.position.set(fp.x, fp.y, fp.z);
+          } else {
+            fp.tiltVel += 0.008;
+            fp.tilt += fp.tiltVel;
+            if (fp.tilt >= Math.PI / 2) {
+              fp.tilt = Math.PI / 2;
+              if (Math.abs(fp.tiltVel) > 0.05) { fp.tiltVel = -fp.tiltVel * 0.25; spawnImpactSparks(fp.x + Math.sin(fp.fallYaw) * 6.5, gy + 0.3, fp.z + Math.cos(fp.fallYaw) * 6.5); }
+              else { fp.tiltVel = 0; fp.settled = true; }
+            }
+            fp.mesh.position.set(fp.x, fp.y, fp.z);
+            fp.mesh.rotation.set(fp.tilt, fp.fallYaw, 0);
           }
-          fp.mesh.position.set(fp.x, fp.y, fp.z);
-          fp.mesh.rotation.set(fp.tilt, fp.fallYaw, 0);
         }
         if (fp.life <= 0) G.exteriorGroup.remove(fp.mesh);
       });
@@ -8345,11 +8574,20 @@
         const bSpd = Math.hypot(cb.vx, cb.vz) || 0.001;
         const bDx = cb.vx / bSpd, bDz = cb.vz / bSpd;
         let busBlocked = false;
-        if (!G.player.inCar && !G.player.ridingDriver && !G.inInterior && G.player.y < 2.2) {
+        if (!G.inInterior && G.player.y < 2.5) {
           const pdx = G.player.x - cb.x, pdz = G.player.z - cb.z;
           const fwdD = pdx * bDx + pdz * bDz;
           const latD = Math.abs(pdx * (-bDz) + pdz * bDx);
-          if (fwdD > 3.5 && fwdD < 18.0 && latD < 4.2) busBlocked = true;
+          if (fwdD > 3.5 && fwdD < 19.0 && latD < 4.2) busBlocked = true;
+        }
+        if (!busBlocked) {
+          for (let ti = 0; ti < G.traffic.length; ti++) {
+            const t = G.traffic[ti];
+            const tdx = t.x - cb.x, tdz = t.z - cb.z;
+            const fwdD = tdx * bDx + tdz * bDz;
+            const latD = Math.abs(tdx * (-bDz) + tdz * bDx);
+            if (fwdD > 2.5 && fwdD < 17.5 && latD < 3.8) { busBlocked = true; break; }
+          }
         }
         if (cb.curSpdF === undefined) cb.curSpdF = 1.0;
         cb.curSpdF = busBlocked ? Math.max(0, cb.curSpdF - 0.12) : Math.min(1.0, cb.curSpdF + 0.05);
@@ -8523,7 +8761,7 @@
       else { prEl.style.display = "none"; }
     }
 
-    // 3D Camera (v29.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
+    // 3D Camera (v30.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
     const camMorph = getPlayerMorphSpec();
     const isTinyCarCam = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
     const isAntCam = (isTinyCarCam || G.player.animalForm === "ant_man");
@@ -8550,7 +8788,7 @@
       G.camera.position.lerp(G._camTargetVec, 0.08);
       G.camera.lookAt(bRef.x, G.player.y + 0.55, bRef.z - 0.6);
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // === v29.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
+      // === v30.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
       const dSpec = G.player._rideSpec || DATA.VEHICLES[0];
       const rx = (G.player._rideBaseX !== undefined) ? G.player._rideBaseX : G.player.x;
       const ry = (G.player._rideBaseY !== undefined) ? G.player._rideBaseY : G.player.y;
@@ -8686,21 +8924,46 @@
     if (G.cockpitMesh) G.cockpitMesh.visible = showCockpit;
     if (showCockpit) {
       const ck = G.cockpitMesh;
+      const ckUd = ck.userData || {};
       const ckScale = isTinyCarCam ? 0.24 : 1.0;
       ck.scale.setScalar(ckScale);
       const vibY = (Math.abs(G.player.speed) > 0.1 ? Math.sin(frame * 0.55) * 0.008 : Math.sin(frame * 0.18) * 0.003) * ckScale;
       ck.position.set(0, vibY + G.player.suspY * 0.08 * ckScale, 0);
-      if (ck.userData && ck.userData.steeringPivot) {
-        const mode = ck.userData.steerMode || "wheel";
-        if (mode === "bar") ck.userData.steeringPivot.rotation.y = G.player.steerAngle * 0.72;
+      if (ckUd.steeringPivot) {
+        const mode = ckUd.steerMode || "wheel";
+        if (mode === "bar") ckUd.steeringPivot.rotation.y = G.player.steerAngle * 0.72;
         else if (mode === "stick") {
-          ck.userData.steeringPivot.rotation.z = -G.player.steerAngle * 0.65;
-          ck.userData.steeringPivot.rotation.x = Math.max(-0.35, Math.min(0.35, -(G.player.vy || 0) * 0.75));
+          ckUd.steeringPivot.rotation.z = -G.player.steerAngle * 0.65;
+          ckUd.steeringPivot.rotation.x = Math.max(-0.35, Math.min(0.35, -(G.player.vy || 0) * 0.75));
         } else {
-          ck.userData.steeringPivot.rotation.z = G.player.steerAngle * 2.35;
+          ckUd.steeringPivot.rotation.z = G.player.steerAngle * 2.35;
         }
       }
-      if (G.vehicleMesh) G.vehicleMesh.visible = !!ck.userData.isBike;
+      // Smoothly animate 3D Gear Shifter Stick between P / R / N / D!
+      if (ckUd.gearStickPivot) {
+        const gAng = { P: -0.36, R: -0.14, N: 0.06, D: 0.30 }[G.player.gear || "D"] || 0.30;
+        ckUd.gearStickPivot.rotation.x += (gAng - ckUd.gearStickPivot.rotation.x) * 0.25;
+      }
+      // Smoothly sweep 3D Windshield Wipers when ON!
+      if (ckUd.wiperPivotL && ckUd.wiperPivotR) {
+        if (G.player.wipersOn) {
+          G.player.wiperPhase = (G.player.wiperPhase || 0) + 0.095;
+          const sweep = -1.35 + ((Math.sin(G.player.wiperPhase) * 0.5 + 0.5) * 1.45);
+          ckUd.wiperPivotL.rotation.z = sweep;
+          ckUd.wiperPivotR.rotation.z = sweep;
+        } else {
+          ckUd.wiperPivotL.rotation.z += (-1.35 - ckUd.wiperPivotL.rotation.z) * 0.15;
+          ckUd.wiperPivotR.rotation.z += (-1.35 - ckUd.wiperPivotR.rotation.z) * 0.15;
+        }
+      }
+      // Blinking Turn Signal / Hazard Lamps + Headlight Indicator on 3D Dashboard!
+      const blinkOn = (Math.floor(frame / 18) % 2 === 0);
+      if (G.player.turnSignal && frame % 18 === 1) playSFX("jump"); // Crisp indicator tick!
+      if (ckUd.dashIndL) ckUd.dashIndL.visible = blinkOn && (G.player.turnSignal === "left" || G.player.turnSignal === "hazard");
+      if (ckUd.dashIndR) ckUd.dashIndR.visible = blinkOn && (G.player.turnSignal === "right" || G.player.turnSignal === "hazard");
+      if (ckUd.dashHlLamp) ckUd.dashHlLamp.visible = !!(G.player.headlightsOn || G.isNightCached);
+
+      if (G.vehicleMesh) G.vehicleMesh.visible = !!ckUd.isBike;
     } else if (G.vehicleMesh) {
       G.vehicleMesh.visible = true;
     }
@@ -8717,7 +8980,50 @@
     if (G.isMobileDevice && G.renderer.shadowMap.enabled && frame % 2 === 0) G.renderer.shadowMap.needsUpdate = true;
     G.renderer.render(G.scene, G.camera);
 
-    // v29.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
+    // === v30.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
+    if (showCockpit && G.player.rearMirrorOn && G.rearCam && G.player.inCar && G.player.inCar.cat !== "air") {
+      const rmEl = document.getElementById("rearMirrorFrame");
+      if (rmEl && rmEl.style.display !== "none") {
+        const rect = rmEl.getBoundingClientRect();
+        const cw = window.innerWidth, ch = window.innerHeight;
+        if (rect.width > 12 && rect.height > 12 && cw > 0 && ch > 0) {
+          const rx = Math.round(rect.left + 3), ry = Math.round(ch - rect.bottom + 3);
+          const rw = Math.max(10, Math.round(rect.width - 6)), rh = Math.max(10, Math.round(rect.height - 6));
+          const ryCar = G.player.rotY;
+          const scM = isTinyCarCam ? 0.16 : 1.0;
+          const mirH = (G.player.inCar.bus ? 3.3 : G.player.inCar.monster ? 3.1 : 1.85) * scM;
+          const backD = (G.player.inCar.bus ? 5.6 : G.player.inCar.bike ? 1.8 : 3.2) * scM;
+          const mx = G.player.x - Math.sin(ryCar) * backD;
+          const mz = G.player.z - Math.cos(ryCar) * backD;
+          const my = G.player.y + mirH;
+
+          G.rearCam.aspect = rw / rh;
+          G.rearCam.updateProjectionMatrix();
+          G.rearCam.position.set(mx, my, mz);
+          G.rearCam.lookAt(mx - Math.sin(ryCar) * 35, my - 0.55 * scM, mz - Math.cos(ryCar) * 35);
+
+          const prevCkVis = G.cockpitMesh.visible;
+          const prevVehVis = G.vehicleMesh ? G.vehicleMesh.visible : false;
+          G.cockpitMesh.visible = false;
+          if (G.vehicleMesh) G.vehicleMesh.visible = false;
+
+          G.renderer.autoClear = false;
+          G.renderer.setScissorTest(true);
+          G.renderer.setScissor(rx, ry, rw, rh);
+          G.renderer.setViewport(rx, ry, rw, rh);
+          G.renderer.clearDepth();
+          G.renderer.render(G.scene, G.rearCam);
+          G.renderer.setScissorTest(false);
+          G.renderer.setViewport(0, 0, cw, ch);
+          G.renderer.autoClear = true;
+
+          G.cockpitMesh.visible = prevCkVis;
+          if (G.vehicleMesh) G.vehicleMesh.visible = prevVehVis;
+        }
+      }
+    }
+
+    // v30.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
     if (mctx && frame % 3 === 0) {
       const mw = miniCanvas.width, mh = miniCanvas.height;
       const nav = getActiveNavTheme();
@@ -8832,7 +9138,7 @@
     try {
       init3DScene();
     } catch (err) {
-      console.error("Xyrox v29.0 init3DScene error:", err);
+      console.error("Xyrox v30.0 init3DScene error:", err);
       const ltxt = document.getElementById("introLoadText");
       if (ltxt) {
         ltxt.style.color = "#fca5a5";

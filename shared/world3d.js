@@ -2598,8 +2598,53 @@ window.XyroxWorld3D = (function() {
       grp.add(steeringPivot);
     }
 
+
+    // === v30.0 DR. DRIVING 3D ANIMATED GEAR SHIFTER LEVER, WINDSHIELD WIPERS & DASH INDICATORS ===
+    let gearStickPivot = null, wiperPivotL = null, wiperPivotR = null, dashIndL = null, dashIndR = null, dashHlLamp = null;
+    if (!isBike && !isAir && !isBoat) {
+      // 3D Center Console Gear Box & Moving P/R/N/D Shifter Stick on Right Side of Driver!
+      const consoleBase = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.36), dashDark);
+      consoleBase.position.set(0.42, -0.52, -0.52);
+      const gearGate = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.22), chromeMat);
+      gearGate.position.set(0.42, -0.445, -0.52);
+      gearStickPivot = new THREE.Group();
+      gearStickPivot.position.set(0.42, -0.45, -0.52);
+      const stickRod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.16, 8), chromeMat);
+      stickRod.position.y = 0.08;
+      const stickKnob = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), shape === "rolls" ? woodMat : leatherMat);
+      stickKnob.position.y = 0.17;
+      const knobCap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.015, 10), accGlow);
+      knobCap.position.y = 0.20;
+      gearStickPivot.add(stickRod, stickKnob, knobCap);
+      grp.add(consoleBase, gearGate, gearStickPivot);
+
+      // Animated Dual 3D Windshield Wipers (hidden at rest at bottom of windshield, sweep cleanly when ON!)
+      if (shape !== "f1") {
+        const wBladeMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.45 });
+        wiperPivotL = new THREE.Group(); wiperPivotL.position.set(-0.36, -0.34, -0.82);
+        const wbL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.56, 0.02), wBladeMat); wbL.position.y = 0.28;
+        wiperPivotL.add(wbL); wiperPivotL.rotation.z = -1.35;
+        wiperPivotR = new THREE.Group(); wiperPivotR.position.set(0.34, -0.34, -0.82);
+        const wbR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.56, 0.02), wBladeMat); wbR.position.y = 0.28;
+        wiperPivotR.add(wbR); wiperPivotR.rotation.z = -1.35;
+        grp.add(wiperPivotL, wiperPivotR);
+      }
+    }
+
+    // Glowing Green Left/Right Turn-Signal Arrows & Blue Headlight Beam Lamp on Instrument Cluster!
+    const indLMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+    const indRMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+    const hlLampMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    dashIndL = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.044, 3), indLMat);
+    dashIndL.rotation.z = Math.PI / 2; dashIndL.position.set(-0.18, -0.22, -0.62); dashIndL.visible = false;
+    dashIndR = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.044, 3), indRMat);
+    dashIndR.rotation.z = -Math.PI / 2; dashIndR.position.set(0.18, -0.22, -0.62); dashIndR.visible = false;
+    dashHlLamp = new THREE.Mesh(new THREE.CircleGeometry(0.018, 10), hlLampMat);
+    dashHlLamp.position.set(0, -0.22, -0.62); dashHlLamp.visible = false;
+    grp.add(dashIndL, dashIndR, dashHlLamp);
+
     grp.visible = false;
-    grp.userData = { steeringPivot, steerMode, skinMat, sleeveMat, isBike, vehicleName: s.name || "" };
+    grp.userData = { steeringPivot, steerMode, skinMat, sleeveMat, isBike, vehicleName: s.name || "", gearStickPivot, wiperPivotL, wiperPivotR, dashIndL, dashIndR, dashHlLamp };
     return grp;
   }
 

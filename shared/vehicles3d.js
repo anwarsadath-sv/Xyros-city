@@ -785,6 +785,45 @@ window.XyroxVehicles3D = (function() {
       [-0.68, 0.68].forEach(ex => {
         const pipe = new THREE.Mesh(exGeo, exMat); pipe.position.set(ex, 0.44, tlZ - 0.04); bg.add(pipe);
       });
+
+      // === v30.0 GTA REAL DETACHABLE 3D BODY PANELS (Bumper, Bonnet, Doors & Rear Dicky!) ===
+      const pMat = ud.bodyMat || new THREE.MeshStandardMaterial({ color: spec.color || 0x38bdf8, roughness: 0.25, metalness: 0.55 });
+      const trimDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.4 });
+      const chromeTrim = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.88 });
+      const isHigh = !!(spec.monster || spec.shape === "gwagon" || spec.shape === "rolls" || spec.shape === "cybertruck");
+      const baseH = spec.monster ? 2.15 : isHigh ? 1.02 : 0.88;
+      const sideX = spec.monster ? 1.56 : 1.38;
+
+      // Dark scarred engine bay hidden right beneath the detachable bonnet!
+      const engBay = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.34, 1.32), trimDark);
+      engBay.position.set(0, baseH + 0.14, 1.72);
+      engBay.visible = false;
+      bg.add(engBay);
+
+      const bumperF = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.28, 0.26), trimDark);
+      bumperF.position.set(0, baseH - 0.34, hlZ + 0.04);
+      const bonnet = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.12, 1.72), pMat);
+      bonnet.position.set(0, baseH + 0.42, 1.74);
+      const doorL = new THREE.Group();
+      const dLP = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.72, 1.62), pMat);
+      const dLH = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.24), chromeTrim); dLH.position.set(-0.04, 0.14, -0.25);
+      doorL.add(dLP, dLH); doorL.position.set(-sideX, baseH + 0.04, 0.05);
+      const doorR = new THREE.Group();
+      const dRP = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.72, 1.62), pMat);
+      const dRH = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.24), chromeTrim); dRH.position.set(0.04, 0.14, -0.25);
+      doorR.add(dRP, dRH); doorR.position.set(sideX, baseH + 0.04, 0.05);
+      const dicky = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.14, 1.18), pMat);
+      dicky.position.set(0, baseH + 0.42, tlZ + 0.72);
+
+      bg.add(bumperF, bonnet, doorL, doorR, dicky);
+      ud.exposedEngineBay = engBay;
+      ud.detachableParts = [
+        { id: "bumperF", label: "Front Bumper", mesh: bumperF, detached: false, threshold: 76 },
+        { id: "bonnet",  label: "Hood / Bonnet", mesh: bonnet, detached: false, threshold: 64, revealEngine: true },
+        { id: "doorL",   label: "Left Door", mesh: doorL, detached: false, threshold: 54 },
+        { id: "doorR",   label: "Right Door", mesh: doorR, detached: false, threshold: 46 },
+        { id: "dicky",   label: "Rear Dicky / Trunk", mesh: dicky, detached: false, threshold: 38 }
+      ];
     }
     ud.headGlows = headGlows;
     ud.brakeGlows = brakeGlows;

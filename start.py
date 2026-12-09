@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Anwar's Xyrox City v31.0 — Zero-Cache Launcher for Termux & Desktop
+Anwar's Xyrox City v33.0 — Zero-Cache Launcher for Termux & Desktop
 - Automatically caches Three.js locally (shared/three.min.js) so it loads instantly & works OFFLINE!
 - Disables browser HTTP caching so Chrome NEVER gets stuck on old versions!
 - Automatically picks port 8085 (or next free port) to avoid conflicts with old 8080 servers!
@@ -68,7 +68,7 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else find_free_port(8085)
     server = ThreadingHTTPServer(("0.0.0.0", port), NoCacheHandler)
     print("\n============================================================")
-    print(f"  ANWAR'S XYROX CITY v31.0 SERVER RUNNING ON PORT {port}")
+    print(f"  ANWAR'S XYROX CITY v33.0 SERVER RUNNING ON PORT {port}")
     print("============================================================")
     print(f"  Anwar VIP : http://localhost:{port}/anwar.html")
     print(f"  Public    : http://localhost:{port}/index.html")

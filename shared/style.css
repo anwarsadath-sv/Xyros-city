@@ -1544,3 +1544,37 @@ input[type="range"] {
   color: #052e16;
   box-shadow: 0 0 18px rgba(34, 197, 94, 0.8);
 }
+
+/* ============================================================
+   v32.0 DR. DRIVING TOUCH-ROTATABLE STEERING WHEEL CONTROL
+   ============================================================ */
+#drSteerWheelZone {
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.35), rgba(2, 6, 23, 0.65));
+  border: 2px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(56, 189, 248, 0.14);
+  touch-action: none;
+  user-select: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+}
+#drSteerWheelZone:active { cursor: grabbing; border-color: #facc15; }
+#drSteerWheelDisc {
+  width: 120px;
+  height: 120px;
+  will-change: transform;
+  pointer-events: none;
+}
+.dr-wheel-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+}
+@media (max-width: 820px), (max-height: 460px) {
+  #drSteerWheelZone { width: 112px; height: 112px; }
+  #drSteerWheelDisc { width: 102px; height: 102px; }
+}

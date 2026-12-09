@@ -2260,7 +2260,7 @@ window.XyroxWorld3D = (function() {
   // Rolls/Luxury (Wood Wheel + Spirit Hood Ornament) | G-Wagon (Boxy Hood Pods) | Monster (Roll Cage)
   // Taxi (Digital Fare Meter) | Muscle (Dual Chrome Pods) | Bus (Wide Panoramic Windshield + Big Tilted Wheel + Fare Box)
   // Superbike / Cruiser / Scooter (3 Distinct Handlebars) | Helicopter & Fighter Jet (Aviation Stick + HUD Canopy) | Yacht (Ship Wheel)!
-  function createVehicleCockpitViewModel(spec, skinHex = "#f5c6a5", sleeveHex = "#38bdf8") {
+  function createVehicleCockpitViewModel(spec, skinHex = "#f5c6a5", sleeveHex = "#38bdf8", pantHex = "#1e3a8a", shoeHex = "#09090b") {
     const grp = new THREE.Group();
     const s = spec || {};
     const shape = s.shape || "muscle";
@@ -2706,11 +2706,130 @@ window.XyroxWorld3D = (function() {
     dashHlLamp.position.set(0, -0.22, -0.615); dashHlLamp.visible = false;
     grp.add(dashIndL, dashIndR, dashHlLamp);
 
+
+    // === v32.0 COMPLETE FULL 360° DR. DRIVING CABIN INTERIOR, 3D PEDALS & DRIVER LEGS/SHOES! ===
+    const pantMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(pantHex || "#1e3a8a"), roughness: 0.65 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(shoeHex || "#09090b"), roughness: 0.35 });
+    const soleMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42 });
+    const carpetMat = new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.92 });
+    const seatMat = new THREE.MeshStandardMaterial({ color: shape === "rolls" ? 0xfef3c7 : 0x1e293b, roughness: 0.68 });
+    const pedalRubberMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.72, metalness: 0.25 });
+
+    let gasPedalPivot = null, brakePedalPivot = null, rightFootPivot = null, leftFootRest = null;
+
+    if (!isBike && !isAir && !isBoat) {
+      // 1) Lower Dashboard Wall, Steering Column & Passenger Glovebox
+      const lowerDash = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.36, 0.38), dashDark);
+      lowerDash.position.set(0.10, -0.66, -0.82);
+      const steerCol = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.42, 10), carbonMat);
+      steerCol.rotation.x = Math.PI / 2 - 0.24;
+      steerCol.position.set(0, -0.34, -0.68);
+      const glovebox = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 0.05), shape === "rolls" ? woodMat : carbonMat);
+      glovebox.position.set(0.84, -0.58, -0.62);
+      const gloveHandle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.028, 0.03), chromeMat);
+      gloveHandle.position.set(0.84, -0.50, -0.59);
+      grp.add(lowerDash, steerCol, glovebox, gloveHandle);
+
+      // 2) Full Cabin Floor Carpet & Footwell Wall (Visible when you look DOWN!)
+      const floorCarpet = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.08, 1.85), carpetMat);
+      floorCarpet.position.set(0.12, -1.24, -0.45);
+      const firewall = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.72, 0.08), carpetMat);
+      firewall.position.set(0.12, -0.92, -1.18);
+      const centerTunnel = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 1.38), dashDark);
+      centerTunnel.position.set(0.42, -0.96, -0.48);
+      grp.add(floorCarpet, firewall, centerTunnel);
+
+      // 3) 3D BRAKE PEDAL (Wide Left) & 3D ACCELERATOR / GAS PEDAL (Tall Right) in Footwell!
+      // Glowing subtle floorwell ambient LED so pedals & shoes are clearly visible even at night!
+      const footLight = new THREE.PointLight(accentHex, 0.95, 2.8);
+      footLight.position.set(0.05, -0.78, -0.68);
+      grp.add(footLight);
+
+      brakePedalPivot = new THREE.Group();
+      brakePedalPivot.position.set(-0.07, -0.78, -0.96);
+      const bArm = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, 0.03), chromeMat); bArm.position.set(0, -0.14, 0);
+      const bPad = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.035), pedalRubberMat); bPad.position.set(0, -0.28, 0.02); bPad.rotation.x = -0.35;
+      const bTrim = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.022, 0.04), redGlow); bTrim.position.set(0, -0.23, 0.025);
+      brakePedalPivot.add(bArm, bPad, bTrim);
+
+      gasPedalPivot = new THREE.Group();
+      gasPedalPivot.position.set(0.13, -0.78, -0.98);
+      const gArm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.30, 0.03), chromeMat); gArm.position.set(0, -0.15, 0);
+      const gPad = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.22, 0.032), chromeMat); gPad.position.set(0, -0.28, 0.02); gPad.rotation.x = -0.38;
+      const gTrim = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.022, 0.04), greenGlow); gTrim.position.set(0, -0.19, 0.03);
+      gasPedalPivot.add(gArm, gPad, gTrim);
+      grp.add(brakePedalPivot, gasPedalPivot);
+
+      // 4) DRIVER'S 3D SEATED BODY, LEGS & SHOES (Right Foot PHYSICALLY shifts & presses Brake / Gas Pedals!)
+      const driverLap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.44), pantMat);
+      driverLap.position.set(0.0, -0.82, -0.16);
+      // Left leg resting cleanly on footrest
+      const lThigh = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.20, 0.50), pantMat); lThigh.position.set(-0.18, -0.86, -0.44); lThigh.rotation.x = 0.25;
+      const lShin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.40, 0.18), pantMat); lShin.position.set(-0.22, -1.04, -0.76); lShin.rotation.x = -0.36;
+      leftFootRest = new THREE.Group(); leftFootRest.position.set(-0.24, -1.16, -0.90);
+      const lShoeM = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.26), shoeMat);
+      const lSoleM = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.27), soleMat); lSoleM.position.y = -0.05;
+      leftFootRest.add(lShoeM, lSoleM);
+
+      // Right leg + animated foot/shoe pivot that moves between Gas Pedal (+0.13) & Brake Pedal (-0.07) and pushes down!
+      rightFootPivot = new THREE.Group();
+      rightFootPivot.position.set(0.13, -0.84, -0.42);
+      const rThigh = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.20, 0.48), pantMat); rThigh.position.set(0, -0.02, -0.06); rThigh.rotation.x = 0.22;
+      const rShin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.40, 0.18), pantMat); rShin.position.set(0, -0.19, -0.32); rShin.rotation.x = -0.42;
+      const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.28), shoeMat); rShoe.position.set(0, -0.26, -0.46); rShoe.rotation.x = 0.58;
+      const rSole = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.29), soleMat); rSole.position.set(0, -0.30, -0.48); rSole.rotation.x = 0.58;
+      rightFootPivot.add(rThigh, rShin, rShoe, rSole);
+      grp.add(driverLap, lThigh, lShin, leftFootRest, rightFootPivot);
+
+      // 5) FULL LEFT & RIGHT INTERIOR DOOR PANELS + SIDE-VIEW MIRRORS + PASSENGER SEAT!
+      if (shape !== "f1") {
+        // Left Driver Door Panel + Armrest + Exterior Side Mirror
+        const doorLPanel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.88, 1.55), dashDark);
+        doorLPanel.position.set(-0.78, -0.56, -0.22);
+        const doorLTrim = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 1.48), paintMat);
+        doorLTrim.position.set(-0.78, -0.14, -0.22);
+        const doorLArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.72), leatherMat);
+        doorLArm.position.set(-0.72, -0.36, -0.20);
+        const sideMirL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.08), paintMat);
+        sideMirL.position.set(-1.02, -0.05, -0.74); sideMirL.rotation.y = 0.25;
+        const sideMirLGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.10), new THREE.MeshStandardMaterial({ color: 0xbae6fd, metalness: 0.92, roughness: 0.08 }));
+        sideMirLGlass.position.set(-1.02, -0.05, -0.695); sideMirLGlass.rotation.y = 0.25;
+
+        // Right Passenger Door Panel + Exterior Side Mirror
+        const doorRPanel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.88, 1.55), dashDark);
+        doorRPanel.position.set(1.18, -0.56, -0.22);
+        const doorRTrim = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 1.48), paintMat);
+        doorRTrim.position.set(1.18, -0.14, -0.22);
+        const sideMirR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.08), paintMat);
+        sideMirR.position.set(1.36, -0.05, -0.74); sideMirR.rotation.y = -0.25;
+        const sideMirRGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.10), new THREE.MeshStandardMaterial({ color: 0xbae6fd, metalness: 0.92, roughness: 0.08 }));
+        sideMirRGlass.position.set(1.36, -0.05, -0.695); sideMirRGlass.rotation.y = -0.25;
+
+        // Right Passenger Seat (Visible when looking right inside the cabin!)
+        const pSeatBase = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.16, 0.56), seatMat);
+        pSeatBase.position.set(0.84, -0.84, -0.12);
+        const pSeatBack = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.78, 0.16), seatMat);
+        pSeatBack.position.set(0.84, -0.42, 0.16); pSeatBack.rotation.x = -0.16;
+        const pHeadRest = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.12), seatMat);
+        pHeadRest.position.set(0.84, 0.06, 0.22);
+
+        // Cabin Roof Headliner + Sun Visors
+        const roofHead = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.06, 1.35), dashDark);
+        roofHead.position.set(0.16, 0.60, 0.02);
+        const visorL = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 0.03), seatMat);
+        visorL.position.set(-0.28, 0.48, -0.58); visorL.rotation.x = 0.24;
+        const visorR = visorL.clone(); visorR.position.x = 0.68;
+
+        grp.add(doorLPanel, doorLTrim, doorLArm, sideMirL, sideMirLGlass, doorRPanel, doorRTrim, sideMirR, sideMirRGlass, pSeatBase, pSeatBack, pHeadRest, roofHead, visorL, visorR);
+      }
+    }
+
     grp.visible = false;
     grp.userData = {
-      steeringPivot, steerMode, skinMat, sleeveMat, isBike, vehicleName: s.name || "",
+      steeringPivot, steerMode, skinMat, sleeveMat, pantMat, shoeMat, isBike, vehicleName: s.name || "",
       gearStickPivot, wiperPivotL, wiperPivotR, dashIndL, dashIndR, dashHlLamp,
-      speedoNeedle, rpmNeedle, radioEqBars, radioScreenMat
+      speedoNeedle, rpmNeedle, radioEqBars, radioScreenMat,
+      gasPedalPivot, brakePedalPivot, rightFootPivot
     };
     return grp;
   }

@@ -1,28 +1,21 @@
-# Anwar's Xyrox City & Space Center — v31.0 Dedicated Indoor Ride Mode, Headshot Shatter, Gun Power on Cars & Realistic Car Skid
+# Anwar's Xyrox City & Space Center — v33.0 GTA 2-Sided Carjacking Animation & Real Vehicle Takeover
 
-## Major v31.0 Fixes & Upgrades
-1. **Dedicated `INDOOR` Dr. Driving Mode Button & Upgraded 3D Cockpit (`index.html`, `anwar.html`, `shared/world3d.js`, `shared/engine3d.js`):**
-   - No need to cycle `VIEW`! Every car now has a dedicated **`INDOOR`** button right on the top row of Car Controls — 1 tap enters Dr. Driving Cockpit Mode, 1 tap exits!
-   - Rich 3D Dashboard upgrades: **3D Center Radio / Stereo Unit** with glowing FM screen, rotary knobs & **5 live animated 3D Equalizer Bars** (controlled by the new **`RADIO`** dashboard switch!), **live sweeping 3D Speedometer & RPM needles**, **3D AC Vents**, moving **3D Gear Shifter (`P | R | N | D`)**, **3D Windshield Wipers**, **blinking dashboard turn indicators**, and toggleable **Live 3D Rear-View Mirror**!
-2. **Realistic Grounded Car-to-Car Push, Skid, Pause & Drive-Off (`shared/engine3d.js`):**
-   - Traffic cars and street cars NO LONGER fly across the map when hit!
-   - Hitting a car pushes & skids it realistically ~4–10m in the exact impact direction (e.g., onto the footpath) with tire smoke & natural spin-out, pauses briefly (~2s like a shocked driver), then smoothly steers back onto the road and drives away!
-3. **100% Fixed Gun Hit Registration + Dramatic Headshot Shatter & Twitch-Kill (`shared/engine3d.js`):**
-   - Fixed the bug where fresh citizens (`koTimer === undefined`) were skipped by bullets!
-   - Added **3-Step Swept Raycast Hit Detection** (zero tunneling!), smart 3rd-person aim-assist, exact Scope crosshair ray, and separate **Head vs Body Hitboxes**:
-     - **HEADSHOT!** Instantly pops/shatters the target's head with a dramatic crimson & spark burst, `"HEADSHOT!"` notification, and rapid convulsion/twitch collapse onto the ground!
-4. **Per-Gun Shooting Power on ALL Cars -> Smoke -> Fire -> Explosion (`shared/engine3d.js`):**
-   - Shoot any Traffic Car, Street Car, Parked Car, or City Bus to damage & blow it up with realistic per-weapon power:
-     - **Pistol:** `12` dmg/shot (~8–9 shots to explode)
-     - **AK-47:** `22` dmg/shot (~5 shots to light fire & explode)
-     - **RPG-7:** `140` dmg (instant 1-shot massive fireball!)
+## Major v33.0 Upgrades & Bug Fixes
+1. **ZERO Duplicate Cars When Stealing Traffic (`shared/engine3d.js`):**
+   - Fixed the bug where stealing a citizen's traffic car (or City Bus) spawned a duplicate car while the citizen drove away in the original!
+   - You now take **that exact vehicle** cleanly (same model, paint color, position & heading) while the hijacked traffic car is removed from the road until safely respawned far away.
+2. **Real 2-Sided GTA Carjacking Animation with Front-Hinged 3D Doors (`shared/vehicles3d.js`, `shared/engine3d.js`):**
+   - **Approaching from the Driver Side:**
+     - Player walks up to the driver's door, swings the **3D front-hinged driver door** open, grabs the seated citizen driver with both arms, **yanks & throws them down onto the road** (dust & impact SFX!), climbs into the driver seat, slams the door shut, and takes full driving control! The thrown citizen stays in the world, briefly stunned, then gets up and runs away in panic!
+   - **Approaching from the Passenger (Other) Side:**
+     - Player opens the **3D passenger door** and climbs into the passenger seat -> terrified citizen driver **opens the opposite door, jumps out onto the road, and sprints away in panic** -> player visibly **hops/slides across from the passenger seat into the driver's seat**, doors slam shut, and you drive off!
 
 ## Update Live GitHub Pages (Termux)
 ```bash
 cd ~/storage/downloads
-unzip -o Anwars_Xyrox_City_v31.0_IndoorDrive_RealisticSkid_Headshot_CarShoot.zip -d xyrox_v25
+unzip -o Anwars_Xyrox_City_v33.0_GTACarjacking_2SidedAnim.zip -d xyrox_v25
 cd xyrox_v25
 git add -A
-git commit -m "v31.0 Dedicated INDOOR Dr. Driving Mode + 3D Radio + Realistic Car Skid + Headshot Shatter & Per-Gun Car Explosions"
+git commit -m "v33.0 GTA 2-Sided Carjacking Animation + Front-Hinged 3D Doors + Zero Duplicate Car Fix"
 git push -u origin main --force
 ```

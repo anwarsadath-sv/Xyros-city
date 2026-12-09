@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v31.0 Wardrobe Studio, Pro GPS Nav & Ultra Graphics</title>
+  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v33.0 Wardrobe Studio, Pro GPS Nav & Ultra Graphics</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="shared/style.css?v=31.0">
+  <link rel="stylesheet" href="shared/style.css?v=33.0">
 </head>
 <body>
   <div id="introOverlay">
     <div class="intro-top-bar">
       <span class="studio-tag">PUBLIC CITIZEN EDITION</span>
-      <span class="studio-tag gold">GTA CHUNK STREAMING + HYPER CITY v31.0 WARDROBE STUDIO • PRO GPS RADAR • v31.0 INDOOR RIDE MODE • HEADSHOTS • GUN POWER ON CARS • REAL SKID</span>
+      <span class="studio-tag gold">GTA CHUNK STREAMING + HYPER CITY v33.0 WARDROBE STUDIO • PRO GPS RADAR • v33.0 GTA 2-SIDED CARJACKING • REAL TAKEOVER • DR. DRIVING • GUN FEAR</span>
     </div>
     <div class="intro-center">
       <div class="intro-title">Welcome to Anwar's Xyrox City</div>
@@ -119,7 +119,7 @@
   <div class="rotate-card">
     <div class="rotate-icon-anim" data-ico="rotate"></div>
     <h2 style="color:#38bdf8;font-size:18px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">LANDSCAPE VIEW RECOMMENDED</h2>
-    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v31.0 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
+    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v33.0 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
     <button class="btn-primary cyan" style="margin-bottom:10px;" onclick="enterLandscapeFullscreen(true)">
       <span class="svg-ico" data-ico="fullscreen"></span> LOCK LANDSCAPE FULLSCREEN
     </button>
@@ -197,12 +197,12 @@
   <button class="btn-primary" id="rescueMedicBtn" style="width:auto;padding:6px 11px;font-size:10.5px;white-space:nowrap;" onclick="callHQLabsRescueMedic()">CALL RESCUE MEDIC</button>
 </div>
 
-<!-- v31.0 DR. DRIVING LIVE REAR-VIEW MIRROR FRAME (Tap to Hide/Show Rear Cam!) -->
+<!-- v33.0 DR. DRIVING LIVE REAR-VIEW MIRROR FRAME (Tap to Hide/Show Rear Cam!) -->
 <div id="rearMirrorFrame" onclick="toggleRearViewMirror()" title="Tap to toggle Rear-View Mirror">
   <span class="rm-label" id="rmLabel">REAR MIRROR &bull; TAP TO HIDE</span>
 </div>
 
-<!-- v31.0 DR. DRIVING INTERACTIVE COCKPIT DASHBOARD (ONLY VISIBLE IN 1ST-PERSON VEHICLE COCKPIT VIEW!) -->
+<!-- v33.0 DR. DRIVING INTERACTIVE COCKPIT DASHBOARD (ONLY VISIBLE IN 1ST-PERSON VEHICLE COCKPIT VIEW!) -->
 <div id="drDrivingDash">
   <div class="dr-gearbox" title="Dr. Driving Gear Shifter">
     <button class="dr-gear" id="gearBtnP" onclick="setVehicleGear('P')">P</button>
@@ -218,6 +218,7 @@
     <button class="dr-sw" id="drRadioBtn" onclick="toggleRadio()" title="Car Stereo FM Radio">RADIO</button>
     <button class="dr-sw" id="drWiperBtn" onclick="toggleWipers()" title="Windshield Wipers">WIPER</button>
     <button class="dr-sw active" id="drMirrorBtn" onclick="toggleRearViewMirror()" title="Live Rear-View Mirror">MIRROR</button>
+    <button class="dr-sw" id="drCenterBtn" onclick="resetIndoorLook()" title="Center Cabin View">LOOK</button>
   </div>
 </div>
 <div id="passengerRideHud">
@@ -366,6 +367,27 @@
   <!-- LEFT CONTROLS -->
   <div class="controls-left">
     <div id="joystickZone"><div id="joystickKnob"></div></div>
+    <div id="drSteerWheelZone" style="display:none;" title="Drag to Steer • Tap Center to Honk">
+      <div id="drSteerWheelDisc">
+        <svg viewBox="0 0 120 120" class="dr-wheel-svg">
+          <defs>
+            <linearGradient id="rimG" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="50%" stop-color="#0f172a"/>
+              <stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="url(#rimG)" stroke-width="14"/>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.5"/>
+          <rect x="55" y="4" width="10" height="12" rx="3" fill="#ef4444"/>
+          <line x1="16" y1="54" x2="48" y2="60" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+          <line x1="104" y1="54" x2="72" y2="60" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+          <line x1="60" y1="72" x2="60" y2="104" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/>
+          <circle cx="60" cy="60" r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+          <text x="60" y="63" text-anchor="middle" fill="#facc15" font-size="8.5" font-weight="900" font-family="sans-serif">HORN</text>
+        </svg>
+      </div>
+    </div>
     <div id="steerButtonsZone">
       <button class="steer-btn" onpointerdown="setTouchCar('left',true)" onpointerup="setTouchCar('left',false)" onpointerleave="setTouchCar('left',false)"><span class="svg-ico svg-xl" data-ico="left"></span></button>
       <button class="steer-btn" onpointerdown="setTouchCar('right',true)" onpointerup="setTouchCar('right',false)" onpointerleave="setTouchCar('right',false)"><span class="svg-ico svg-xl" data-ico="right"></span></button>
@@ -611,7 +633,7 @@
 
 <script>
 (function() {
-  var VER = "31.0";
+  var VER = "33.0";
   try {
     var _invP = new URLSearchParams(window.location.search || "");
     var _invR = (_invP.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -701,7 +723,7 @@
   function loadEngineSeq(idx) {
     if (idx >= engineScripts.length) return;
     var pct = 28 + Math.round((idx / engineScripts.length) * 45);
-    setBoot("Loading Xyrox v31.0 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
+    setBoot("Loading Xyrox v33.0 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
     loadScriptWithTimeout(engineScripts[idx] + "?v=" + VER, 12000, function() {
       loadEngineSeq(idx + 1);
     }, function() {

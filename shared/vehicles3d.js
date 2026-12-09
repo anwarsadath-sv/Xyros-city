@@ -804,19 +804,22 @@ window.XyroxVehicles3D = (function() {
       bumperF.position.set(0, baseH - 0.34, hlZ + 0.04);
       const bonnet = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.12, 1.72), pMat);
       bonnet.position.set(0, baseH + 0.42, 1.74);
+      // Front-hinged 3D Doors (pivot at z = +0.86 so doorL swings outward +Y and doorR swings outward -Y!)
       const doorL = new THREE.Group();
-      const dLP = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.72, 1.62), pMat);
-      const dLH = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.24), chromeTrim); dLH.position.set(-0.04, 0.14, -0.25);
-      doorL.add(dLP, dLH); doorL.position.set(-sideX, baseH + 0.04, 0.05);
+      const dLP = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.72, 1.62), pMat); dLP.position.set(0, 0, -0.81);
+      const dLH = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.24), chromeTrim); dLH.position.set(-0.04, 0.14, -1.06);
+      doorL.add(dLP, dLH); doorL.position.set(-sideX, baseH + 0.04, 0.86);
       const doorR = new THREE.Group();
-      const dRP = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.72, 1.62), pMat);
-      const dRH = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.24), chromeTrim); dRH.position.set(0.04, 0.14, -0.25);
-      doorR.add(dRP, dRH); doorR.position.set(sideX, baseH + 0.04, 0.05);
+      const dRP = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.72, 1.62), pMat); dRP.position.set(0, 0, -0.81);
+      const dRH = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.24), chromeTrim); dRH.position.set(0.04, 0.14, -1.06);
+      doorR.add(dRP, dRH); doorR.position.set(sideX, baseH + 0.04, 0.86);
       const dicky = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.14, 1.18), pMat);
       dicky.position.set(0, baseH + 0.42, tlZ + 0.72);
 
       bg.add(bumperF, bonnet, doorL, doorR, dicky);
       ud.exposedEngineBay = engBay;
+      ud.doorL = doorL;
+      ud.doorR = doorR;
       ud.detachableParts = [
         { id: "bumperF", label: "Front Bumper", mesh: bumperF, detached: false, threshold: 76 },
         { id: "bonnet",  label: "Hood / Bonnet", mesh: bonnet, detached: false, threshold: 64, revealEngine: true },

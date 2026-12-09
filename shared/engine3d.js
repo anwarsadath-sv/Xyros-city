@@ -22,7 +22,7 @@
       ltxt.style.color = "#fca5a5";
       ltxt.innerHTML = "Missing: " + _missingAssets.join(", ") + ' — <a href="javascript:location.reload()" style="color:#38bdf8;text-decoration:underline;font-weight:800;">TAP TO RETRY</a>';
     }
-    console.error("Xyrox v31.0 missing assets:", _missingAssets);
+    console.error("Xyrox v33.0 missing assets:", _missingAssets);
     return;
   }
 
@@ -109,10 +109,11 @@
       goldPhone: false, camMode: 0,
       camYaw: 0, camPitch: 0.2,
       portfolio: {}, gallery: [], crimesCommitted: 0,
-      danceTimer: 0, punchTimer: 0, punchSide: 0, recoilKick: 0, isDead: false, scopeActive: false, gear: "D", wipersOn: false, wiperPhase: 0, turnSignal: "", rearMirrorOn: true, bedMood: false, radioOn: false, walkCycle: 0, sprintLock: false
+      danceTimer: 0, punchTimer: 0, punchSide: 0, recoilKick: 0, isDead: false, scopeActive: false, gear: "D", wipersOn: false, wiperPhase: 0, turnSignal: "", rearMirrorOn: true, indoorLookYaw: 0, indoorLookPitch: -0.05, bedMood: false, radioOn: false, walkCycle: 0, sprintLock: false
     },
     keys: {},
     joy: { active: false, x: 0, y: 0 },
+    steerWheel: { active: false, deg: 0, turn: 0 },
     touchCar: { gas: false, brake: false, drift: false, left: false, right: false, nos: false, heliUp: false, heliDown: false },
     waypoint: null,
 
@@ -198,7 +199,7 @@
     } catch (e) {}
   }
 
-  // ---------------- v31.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
+  // ---------------- v33.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
   function playBedCreakSFX(volScale = 1.0) {
     if (G.prefs.sfxVol <= 0.02) return;
     ensureAudio(); if (!G.audioCtx) return;
@@ -493,6 +494,7 @@
     applyGraphicsPrefs();
     setupCameraDrag();
     setupVirtualJoystick();
+    setupDrSteerWheel();
 
     function handleViewportResize() {
       const w = (window.visualViewport && window.visualViewport.width) ? Math.round(window.visualViewport.width) : window.innerWidth;
@@ -533,7 +535,7 @@
     if (G.taxiJob.active) clearTaxiMissionProps();
     G.moonObj = null;
     if (regionId === "moon" && SPACE && SPACE.buildMoonWorld3D) {
-      // === v31.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
+      // === v33.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.moonObj = SPACE.buildMoonWorld3D(G.regionContentGroup);
@@ -1547,6 +1549,74 @@
     const reset = e => { if (e.pointerId !== activeId) return; activeId = null; G.joy.active = false; G.joy.x = 0; G.joy.y = 0; knob.style.transform = "translate(-50%, -50%)"; };
     zone.addEventListener("pointerup", reset); zone.addEventListener("pointercancel", reset);
   }
+
+  // ---------------- v33.0 DR. DRIVING TOUCH-ROTATABLE STEERING WHEEL (+ CENTER HORN!) ----------------
+  function setupDrSteerWheel() {
+    const zone = document.getElementById("drSteerWheelZone");
+    const disc = document.getElementById("drSteerWheelDisc");
+    if (!zone || !disc) return;
+    let activeId = null, lastAng = 0, lastX = 0, startTime = 0, movedPx = 0, startDist = 999;
+    const MAX_DEG = 260;
+
+    function getPointerInfo(clientX, clientY) {
+      const rect = zone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      const dx = clientX - cx, dy = clientY - cy;
+      return { dx, dy, dist: Math.hypot(dx, dy), ang: Math.atan2(dy, dx) };
+    }
+
+    zone.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      activeId = e.pointerId;
+      zone.setPointerCapture(e.pointerId);
+      const info = getPointerInfo(e.clientX, e.clientY);
+      lastAng = info.ang;
+      lastX = e.clientX;
+      startDist = info.dist;
+      startTime = performance.now();
+      movedPx = 0;
+      G.steerWheel.active = true;
+    });
+
+    zone.addEventListener("pointermove", e => {
+      if (e.pointerId !== activeId) return;
+      e.stopPropagation();
+      const info = getPointerInfo(e.clientX, e.clientY);
+      const stepX = e.clientX - lastX;
+      movedPx += Math.abs(stepX) + Math.abs(e.movementY || 0);
+      lastX = e.clientX;
+
+      let deltaDeg = 0;
+      if (info.dist > 18) {
+        let dAng = info.ang - lastAng;
+        while (dAng > Math.PI) dAng -= Math.PI * 2;
+        while (dAng < -Math.PI) dAng += Math.PI * 2;
+        deltaDeg = (dAng * 180) / Math.PI * 1.25;
+      } else {
+        deltaDeg = stepX * 2.4;
+      }
+      lastAng = info.ang;
+      G.steerWheel.deg = Math.max(-MAX_DEG, Math.min(MAX_DEG, G.steerWheel.deg + deltaDeg));
+      // Positive deg = clockwise = turn RIGHT -> game turn is +1 LEFT, -1 RIGHT!
+      G.steerWheel.turn = -G.steerWheel.deg / MAX_DEG;
+      disc.style.transform = `rotate(${G.steerWheel.deg.toFixed(1)}deg)`;
+    });
+
+    const releaseWheel = e => {
+      if (e.pointerId !== activeId) return;
+      e.stopPropagation();
+      // Authentic Dr. Driving touch: Tapping center hub of steering wheel honks the horn!
+      if (startDist < 24 && movedPx < 10 && (performance.now() - startTime) < 280) {
+        playSFX("horn");
+        toast("HORN: BEEP BEEP!");
+      }
+      activeId = null;
+      G.steerWheel.active = false;
+    };
+    zone.addEventListener("pointerup", releaseWheel);
+    zone.addEventListener("pointercancel", releaseWheel);
+  }
+
   function setupCameraDrag() {
     let dragId = null, lastX = 0, lastY = 0; const dom = G.renderer.domElement;
     dom.addEventListener("pointerdown", e => { if (!G.started || G.paused || G.flight.active) return; dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; });
@@ -1555,6 +1625,13 @@
       const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
       const sens = G.prefs.camSens || 1.25;
       const aimScale = G.player.scopeActive ? 0.45 : 1.0;
+      const isIndoorCockpit = !!(G.player.inCar && !G.inInterior && G.player.camMode === 1);
+      if (isIndoorCockpit) {
+        // Free 3D Cabin Inspection: Drag DOWN to watch your feet press Brake/Gas pedals, drag LEFT/RIGHT to check doors & mirrors!
+        G.player.indoorLookYaw = Math.max(-1.42, Math.min(1.42, (G.player.indoorLookYaw || 0) - dx * 0.0058 * sens));
+        G.player.indoorLookPitch = Math.max(-1.12, Math.min(0.42, (G.player.indoorLookPitch || -0.05) - dy * 0.0052 * sens));
+        return;
+      }
       if (G.player.ridingDriver) {
         G.player.ridingYawOff = (G.player.ridingYawOff || 0) - dx * 0.0068 * sens;
       } else {
@@ -1582,9 +1659,26 @@
     const dash = document.getElementById("drDrivingDash");
     const mirrorEl = document.getElementById("rearMirrorFrame");
     const indoorBtn = document.getElementById("indoorRideBtn");
+    const wheelZone = document.getElementById("drSteerWheelZone");
+    const joyZone = document.getElementById("joystickZone");
+    const steerZone = document.getElementById("steerButtonsZone");
+    const useWheelControl = (inCockpit && !isAir);
     if (indoorBtn) indoorBtn.classList.toggle("active", inCockpit);
-    if (dash) dash.style.display = (inCockpit && !isAir) ? "flex" : "none";
-    if (mirrorEl) mirrorEl.style.display = (inCockpit && !isAir && G.player.rearMirrorOn) ? "block" : "none";
+    if (dash) dash.style.display = useWheelControl ? "flex" : "none";
+    if (mirrorEl) mirrorEl.style.display = (useWheelControl && G.player.rearMirrorOn) ? "block" : "none";
+    if (wheelZone) wheelZone.style.display = useWheelControl ? "flex" : "none";
+    if (useWheelControl) {
+      if (joyZone) joyZone.style.display = "none";
+      if (steerZone) steerZone.style.display = "none";
+    } else if (G.started) {
+      if (G.player.inCar && !isAir && G.prefs.controlMode === "steer_buttons") {
+        if (joyZone) joyZone.style.display = "none";
+        if (steerZone) steerZone.style.display = "flex";
+      } else {
+        if (joyZone) joyZone.style.display = "block";
+        if (steerZone) steerZone.style.display = "none";
+      }
+    }
 
     if (!inCockpit || isAir) return;
     ["P", "R", "N", "D"].forEach(g => {
@@ -1611,6 +1705,12 @@
     if (rmLbl) rmLbl.textContent = (G.player.gear === "R") ? "REVERSE CAM (R) • TAP TO HIDE" : "REAR MIRROR • TAP TO HIDE";
   }
 
+  window.resetIndoorLook = function() {
+    G.player.indoorLookYaw = 0;
+    G.player.indoorLookPitch = -0.05;
+    toast("Cockpit View Centered");
+  };
+
   window.toggleIndoorRideMode = function() {
     if (!G.player.inCar || G.inInterior) return;
     if (G.player.camMode === 1) {
@@ -1618,8 +1718,10 @@
       toast("Outside 3rd-Person Chase View (Auto Gear)");
     } else {
       G.player.camMode = 1;
+      G.player.indoorLookYaw = 0;
+      G.player.indoorLookPitch = -0.05;
       if (!G.player.gear) G.player.gear = "D";
-      toast(`Dr. Driving Indoor Cockpit: ${G.player.inCar.name}!`);
+      toast(`Dr. Driving Indoor Cockpit: ${G.player.inCar.name} — Spin Wheel & Drag Down to see Pedals!`);
     }
     playSFX("door");
     updateFPSGlassesOverlay();
@@ -1933,7 +2035,7 @@
         });
       }, 900);
     } else {
-      toast(`Welcome to Anwar's Xyrox City v31.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
+      toast(`Welcome to Anwar's Xyrox City v33.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
     }
   };
 
@@ -1957,28 +2059,34 @@
 
 
 
-  // ---------------- v31.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
+  // ---------------- v33.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
   function rebuildActiveVehicleCockpit(spec) {
-    if (G.cockpitMesh && G.camera) {
-      G.camera.remove(G.cockpitMesh);
+    if (G.cockpitMesh && G.exteriorGroup) {
+      G.exteriorGroup.remove(G.cockpitMesh);
       G.cockpitMesh = null;
     }
-    if (!spec || !G.camera) return;
+    if (!spec || !G.exteriorGroup) return;
     const skin = (G.player.custom && G.player.custom.skinTone) || "#f5c6a5";
     const sleeve = (G.player.custom && G.player.custom.outfitColor) || G.player.outfitColor || "#38bdf8";
-    G.cockpitMesh = W3D.createVehicleCockpitViewModel(spec, skin, sleeve);
-    G.camera.add(G.cockpitMesh);
+    const pant = (G.player.custom && G.player.custom.pantsColor) || (G.player.isVIP ? "#0f172a" : "#1e3a8a");
+    const shoe = (G.player.custom && G.player.custom.shoeColor) || "#09090b";
+    G.cockpitMesh = W3D.createVehicleCockpitViewModel(spec, skin, sleeve, pant, shoe);
+    G.exteriorGroup.add(G.cockpitMesh);
   }
 
   function syncCockpitColors() {
     if (!G.cockpitMesh || !G.cockpitMesh.userData) return;
     const skin = (G.player.custom && G.player.custom.skinTone) || "#f5c6a5";
     const sleeve = (G.player.custom && G.player.custom.outfitColor) || G.player.outfitColor || "#38bdf8";
+    const pant = (G.player.custom && G.player.custom.pantsColor) || (G.player.isVIP ? "#0f172a" : "#1e3a8a");
+    const shoe = (G.player.custom && G.player.custom.shoeColor) || "#09090b";
     if (G.cockpitMesh.userData.skinMat) G.cockpitMesh.userData.skinMat.color.set(skin);
     if (G.cockpitMesh.userData.sleeveMat) G.cockpitMesh.userData.sleeveMat.color.set(sleeve);
+    if (G.cockpitMesh.userData.pantMat) G.cockpitMesh.userData.pantMat.color.set(pant);
+    if (G.cockpitMesh.userData.shoeMat) G.cockpitMesh.userData.shoeMat.color.set(shoe);
   }
 
-  // ---------------- v31.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
+  // ---------------- v33.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
   function damagePlayer(amount, reason = "Injury") {
     if (!G.started || G.player.isDead || G.flight.active || G.space.active || G.animSeq) return;
     if (G.damageCooldown > 0 && amount < 40) return;
@@ -2779,7 +2887,7 @@
     toast(`Spawned right next to ${friendName}!`);
   };
 
-  // ---------------- v31.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
+  // ---------------- v33.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
   function getVehicleMaxSeats(carName) {
     const spec = DATA.VEHICLES.find(v => v.name === carName);
     if (!spec) return 4;
@@ -2986,6 +3094,87 @@
     return true;
   }
 
+
+  // ---------------- v33.0 GTA 2-SIDED CARJACKING ANIMATION (DRIVER PULL-OUT & PASSENGER SEAT-HOP!) ----------------
+  function startCarjackAnim(vehObj, kind = "traffic") {
+    if (!vehObj || G.animSeq || G.player.inCar || G.inInterior) return;
+    const vScale = vehObj.tinyScale || 1.0;
+    const isBus = (kind === "bus" || !!(vehObj.spec && vehObj.spec.bus));
+    const carRotY = (vehObj.mesh && typeof vehObj.mesh.rotation.y === "number")
+      ? vehObj.mesh.rotation.y
+      : Math.atan2(vehObj.vx || 0, vehObj.vz || 1);
+    const carX = vehObj.x, carZ = vehObj.z;
+    const carY = getExteriorGroundY(carX, carZ);
+
+    // For tiny Ant-Size traffic cars, take over immediately without duplicate!
+    if (vScale < 0.5) {
+      vehObj.respawnCooldown = 360;
+      vehObj.beingHijacked = false;
+      if (vehObj.mesh) vehObj.mesh.visible = false;
+      G.player.x = carX; G.player.y = carY; G.player.z = carZ; G.player.rotY = carRotY;
+      G.player.stolenCar = (kind === "traffic");
+      mountVehicle3D(vehObj.spec, vScale);
+      addWanted(1, "Carjacking");
+      updateHUD();
+      return;
+    }
+
+    // Freeze this exact traffic car / bus in place (NEVER duplicate!)
+    vehObj.beingHijacked = true;
+    vehObj.curSpdF = 0;
+    vehObj.kTimer = 0;
+    if (vehObj.mesh) {
+      vehObj.mesh.visible = true;
+      vehObj.mesh.position.set(carX, carY, carZ);
+      vehObj.mesh.rotation.set(0, carRotY, 0);
+    }
+
+    // Determine which side player is approaching from in car's local coordinates!
+    // Driver seat = -X (doorL), Passenger seat = +X (doorR)!
+    const dx = G.player.x - carX, dz = G.player.z - carZ;
+    const locX = dx * Math.cos(carRotY) - dz * Math.sin(carRotY);
+    const side = (locX <= 0) ? "driver" : "passenger";
+
+    // Spawn the 3D Citizen Driver currently seated inside this exact car!
+    const driverColors = ["#0ea5e9", "#f97316", "#22c55e", "#a855f7", "#ec4899", "#eab308", "#ef4444"];
+    const driverNames  = ["Arjun", "Karthik", "Neha", "Riya", "Farhan", "Suresh", "Ananya", "Deepak"];
+    const dIdx = Math.floor(Math.random() * driverNames.length);
+    const dGender = (driverNames[dIdx] === "Neha" || driverNames[dIdx] === "Riya" || driverNames[dIdx] === "Ananya") ? "female" : "male";
+    const dColor = driverColors[dIdx % driverColors.length];
+    const dName = driverNames[dIdx];
+    const dCustom = WR ? WR.getRandomNpcCustomization(dIdx + 33, dGender, dColor) : null;
+    const driverMesh = W3D.createDudeCharacter(dColor, "", false, "none", dGender, dCustom);
+    const drvOff = getSeatLocalOffset(vehObj.spec, 0);
+    const dSeatWX = carX + Math.cos(carRotY) * drvOff.x + Math.sin(carRotY) * drvOff.z;
+    const dSeatWZ = carZ - Math.sin(carRotY) * drvOff.x + Math.cos(carRotY) * drvOff.z;
+    driverMesh.position.set(dSeatWX, carY + (isBus ? 1.55 : 0.45), dSeatWZ);
+    driverMesh.rotation.set(0, carRotY, 0);
+    const dp = driverMesh.userData && driverMesh.userData.parts;
+    if (dp) {
+      dp.leftLeg.rotation.x = -1.35; dp.rightLeg.rotation.x = -1.35;
+      dp.leftArm.rotation.x = -1.1; dp.rightArm.rotation.x = -1.1;
+    }
+    G.exteriorGroup.add(driverMesh);
+
+    if (G.player.scopeActive) toggleWeaponScope(true);
+    document.getElementById("interactPrompt").style.display = "none";
+
+    G.animSeq = {
+      type: "carjack",
+      t: 0,
+      duration: side === "driver" ? 118 : 132,
+      side,
+      kind,
+      isBus,
+      vehObj,
+      carX, carY, carZ, carRotY,
+      startPX: G.player.x, startPZ: G.player.z,
+      driverMesh, dColor, dGender, dName, dCustom,
+      doorOpened: false, oppDoorOpened: false, driverThrownSFX: false, doorClosedSFX: false
+    };
+    setCinematicCaption(side === "driver" ? "PULLING DRIVER OUT OF VEHICLE..." : "CLIMBING IN PASSENGER SIDE -> HOPPING TO DRIVER SEAT!");
+  }
+
   // ---------------- ENTER / EXIT / PERSISTENT PARKING ----------------
   window.toggleVehicle = function() {
     if (G.player.jailed) return toast("In Jail!");
@@ -3063,29 +3252,23 @@
       else { toast(`VIP TEST DRIVE: ${sc.spec.name}!`); }
       updateHUD(); return;
     }
-    // 1C) Board / Hijack Live City Transit Bus!
+    // 1C) Hijack Live City Transit Bus (Real Takeover + Carjack Animation, ZERO duplicate!)
     if (G.nearCityBus) {
       const cb = G.nearCityBus;
       const cbScale = cb.tinyScale || 1.0;
       if (isPlayerAntSized() && cbScale >= 0.5) return toast("Bus is too huge! Shoot ANT-SIZE Bio-Gun on it to shrink it first!");
       if (!isPlayerAntSized() && cbScale < 0.5) return toast("Bus is ANT-SIZED! Shrink yourself to drive it, or shoot Cure Antidote!");
-      G.player.x = cb.x; G.player.z = cb.z; G.player.stolenCar = false;
-      mountVehicle3D(cb.spec, cbScale);
-      toast(`Took the wheel of ${cb.spec.name}!`);
-      updateHUD(); return;
+      startCarjackAnim(cb, "bus");
+      return;
     }
-    // 2) Carjack street traffic!
+    // 2) Real GTA 2-Sided Carjacking on Street Traffic (Pull Driver Out / Seat-Hop, ZERO duplicate!)
     if (G.nearTrafficCar) {
       const tc = G.nearTrafficCar;
       const tcScale = tc.tinyScale || 1.0;
       if (isPlayerAntSized() && tcScale >= 0.5) return toast("Street car is too huge! Shoot ANT-SIZE Bio-Gun on it to shrink it first!");
       if (!isPlayerAntSized() && tcScale < 0.5) return toast("Street car is ANT-SIZED! Shrink yourself to drive it, or shoot Cure Antidote!");
-      G.player.x = tc.x; G.player.z = tc.z;
-      G.player.stolenCar = true;
-      mountVehicle3D(tc.spec, tcScale);
-      addWanted(1, "Carjacking");
-      toast("Carjacked Street Car!");
-      updateHUD(); return;
+      startCarjackAnim(tc, "traffic");
+      return;
     }
     // 3) If Ant-Sized and NO shrunk vehicle is nearby -> Park their own car nearby (FULL SIZE) so they can shoot Ant-Size serum on it!
     if (isPlayerAntSized()) {
@@ -3151,6 +3334,8 @@
       return;
     }
     G.player.recoilKick = w.explosive ? 1.0 : 0.62;
+    // Scare ALL nearby citizens within 34m into immediate panic sprint away from gunfire!
+    alertCitizensToGunshot(G.player.x, G.player.z, 34);
     playSFX(w.explosive ? "boom" : "shoot");
     if (G.fpsModel && G.fpsModel.userData.flash) { G.fpsModel.userData.flash.visible = true; setTimeout(() => { if (G.fpsModel) G.fpsModel.userData.flash.visible = false; }, 65); }
     if (G.playerMesh && G.playerMesh.userData.weaponMuzzleFlash) {
@@ -3230,6 +3415,24 @@
     G.exteriorGroup.add(tMesh);
     G.tracers.push({ mesh: tMesh, x: mx, y: my, z: mz, vx: dirX * 4.2, vy: dirY * 4.2, vz: dirZ * 4.2, life: 32, weapon: w });
   };
+
+  function alertCitizensToGunshot(gx, gz, radius = 34) {
+    G.npcs.forEach(n => {
+      if (!n || (n.koTimer || 0) > 0 || n.carriedByPlayer) return;
+      const ns = n.animalForm ? BIO.getSerum(n.animalForm) : null;
+      if (ns && ns.immobile) return;
+      const dist = Math.hypot(n.x - gx, n.z - gz);
+      if (dist < radius) {
+        n.static = false;
+        n.hostile = false;
+        n.handsUp = false;
+        n.fleeTimer = 300 + Math.floor(Math.random() * 120);
+        n.fleeFromX = gx;
+        n.fleeFromZ = gz;
+      }
+    });
+  }
+
   function spawnHitDustBurst(x, y, z, crimson = true) {
     const geo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
     for (let i = 0; i < 6; i++) {
@@ -3384,9 +3587,21 @@
       const ns = npc.animalForm ? BIO.getSerum(npc.animalForm) : null;
       if (!ns || !ns.immobile) {
         npc.static = false;
-        npc.hostile = true;
-        npc.attackCooldown = 28;
-        npc.punchAnim = 0;
+        if (mode === "punch") {
+          // Bare-fist punch -> Citizen gets angry and fights back with fists!
+          npc.hostile = true;
+          npc.fleeTimer = 0;
+          npc.handsUp = false;
+          npc.attackCooldown = 28;
+          npc.punchAnim = 0;
+        } else {
+          // Shot by a gun and survived -> Citizen panics & immediately runs away!
+          npc.hostile = false;
+          npc.handsUp = false;
+          npc.fleeTimer = 360;
+          npc.fleeFromX = srcX;
+          npc.fleeFromZ = srcZ;
+        }
       }
     }
   }
@@ -3436,12 +3651,13 @@
     }
     for (let i = 0; i < G.cityBuses.length; i++) {
       const cb = G.cityBuses[i];
+      if (cb.beingHijacked || (cb.respawnCooldown || 0) > 0) continue;
       const scF = ((cb.tinyScale || 1) < 0.5) ? 0.22 : 1.0;
       out.push({ x: cb.x, z: cb.z, r: 3.1 * scF, topY: 3.6 * scF });
     }
     for (let i = 0; i < G.traffic.length; i++) {
       const t = G.traffic[i];
-      if (t.kTimer > 0) continue;
+      if (t.kTimer > 0 || t.beingHijacked || (t.respawnCooldown || 0) > 0) continue;
       const scF = ((t.tinyScale || 1) < 0.5) ? 0.22 : 1.0;
       out.push({ x: t.x, z: t.z, r: 2.15 * scF, topY: 2.6 * scF, isTraffic: true });
     }
@@ -3457,7 +3673,7 @@
     m.position.set(x, 0.5, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.08, vy: 0.06, vz: (Math.random() - 0.5) * 0.08, life: 22, shrink: true });
   }
 
-  // ---------------- v31.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
+  // ---------------- v33.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
   let activeWardrobeCat = "outfit";
 
   function getActiveNavTheme() {
@@ -5868,7 +6084,7 @@
       + '<button class="btn-secondary" onclick="openLeaderboard()">LEADERBOARD</button>'
       + '</div>';
 
-    openModal("LIVE MULTIPLAYER ROOMS (v31.0)", modalHtml);
+    openModal("LIVE MULTIPLAYER ROOMS (v33.0)", modalHtml);
   };
 
   function getZoneName(x, z) {
@@ -6551,7 +6767,7 @@
     if (impactSpd < 0.14) return false;
 
     const nx = dx / dist, nz = dz / dist;
-    // v31.0 REALISTIC GROUNDED STREET PUSH & SKID (Slides 4-10m toward footpath/curb, spins realistically, pauses, then drives off — ZERO sky flinging!)
+    // v33.0 REALISTIC GROUNDED STREET PUSH & SKID (Slides 4-10m toward footpath/curb, spins realistically, pauses, then drives off — ZERO sky flinging!)
     const pushPow = Math.min(0.88, Math.max(0.26, impactSpd * playerMass * 0.52));
     targetVeh.kVx = nx * pushPow * 0.72 + pVx * 0.34;
     targetVeh.kVz = nz * pushPow * 0.72 + pVz * 0.34;
@@ -7365,6 +7581,249 @@
         return;
       }
 
+      if (a.type === "carjack") {
+        // === v33.0 FULL 2-SIDED GTA CARJACKING ANIMATION ===
+        // Driver Side: Open Door -> Grab & Yank Citizen Out -> Throw Down on Road -> Climb In & Drive!
+        // Passenger Side: Open Pass Door -> Climb In -> Driver Bails Out Opposite Side & Runs -> Hop Across to Driver Seat!
+        const cX = a.carX, cY = a.carY, cZ = a.carZ, ry = a.carRotY;
+        const cosR = Math.cos(ry), sinR = Math.sin(ry);
+        const toWorld = (lx, lz) => ({ x: cX + lx * cosR + lz * sinR, z: cZ - lx * sinR + lz * cosR });
+        const ud = (a.vehObj && a.vehObj.mesh && a.vehObj.mesh.userData) ? a.vehObj.mesh.userData : {};
+        const doorL = ud.doorL || null;
+        const doorR = ud.doorR || null;
+        const pParts = G.playerMesh && G.playerMesh.userData ? G.playerMesh.userData.parts : null;
+        const dParts = a.driverMesh && a.driverMesh.userData ? a.driverMesh.userData.parts : null;
+        const sideW = a.isBus ? 2.55 : 2.15;
+        const seatYOff = a.isBus ? 1.55 : 0.45;
+        const seatZ = a.isBus ? 3.2 : 0.20;
+
+        G.playerMesh.visible = true;
+        G.fpsModel.visible = false;
+        a.driverMesh.visible = true;
+
+        if (a.side === "driver") {
+          // ---------- DRIVER-SIDE CARJACKING (-X / doorL) ----------
+          const doorOut = toWorld(-sideW, seatZ);
+          const seatIn  = toWorld(a.isBus ? -0.95 : -0.62, seatZ);
+
+          if (frac < 0.22) {
+            // Phase 1: Walk smoothly right up to the driver's door
+            const f1 = frac / 0.22;
+            const px = a.startPX + (doorOut.x - a.startPX) * f1;
+            const pz = a.startPZ + (doorOut.z - a.startPZ) * f1;
+            G.playerMesh.position.set(px, getExteriorGroundY(px, pz), pz);
+            G.playerMesh.rotation.set(0, Math.atan2(doorOut.x - a.startPX, doorOut.z - a.startPZ), 0);
+            if (pParts) {
+              const sw = Math.sin(a.t * 0.34) * 0.65;
+              pParts.leftLeg.rotation.x = sw; pParts.rightLeg.rotation.x = -sw;
+              pParts.leftArm.rotation.x = -sw * 0.8; pParts.rightArm.rotation.x = sw * 0.8;
+            }
+          } else if (frac < 0.38) {
+            // Phase 2: Reach for handle & swing 3D Driver Door wide open!
+            const f2 = (frac - 0.22) / 0.16;
+            if (!a.doorOpened) { a.doorOpened = true; playSFX("door"); }
+            if (doorL && !doorL.detached) doorL.rotation.y = f2 * 1.18;
+            G.playerMesh.position.set(doorOut.x, cY, doorOut.z);
+            G.playerMesh.rotation.set(0, ry + Math.PI / 2, 0); // Facing inward toward driver seat!
+            if (pParts) {
+              pParts.leftLeg.rotation.x *= 0.8; pParts.rightLeg.rotation.x *= 0.8;
+              pParts.rightArm.rotation.x = -1.25 * f2;
+              pParts.leftArm.rotation.x = -0.65 * f2;
+            }
+          } else if (frac < 0.72) {
+            // Phase 3: Grab citizen driver inside & yank/throw them down onto the asphalt road!
+            const f3 = (frac - 0.38) / 0.34;
+            if (doorL && !doorL.detached) doorL.rotation.y = 1.18;
+            const leanBack = Math.sin(f3 * Math.PI);
+            const pPull = toWorld(-sideW - leanBack * 0.35, seatZ + 0.25);
+            G.playerMesh.position.set(pPull.x, cY, pPull.z);
+            G.playerMesh.rotation.set(0, ry + Math.PI / 2 - f3 * 0.65, 0);
+            if (pParts) {
+              pParts.leftArm.rotation.x = -1.48 + f3 * 0.45;
+              pParts.rightArm.rotation.x = -1.48 + f3 * 0.45;
+              if (pParts.upperBody) pParts.upperBody.rotation.set(0.18 * (1 - f3), -0.45 * leanBack, 0);
+            }
+
+            // Citizen driver gets yanked out (-0.62 -> -3.55) and thrown flat down onto the road!
+            const easePull = 1 - Math.pow(1 - f3, 2);
+            const dLocX = (a.isBus ? -0.95 : -0.62) + (-3.65 - (a.isBus ? -0.95 : -0.62)) * easePull;
+            const dLocZ = seatZ - easePull * 0.85;
+            const dW = toWorld(dLocX, dLocZ);
+            const fallArcY = f3 < 0.55
+              ? (cY + seatYOff + Math.sin((f3 / 0.55) * Math.PI) * 0.45)
+              : (cY + seatYOff * (1 - (f3 - 0.55) / 0.45) + 0.24 * ((f3 - 0.55) / 0.45));
+            const fallRotX = Math.max(0, (f3 - 0.35) / 0.65) * (Math.PI / 2);
+            a.driverMesh.position.set(dW.x, Math.max(getExteriorGroundY(dW.x, dW.z) + 0.22, fallArcY), dW.z);
+            a.driverMesh.rotation.order = "YXZ";
+            a.driverMesh.rotation.set(fallRotX, ry - Math.PI / 2, Math.sin(f3 * 5) * 0.25);
+            if (dParts) {
+              dParts.leftArm.rotation.x = -2.35; dParts.rightArm.rotation.x = -2.35;
+              dParts.leftLeg.rotation.x = -0.6 + f3 * 0.8; dParts.rightLeg.rotation.x = -0.2 - f3 * 0.4;
+            }
+            if (f3 >= 0.78 && !a.driverThrownSFX) {
+              a.driverThrownSFX = true;
+              playSFX("crash");
+              spawnHitDustBurst(dW.x, getExteriorGroundY(dW.x, dW.z), dW.z, false);
+            }
+          } else {
+            // Phase 4: Player climbs smoothly into driver seat & slams 3D door shut!
+            const f4 = (frac - 0.72) / 0.28;
+            const climbF = Math.min(1, f4 * 1.45);
+            const pC = toWorld(-sideW + (sideW - (a.isBus ? 0.95 : 0.62)) * climbF, seatZ);
+            const hopY = Math.sin(climbF * Math.PI) * 0.35;
+            G.playerMesh.position.set(pC.x, cY + seatYOff * climbF + hopY, pC.z);
+            G.playerMesh.rotation.set(0, lerpShortAngle(ry + Math.PI / 2, ry, climbF), 0);
+            if (pParts) {
+              pParts.leftLeg.rotation.x = -1.25 * climbF; pParts.rightLeg.rotation.x = -1.25 * climbF;
+              pParts.leftArm.rotation.x = -1.05 * climbF; pParts.rightArm.rotation.x = -1.05 * climbF;
+              if (pParts.upperBody) pParts.upperBody.rotation.set(0, 0, 0);
+            }
+            if (f4 > 0.45) {
+              const closeF = (f4 - 0.45) / 0.55;
+              if (doorL && !doorL.detached) doorL.rotation.y = 1.18 * (1 - closeF);
+              if (!a.doorClosedSFX && closeF > 0.7) { a.doorClosedSFX = true; playSFX("door"); }
+            }
+          }
+
+          // Dramatic GTA Side-Over-Shoulder Camera on Driver Side!
+          const camW = toWorld(-sideW - 5.2, seatZ - 4.4);
+          G.camera.position.lerp(G._camTargetVec.set(camW.x, cY + 3.4, camW.z), 0.16);
+          G.camera.lookAt(cX, cY + 1.4, cZ);
+
+        } else {
+          // ---------- PASSENGER-SIDE CARJACKING (+X / doorR -> Driver Bails Out -X -> Seat-Hop!) ----------
+          const passOut = toWorld(sideW, seatZ);
+          const passIn  = toWorld(a.isBus ? 0.95 : 0.62, seatZ);
+          const drvIn   = toWorld(a.isBus ? -0.95 : -0.62, seatZ);
+
+          if (frac < 0.20) {
+            // Phase 1: Walk smoothly to passenger door
+            const f1 = frac / 0.20;
+            const px = a.startPX + (passOut.x - a.startPX) * f1;
+            const pz = a.startPZ + (passOut.z - a.startPZ) * f1;
+            G.playerMesh.position.set(px, getExteriorGroundY(px, pz), pz);
+            G.playerMesh.rotation.set(0, Math.atan2(passOut.x - a.startPX, passOut.z - a.startPZ), 0);
+            if (pParts) {
+              const sw = Math.sin(a.t * 0.34) * 0.65;
+              pParts.leftLeg.rotation.x = sw; pParts.rightLeg.rotation.x = -sw;
+              pParts.leftArm.rotation.x = -sw * 0.8; pParts.rightArm.rotation.x = sw * 0.8;
+            }
+          } else if (frac < 0.42) {
+            // Phase 2: Open Passenger Door (doorR) & climb into passenger seat!
+            const f2 = (frac - 0.20) / 0.22;
+            if (!a.doorOpened) { a.doorOpened = true; playSFX("door"); }
+            const openF = Math.min(1, f2 * 2.0);
+            if (doorR && !doorR.detached) doorR.rotation.y = -1.18 * openF;
+            const climbF = Math.max(0, (f2 - 0.35) / 0.65);
+            const pLocX = sideW - (sideW - (a.isBus ? 0.95 : 0.62)) * climbF;
+            const pW = toWorld(pLocX, seatZ);
+            G.playerMesh.position.set(pW.x, cY + seatYOff * climbF + Math.sin(climbF * Math.PI) * 0.32, pW.z);
+            G.playerMesh.rotation.set(0, lerpShortAngle(ry - Math.PI / 2, ry, climbF), 0);
+            if (pParts) {
+              pParts.leftLeg.rotation.x = -1.25 * climbF; pParts.rightLeg.rotation.x = -1.25 * climbF;
+              pParts.leftArm.rotation.x = -0.95 * climbF; pParts.rightArm.rotation.x = -0.95 * climbF;
+            }
+          } else if (frac < 0.74) {
+            // Phase 3: Terrified driver opens opposite door (doorL), jumps out & sprints away!
+            const f3 = (frac - 0.42) / 0.32;
+            if (!a.oppDoorOpened) { a.oppDoorOpened = true; playSFX("door"); }
+            if (doorL && !doorL.detached) doorL.rotation.y = Math.min(1, f3 * 2.4) * 1.18;
+            if (doorR && !doorR.detached) doorR.rotation.y = -1.18 * Math.max(0, 1 - f3 * 2.0);
+            G.playerMesh.position.set(passIn.x, cY + seatYOff, passIn.z);
+            G.playerMesh.rotation.set(0, ry - 0.35, 0); // Looking toward fleeing driver
+
+            const bailX = (a.isBus ? -0.95 : -0.62) - f3 * 5.2;
+            const bailZ = seatZ - f3 * 1.4;
+            const dW = toWorld(bailX, bailZ);
+            const dGroundY = getExteriorGroundY(dW.x, dW.z);
+            const dY = f3 < 0.32 ? (cY + seatYOff * (1 - f3 / 0.32) + Math.sin((f3 / 0.32) * Math.PI) * 0.3) : dGroundY;
+            a.driverMesh.position.set(dW.x, Math.max(dGroundY, dY), dW.z);
+            a.driverMesh.rotation.set(0, ry - Math.PI / 2 - 0.25, 0);
+            if (dParts) {
+              const sw = Math.sin(a.t * 0.42) * 0.82;
+              dParts.leftLeg.rotation.x = sw; dParts.rightLeg.rotation.x = -sw;
+              dParts.leftArm.rotation.x = -2.25; dParts.rightArm.rotation.x = -2.25;
+            }
+          } else {
+            // Phase 4: Player hops/slides smoothly across from Passenger Seat (+0.62) into Driver Seat (-0.62)!
+            const f4 = (frac - 0.74) / 0.26;
+            const easeHop = f4 * f4 * (3 - 2 * f4);
+            const hX = (a.isBus ? 0.95 : 0.62) + ((a.isBus ? -0.95 : -0.62) - (a.isBus ? 0.95 : 0.62)) * easeHop;
+            const pW = toWorld(hX, seatZ);
+            const hopArc = Math.sin(f4 * Math.PI) * 0.44;
+            G.playerMesh.position.set(pW.x, cY + seatYOff + hopArc, pW.z);
+            G.playerMesh.rotation.set(0, ry, Math.sin(f4 * Math.PI) * 0.24);
+            if (pParts) {
+              pParts.leftLeg.rotation.x = -1.25; pParts.rightLeg.rotation.x = -1.25;
+              pParts.leftArm.rotation.x = -1.1; pParts.rightArm.rotation.x = -1.1;
+            }
+            // Keep fleeing driver sprinting further away!
+            const runX = (a.isBus ? -0.95 : -0.62) - 5.2 - f4 * 3.8;
+            const runZ = seatZ - 1.4 - f4 * 1.2;
+            const dW = toWorld(runX, runZ);
+            a.driverMesh.position.set(dW.x, getExteriorGroundY(dW.x, dW.z), dW.z);
+            if (dParts) {
+              const sw = Math.sin(a.t * 0.44) * 0.85;
+              dParts.leftLeg.rotation.x = sw; dParts.rightLeg.rotation.x = -sw;
+              dParts.leftArm.rotation.x = -2.25; dParts.rightArm.rotation.x = -2.25;
+            }
+            if (doorL && !doorL.detached) doorL.rotation.y = 1.18 * (1 - f4);
+            if (!a.doorClosedSFX && f4 > 0.78) { a.doorClosedSFX = true; playSFX("door"); }
+          }
+
+          // Slightly elevated front-right GTA Camera showing BOTH player climbing in & driver bailing out the far side!
+          const camW = toWorld(sideW + 3.6, seatZ + 6.4);
+          G.camera.position.lerp(G._camTargetVec.set(camW.x, cY + 4.4, camW.z), 0.14);
+          G.camera.lookAt(cX, cY + 1.35, cZ);
+        }
+
+        if (G.skyDome) G.skyDome.position.copy(G.camera.position);
+        G.renderer.render(G.scene, G.camera);
+
+        if (a.t >= a.duration) {
+          // Reset doors on traffic template mesh & put it on far-away respawn cooldown (ZERO duplicate car!)
+          if (doorL) doorL.rotation.y = 0;
+          if (doorR) doorR.rotation.y = 0;
+          a.vehObj.beingHijacked = false;
+          a.vehObj.respawnCooldown = 420;
+          a.vehObj.x = -510;
+          if (a.vehObj.mesh) a.vehObj.mesh.visible = false;
+
+          // Promote the pulled-out / bailed-out citizen driver into a REAL live fleeing NPC in the city!
+          const dPos = a.driverMesh.position.clone();
+          G.exteriorGroup.remove(a.driverMesh);
+          G.regionContentGroup.add(a.driverMesh);
+          G.npcs.push({
+            name: a.dName, displayLabel: "", color: a.dColor, gender: a.dGender, glasses: "none", custom: a.dCustom,
+            origStatic: false, role: "Carjacked Driver", dialog: "Hey! That's my car!!",
+            x: dPos.x, y: getExteriorGroundY(dPos.x, dPos.z), z: dPos.z,
+            vx: 0, vy: 0, vz: 0, static: false, ragdoll: 0, hp: 100,
+            koTimer: a.side === "driver" ? 42 : 0, // Brief stunned lie on road if pulled & thrown down, then gets up & runs!
+            koFallProgress: a.side === "driver" ? 1 : 0,
+            fallYaw: ry - Math.PI / 2,
+            staggerTimer: 0,
+            fleeTimer: 360,
+            fleeFromX: cX, fleeFromZ: cZ,
+            mesh: a.driverMesh
+          });
+          if (G.npcs.length > 52) {
+            const oldN = G.npcs.shift();
+            if (oldN && oldN.mesh) G.regionContentGroup.remove(oldN.mesh);
+          }
+
+          // Seamlessly hand full control of THIS EXACT CAR to the player!
+          G.player.x = cX; G.player.y = cY; G.player.z = cZ; G.player.rotY = ry;
+          G.player.stolenCar = (a.kind === "traffic");
+          setCinematicCaption("");
+          G.animSeq = null;
+          mountVehicle3D(a.vehObj.spec, 1.0);
+          addWanted(1, a.isBus ? "Bus Hijacking" : "Carjacking");
+          updateHUD();
+          toast(a.side === "driver" ? `Pulled ${a.dName} out & took ${a.vehObj.spec.name}!` : `Hopped into Driver Seat of ${a.vehObj.spec.name}!`);
+        }
+        return;
+      }
+
       if (a.type === "elevator_ride") {
         // Smooth 3-Phase 3D Glass Elevator Animation: Board & Close Doors -> Glide Vertically -> Open Doors & Step Out!
         const el = a.el;
@@ -7534,6 +7993,25 @@
     let fwd = (G.keys["w"] || G.keys["arrowup"] || G.touchCar.gas) ? 1 : (G.keys["s"] || G.keys["arrowdown"] || G.touchCar.brake) ? -1 : 0;
     let turn = (G.keys["a"] || G.keys["arrowleft"] || G.touchCar.left) ? 1 : (G.keys["d"] || G.keys["arrowright"] || G.touchCar.right) ? -1 : 0;
     if (G.joy.active) { if (Math.abs(G.joy.y) > 0.08) fwd = -G.joy.y; if (Math.abs(G.joy.x) > 0.08) turn = -G.joy.x; }
+    // v33.0 Dr. Driving Touch-Rotatable Steering Wheel Input + Smooth Auto-Centering!
+    if (G.player.inCar && !G.inInterior && G.player.camMode === 1 && G.player.inCar.cat !== "air") {
+      if (G.steerWheel.active) {
+        turn = G.steerWheel.turn;
+      } else {
+        if (Math.abs(turn) > 0.05) {
+          // Sync keyboard A/D visually to the touch wheel!
+          G.steerWheel.deg += (-turn * 220 - G.steerWheel.deg) * 0.22;
+        } else {
+          G.steerWheel.deg *= 0.84;
+          if (Math.abs(G.steerWheel.deg) < 0.8) G.steerWheel.deg = 0;
+        }
+        G.steerWheel.turn = -G.steerWheel.deg / 260;
+        const wDisc = document.getElementById("drSteerWheelDisc");
+        if (wDisc) wDisc.style.transform = `rotate(${G.steerWheel.deg.toFixed(1)}deg)`;
+      }
+    } else if (G.steerWheel.deg !== 0) {
+      G.steerWheel.deg = 0; G.steerWheel.turn = 0; G.steerWheel.active = false;
+    }
     const nosActive = !!(G.keys["shift"] || G.touchCar.nos);
     const boost = (nosActive || G.player.sprintLock) ? 1.55 : 1.0;
 
@@ -7614,7 +8092,7 @@
       }
       if (Math.hypot(fwd, turn) > 0.65) standUpPosture();
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // v31.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
+      // v33.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
       const drv = (G.worldState.players || {})[G.player.ridingDriver];
       const drvRp = G.remotePlayers && G.remotePlayers[G.player.ridingDriver];
       if (G.player.ridingGrace > 0) G.player.ridingGrace--;
@@ -8030,7 +8508,7 @@
       if (p) {
         const hasGun = (G.player.activeWeapon !== "fists" || !!G.player.activeBioGun);
         if (G.player.danceTimer > 0) {
-          // v31.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
+          // v33.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
           const beat = frame * 0.24;
           const phaseIdx = Math.floor(G.player.danceTimer / 60) % 3;
           const legSw = Math.sin(beat) * 0.78;
@@ -8067,7 +8545,7 @@
             p.upperBody.position.y = 1.18;
           }
         } else {
-          // v31.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
+          // v33.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
           const sw = Math.sin(G.player.walkCycle) * (isSprinting ? 0.82 : 0.64) * Math.min(1.25, G.player.moveBlend);
           const idleWeight = Math.max(0, 1 - Math.min(1, G.player.moveBlend));
           const breath = Math.sin(frame * 0.068) * 0.036;
@@ -8377,6 +8855,21 @@
       // === GTA LIVING TRAFFIC BUBBLE (Renders only nearby cars & seamlessly recycles distant traffic ahead!) ===
       const regRoads = getRegion().roadLines || [0];
       G.traffic.forEach(t => {
+        if (t.beingHijacked) { t.curSpdF = 0; if (t.mesh) t.mesh.visible = true; return; }
+        if (t.respawnCooldown > 0) {
+          t.respawnCooldown--;
+          if (t.mesh) t.mesh.visible = false;
+          if (t.respawnCooldown === 0) {
+            const horizR = Math.abs(t.vx) > 0.01;
+            const nearLaneR = regRoads.reduce((best, r) => Math.abs(r - (horizR ? G.player.z : G.player.x)) < Math.abs(best - (horizR ? G.player.z : G.player.x)) ? r : best, regRoads[0]);
+            const farOff = 210 + Math.random() * 80;
+            if (horizR) { t.x = Math.max(-490, Math.min(490, G.player.x + (Math.random() < 0.5 ? 1 : -1) * farOff)); t.z = nearLaneR + 3.4; }
+            else { t.x = nearLaneR + 3.4; t.z = Math.max(-490, Math.min(490, G.player.z + (Math.random() < 0.5 ? 1 : -1) * farOff)); }
+            t.hp = 100; t.fireTimer = 0; t.kTimer = 0; t.curSpdF = 1.0;
+            if (t.mesh) { t.mesh.position.set(t.x, 0.17, t.z); t.mesh.rotation.set(0, Math.atan2(t.vx, t.vz), 0); }
+          }
+          return;
+        }
         // Shot/Damaged Traffic Car Smoke, Fire & Explosion Ticker!
         if (typeof t.hp === "number" && t.hp < 65 && t.mesh && t.mesh.visible) {
           const rotT = t.mesh.rotation.y || Math.atan2(t.vx, t.vz);
@@ -8709,7 +9202,74 @@
             n.mesh.position.set(n.x, getExteriorGroundY(n.x, n.z), n.z);
             BIO.animateAnimalMesh(n.mesh, 0, false, false, frame);
           } else {
-            if (n.hostile && !G.player.isDead && !G.inInterior && !G.player.inCar) {
+            // Check if player is currently pointing a Gun at this citizen -> HANDS UP SURRENDER!
+            const pHasGunOut = isHoldingAimableGun();
+            let aimedAtMe = false;
+            if (pHasGunOut && !n.animalForm && !(n.fleeTimer > 0) && nd < (G.player.scopeActive ? 34 : 24)) {
+              const pUseCam = (G.player.scopeActive || G.player.camMode === 1);
+              const aimYaw = pUseCam ? G.player.camYaw : (G.player.rotY + Math.PI);
+              const aDirX = -Math.sin(aimYaw), aDirZ = -Math.cos(aimYaw);
+              const cDirX = -Math.sin(G.player.camYaw), cDirZ = -Math.cos(G.player.camYaw);
+              const dToN = Math.max(0.01, nd);
+              const nxP = (n.x - G.player.x) / dToN, nzP = (n.z - G.player.z) / dToN;
+              const aimDot = Math.max(nxP * aDirX + nzP * aDirZ, nxP * cDirX + nzP * cDirZ);
+              if (aimDot > 0.72 || nd < 5.0) {
+                aimedAtMe = true;
+                n.hostile = false; // Drops fists & surrenders if you pull a gun!
+              }
+            }
+
+            if (n.fleeTimer > 0) {
+              // === v33.0 PANIC FLEE SPRINT AWAY FROM GUNSHOTS! ===
+              n.fleeTimer--;
+              const fx = n.x - (n.fleeFromX !== undefined ? n.fleeFromX : G.player.x);
+              const fz = n.z - (n.fleeFromZ !== undefined ? n.fleeFromZ : G.player.z);
+              const fLen = Math.hypot(fx, fz) || 0.01;
+              const fleeSpd = (typeof n.hp === "number" && n.hp < 50) ? 0.21 : 0.27;
+              n.vx = (fx / fLen) * fleeSpd;
+              n.vz = (fz / fLen) * fleeSpd;
+              n.x += n.vx; n.z += n.vz;
+              for (let bi = 0; bi < G.staticAABBs.length; bi++) {
+                const b = G.staticAABBs[bi];
+                const res = PHYS.resolveCircleAABB(n.x, n.z, 0.72, b.minX, b.maxX, b.minZ, b.maxZ);
+                if (res) { n.x = res.x; n.z = res.z; n.x += res.nz * 0.22; n.z -= res.nx * 0.22; break; }
+              }
+              const nyBase = getExteriorGroundY(n.x, n.z);
+              n.y = nyBase;
+              n.mesh.position.set(n.x, nyBase, n.z);
+              n.mesh.rotation.y = Math.atan2(n.vx, n.vz);
+              if (n.animalForm) {
+                const isNpcEagle = (n.animalForm === "eagle");
+                n.mesh.position.y = isNpcEagle ? (nyBase + 5.5) : nyBase;
+                BIO.animateAnimalMesh(n.mesh, frame * 0.30, true, isNpcEagle, frame);
+              } else {
+                const p = n.mesh.userData.parts;
+                if (p) {
+                  const ph = frame * 0.32 + (n.x * 0.12);
+                  const sw = Math.sin(ph) * 0.85;
+                  p.leftLeg.rotation.x = sw; p.rightLeg.rotation.x = -sw;
+                  // Panicked fleeing arm wave above shoulders!
+                  if (p.leftArm) p.leftArm.rotation.x = -2.25 + Math.sin(ph) * 0.35;
+                  if (p.rightArm) p.rightArm.rotation.x = -2.25 - Math.sin(ph) * 0.35;
+                  if (p.upperBody) { p.upperBody.rotation.set(0.22, Math.sin(ph) * 0.15, 0); p.upperBody.position.y = 1.18 + Math.abs(Math.sin(ph)) * 0.08; }
+                }
+              }
+            } else if (aimedAtMe) {
+              // === v33.0 SCARED HANDS-UP SURRENDER WHEN GUN POINTED AT CITIZEN! ===
+              n.handsUp = true;
+              const nyBase = getExteriorGroundY(n.x, n.z);
+              n.y = nyBase;
+              n.mesh.position.set(n.x, nyBase, n.z);
+              n.mesh.rotation.y = Math.atan2(G.player.x - n.x, G.player.z - n.z);
+              const p = n.mesh.userData.parts;
+              if (p) {
+                const shiver = Math.sin(frame * 0.55 + n.x) * 0.06;
+                p.leftLeg.rotation.x *= 0.8; p.rightLeg.rotation.x *= 0.8;
+                if (p.leftArm) { p.leftArm.rotation.x += (-2.88 - p.leftArm.rotation.x) * 0.25; p.leftArm.rotation.z = 0.26 + shiver; }
+                if (p.rightArm) { p.rightArm.rotation.x += (-2.88 - p.rightArm.rotation.x) * 0.25; p.rightArm.rotation.z = -0.26 - shiver; }
+                if (p.upperBody) { p.upperBody.rotation.set(-0.08, shiver * 0.7, 0); p.upperBody.position.y = 1.18; }
+              }
+            } else if (n.hostile && !G.player.isDead && !G.inInterior && !G.player.inCar) {
               const toPx = G.player.x - n.x, toPz = G.player.z - n.z;
               const pDist = Math.hypot(toPx, toPz) || 0.01;
               if (pDist > 52) {
@@ -8786,8 +9346,8 @@
                   const ph = frame * 0.13 + (n.x * 0.2);
                   const sw = Math.sin(ph) * 0.56;
                   p.leftLeg.rotation.x = sw; p.rightLeg.rotation.x = -sw;
-                  if (p.leftArm) p.leftArm.rotation.x = -sw * 0.85;
-                  if (p.rightArm) p.rightArm.rotation.x = sw * 0.85;
+                  if (p.leftArm) { p.leftArm.rotation.x = -sw * 0.85; p.leftArm.rotation.z *= 0.82; }
+                  if (p.rightArm) { p.rightArm.rotation.x = sw * 0.85; p.rightArm.rotation.z *= 0.82; }
                   if (p.upperBody) { p.upperBody.rotation.set(0, Math.sin(ph) * 0.09, 0); p.upperBody.position.y = 1.18 + Math.abs(Math.sin(ph)) * 0.05; }
                 }
               }
@@ -8796,6 +9356,22 @@
         } else if (n.animalForm) {
           n.mesh.position.y = getExteriorGroundY(n.x, n.z);
           BIO.animateAnimalMesh(n.mesh, 0, false, false, frame);
+        } else if (isHoldingAimableGun() && nd < 22) {
+          const aimYawS = (G.player.scopeActive || G.player.camMode === 1) ? G.player.camYaw : (G.player.rotY + Math.PI);
+          const adx = -Math.sin(aimYawS), adz = -Math.cos(aimYawS);
+          const dotS = ((n.x - G.player.x) * adx + (n.z - G.player.z) * adz) / Math.max(0.1, nd);
+          const p = n.mesh.userData && n.mesh.userData.parts;
+          if (p) {
+            if (dotS > 0.72 || nd < 5.0) {
+              n.mesh.rotation.y = Math.atan2(G.player.x - n.x, G.player.z - n.z);
+              const sh = Math.sin(frame * 0.55) * 0.06;
+              if (p.leftArm) { p.leftArm.rotation.x += (-2.88 - p.leftArm.rotation.x) * 0.25; p.leftArm.rotation.z = 0.25 + sh; }
+              if (p.rightArm) { p.rightArm.rotation.x += (-2.88 - p.rightArm.rotation.x) * 0.25; p.rightArm.rotation.z = -0.25 - sh; }
+            } else {
+              if (p.leftArm) { p.leftArm.rotation.x *= 0.85; p.leftArm.rotation.z *= 0.85; }
+              if (p.rightArm) { p.rightArm.rotation.x *= 0.85; p.rightArm.rotation.z *= 0.85; }
+            }
+          }
         }
       });
 
@@ -8858,6 +9434,17 @@
       // Live City Transit Buses & Proximity (Culled cleanly beyond bubble!)
       G.nearCityBus = null;
       G.cityBuses.forEach(cb => {
+        if (cb.beingHijacked) { cb.curSpdF = 0; if (cb.mesh) cb.mesh.visible = true; return; }
+        if (cb.respawnCooldown > 0) {
+          cb.respawnCooldown--;
+          if (cb.mesh) cb.mesh.visible = false;
+          if (cb.respawnCooldown === 0) {
+            cb.hp = 180; cb.fireTimer = 0; cb.curSpdF = 1.0;
+            cb.x = Math.abs(cb.vx) > 0.01 ? -400 : cb.x;
+            cb.z = Math.abs(cb.vz) > 0.01 ? -400 : cb.z;
+          }
+          return;
+        }
         const bSpd = Math.hypot(cb.vx, cb.vz) || 0.001;
         const bDx = cb.vx / bSpd, bDz = cb.vz / bSpd;
         let busBlocked = false;
@@ -9059,15 +9646,16 @@
       else if (G.nearCustomHouse) { prEl.innerHTML = `<span class="svg-ico">${ICO.home}</span> ENTER: ${G.nearCustomHouse.houseName}`; prEl.style.display = "inline-flex"; }
       else if (G.nearFriendVehicle && !G.player.inCar && !G.player.ridingDriver) { prEl.innerHTML = `<span class="svg-ico">${ICO.passenger}</span> TAP ACT / CAR: RIDE WITH ${G.nearFriendVehicle.name} (${G.nearFriendVehicle.maxSeats}-SEAT)`; prEl.style.display = "inline-flex"; }
       else if (G.nearNpc) { prEl.innerHTML = `<span class="svg-ico">${ICO.multi}</span> TALK: ${G.nearNpc.name}`; prEl.style.display = "inline-flex"; }
-      else if (G.nearTrafficCar && !G.player.inCar) { const isT = (G.nearTrafficCar.tinyScale || 1) < 0.5; prEl.innerHTML = `<span class="svg-ico">${ICO.car}</span> ${isT ? "TAP CAR: DRIVE ANT-SIZED CAR" : "TAP CAR TO STEAL"}`; prEl.style.display = "inline-flex"; }
+      else if (G.nearTrafficCar && !G.player.inCar) { const isT = (G.nearTrafficCar.tinyScale || 1) < 0.5; prEl.innerHTML = `<span class="svg-ico">${ICO.car}</span> ${isT ? "TAP CAR: DRIVE ANT-SIZED CAR" : "TAP CAR: CARJACK (PULL DRIVER OUT)"}`; prEl.style.display = "inline-flex"; }
       else { prEl.style.display = "none"; }
     }
 
-    // 3D Camera (v31.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
+    // 3D Camera (v33.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
     const camMorph = getPlayerMorphSpec();
     const isTinyCarCam = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
     const isAntCam = (isTinyCarCam || G.player.animalForm === "ant_man");
-    const desiredNear = isAntCam ? 0.08 : (camMorph && camMorph.camNear ? Math.max(0.16, camMorph.camNear) : 0.85);
+    const isIndoorCamNow = !!(G.player.inCar && !G.inInterior && G.player.camMode === 1);
+    const desiredNear = (isAntCam || isIndoorCamNow) ? 0.05 : (camMorph && camMorph.camNear ? Math.max(0.16, camMorph.camNear) : 0.85);
     const desiredFar  = isAntCam ? 450 : 1150;
     if (Math.abs(G.camera.near - desiredNear) > 0.01 || Math.abs(G.camera.far - desiredFar) > 5) {
       G.camera.near = desiredNear;
@@ -9090,7 +9678,7 @@
       G.camera.position.lerp(G._camTargetVec, 0.08);
       G.camera.lookAt(bRef.x, G.player.y + 0.55, bRef.z - 0.6);
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // === v31.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
+      // === v33.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
       const dSpec = G.player._rideSpec || DATA.VEHICLES[0];
       const rx = (G.player._rideBaseX !== undefined) ? G.player._rideBaseX : G.player.x;
       const ry = (G.player._rideBaseY !== undefined) ? G.player._rideBaseY : G.player.y;
@@ -9160,11 +9748,16 @@
         const camPx = G.player.x + Math.cos(ryC) * cxOff + Math.sin(ryC) * czOff;
         const camPz = G.player.z - Math.sin(ryC) * cxOff + Math.cos(ryC) * czOff;
         const camPy = G.player.y + cyOff + G.player.suspY * scC;
+        G.player._ckWorldPos = { x: camPx, y: camPy, z: camPz, ry: ryC };
+
+        const lookYaw = ryC + (G.player.indoorLookYaw || 0);
+        const lookPitch = -G.player.carPitch + (G.player.indoorLookPitch !== undefined ? G.player.indoorLookPitch : -0.05);
+        const lCos = Math.cos(lookPitch);
         G.camera.position.set(camPx, camPy, camPz);
         G.camera.lookAt(
-          camPx + Math.sin(ryC) * 34,
-          camPy - Math.sin(G.player.carPitch) * 28 - 0.85 * scC,
-          camPz + Math.cos(ryC) * 34
+          camPx + Math.sin(lookYaw) * lCos * 34,
+          camPy + Math.sin(lookPitch) * 34,
+          camPz + Math.cos(lookYaw) * lCos * 34
         );
       } else {
         G.camera.position.set(G.player.x, G.player.y + eyeH, G.player.z);
@@ -9227,10 +9820,14 @@
     if (showCockpit) {
       const ck = G.cockpitMesh;
       const ckUd = ck.userData || {};
-      const ckScale = isTinyCarCam ? 0.24 : 1.0;
+      const ckScale = isTinyCarCam ? 0.16 : 1.0;
       ck.scale.setScalar(ckScale);
       const vibY = (Math.abs(G.player.speed) > 0.1 ? Math.sin(frame * 0.55) * 0.008 : Math.sin(frame * 0.18) * 0.003) * ckScale;
-      ck.position.set(0, vibY + G.player.suspY * 0.08 * ckScale, 0);
+      const wp = G.player._ckWorldPos || { x: G.player.x, y: G.player.y + 1.56, z: G.player.z, ry: G.player.rotY };
+      ck.position.set(wp.x, wp.y + vibY, wp.z);
+      ck.rotation.order = "YXZ";
+      ck.rotation.set(-G.player.carPitch - G.player.bodyDive * 0.45, wp.ry + Math.PI, -G.player.bikeLean - G.player.bodyRoll * 0.45);
+
       if (ckUd.steeringPivot) {
         const mode = ckUd.steerMode || "wheel";
         if (mode === "bar") ckUd.steeringPivot.rotation.y = G.player.steerAngle * 0.72;
@@ -9238,8 +9835,31 @@
           ckUd.steeringPivot.rotation.z = -G.player.steerAngle * 0.65;
           ckUd.steeringPivot.rotation.x = Math.max(-0.35, Math.min(0.35, -(G.player.vy || 0) * 0.75));
         } else {
-          ckUd.steeringPivot.rotation.z = G.player.steerAngle * 2.35;
+          // 1:1 smooth 3D Steering Wheel & Driver Hands synced with Dr. Driving Touch Wheel!
+          const wheelRad = G.steerWheel.active ? (-G.steerWheel.deg * Math.PI / 180) : (G.player.steerAngle * 3.8);
+          ckUd.steeringPivot.rotation.z += (wheelRad - ckUd.steeringPivot.rotation.z) * 0.35;
         }
+      }
+
+      // === v33.0 LIVE 3D BRAKE & GAS PEDALS + ANIMATED DRIVER FOOT PRESSING THEM! ===
+      const pressingGas   = !!(G.keys["w"] || G.keys["arrowup"] || G.touchCar.gas);
+      const pressingBrake = !!(G.keys["s"] || G.keys["arrowdown"] || G.touchCar.brake || G.touchCar.drift);
+      if (ckUd.gasPedalPivot) {
+        const targetGasRot = pressingGas ? -0.44 : 0.0;
+        ckUd.gasPedalPivot.rotation.x += (targetGasRot - ckUd.gasPedalPivot.rotation.x) * 0.28;
+      }
+      if (ckUd.brakePedalPivot) {
+        const targetBrkRot = pressingBrake ? -0.42 : 0.0;
+        ckUd.brakePedalPivot.rotation.x += (targetBrkRot - ckUd.brakePedalPivot.rotation.x) * 0.28;
+      }
+      if (ckUd.rightFootPivot) {
+        // Right leg & shoe physically shifts left to Brake Pedal (-0.07) or right to Gas Pedal (+0.13) & pushes down!
+        const targetFootX = pressingBrake ? -0.06 : 0.13;
+        const targetFootRotX = (pressingBrake || pressingGas) ? 0.22 : 0.0;
+        const targetFootZ = (pressingBrake || pressingGas) ? -0.49 : -0.42;
+        ckUd.rightFootPivot.position.x += (targetFootX - ckUd.rightFootPivot.position.x) * 0.26;
+        ckUd.rightFootPivot.position.z += (targetFootZ - ckUd.rightFootPivot.position.z) * 0.26;
+        ckUd.rightFootPivot.rotation.x += (targetFootRotX - ckUd.rightFootPivot.rotation.x) * 0.26;
       }
       // Smoothly animate 3D Gear Shifter Stick between P / R / N / D!
       if (ckUd.gearStickPivot) {
@@ -9297,7 +9917,7 @@
     if (G.isMobileDevice && G.renderer.shadowMap.enabled && frame % 2 === 0) G.renderer.shadowMap.needsUpdate = true;
     G.renderer.render(G.scene, G.camera);
 
-    // === v31.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
+    // === v33.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
     if (showCockpit && G.player.rearMirrorOn && G.rearCam && G.player.inCar && G.player.inCar.cat !== "air") {
       const rmEl = document.getElementById("rearMirrorFrame");
       if (rmEl && rmEl.style.display !== "none") {
@@ -9340,7 +9960,7 @@
       }
     }
 
-    // v31.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
+    // v33.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
     if (mctx && frame % 3 === 0) {
       const mw = miniCanvas.width, mh = miniCanvas.height;
       const nav = getActiveNavTheme();
@@ -9455,7 +10075,7 @@
     try {
       init3DScene();
     } catch (err) {
-      console.error("Xyrox v31.0 init3DScene error:", err);
+      console.error("Xyrox v33.0 init3DScene error:", err);
       const ltxt = document.getElementById("introLoadText");
       if (ltxt) {
         ltxt.style.color = "#fca5a5";

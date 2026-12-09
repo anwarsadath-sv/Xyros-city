@@ -232,15 +232,15 @@ window.XYROX_DATA = {
     miniworld: {
       id: "miniworld",
       name: "MINIATURE JUNGLE",
-      subtitle: "Mysterious Ant-Size Forest • Giant Mushrooms • Command Ants & Fly Bees!",
+      subtitle: "Ulta-Pulta Dream Jungle • Sky-Whale • Upside-Down Forest • Reverse Waterfall!",
       destRegion: "xyrox",
       destName: "HOME TREE PORTAL",
       ticketPrice: 0,
       landColor: 0x14532d,
       roadLines: [],
       zones: [
-        { name: "Enchanted Mossy Glade & Survival Hut", x: 0, z: 0, w: 120, d: 120, color: 0x15803d, hex: "#10b981", mapPrice: 0 },
-        { name: "Glowing Mushroom Forest", x: 0, z: 0, w: 230, d: 230, color: 0x0f766e, hex: "#14b8a6", mapPrice: 0 }
+        { name: "Enchanted Mossy Glade & Survival Hut", x: 0, z: 0, w: 130, d: 130, color: 0x15803d, hex: "#10b981", mapPrice: 0 },
+        { name: "Ulta-Pulta Surreal Wonderland, Rides & Sky-Islands", x: 0, z: 0, w: 470, d: 470, color: 0x0f766e, hex: "#14b8a6", mapPrice: 0 }
       ],
       busStops: [],
       taxiSpots: [],

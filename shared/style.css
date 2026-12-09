@@ -1645,3 +1645,34 @@ input[type="range"] {
   #miniWorldHud { bottom: 6px; padding: 5px 8px; gap: 3px; }
   .mw-btn { padding: 4px 7px; font-size: 8.5px; }
 }
+
+/* ============================================================
+   v39.0 MYSTERIOUS MINIATURE WORLD IRIDESCENT GLARE & ULTA-PULTA BLOOM
+   ============================================================ */
+#miniDreamGlare {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 76;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  background:
+    radial-gradient(circle at 22% 18%, rgba(45, 212, 191, 0.22), transparent 44%),
+    radial-gradient(circle at 80% 24%, rgba(232, 121, 249, 0.20), transparent 46%),
+    radial-gradient(circle at 50% 88%, rgba(250, 204, 21, 0.14), transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 56%, rgba(8, 28, 34, 0.32) 100%);
+  mix-blend-mode: screen;
+}
+#miniDreamGlare.active { opacity: 1; }
+#miniDreamGlare.ulta {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(232, 121, 249, 0.34), transparent 48%),
+    radial-gradient(circle at 82% 22%, rgba(34, 211, 238, 0.34), transparent 48%),
+    radial-gradient(circle at 50% 82%, rgba(250, 204, 21, 0.26), transparent 52%);
+  animation: ultaDreamPulse 2.4s ease-in-out infinite;
+}
+@keyframes ultaDreamPulse {
+  0%, 100% { filter: hue-rotate(0deg) brightness(1.0); }
+  50% { filter: hue-rotate(42deg) brightness(1.22); }
+}

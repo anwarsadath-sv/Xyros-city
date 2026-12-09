@@ -22,7 +22,7 @@
       ltxt.style.color = "#fca5a5";
       ltxt.innerHTML = "Missing: " + _missingAssets.join(", ") + ' — <a href="javascript:location.reload()" style="color:#38bdf8;text-decoration:underline;font-weight:800;">TAP TO RETRY</a>';
     }
-    console.error("Xyrox v37.0 missing assets:", _missingAssets);
+    console.error("Xyrox v40.0 missing assets:", _missingAssets);
     return;
   }
 
@@ -130,7 +130,7 @@
     busStops: [], cityBuses: [], streetCars: [], parkObj: null, zooObj: null, turfObj: null, soccerBall: null, turfScore: { home: 0, away: 0 },
     particles: [], tracers: [], cashDrops: [], clouds: [], weatherMesh: null,
     nearBuilding: null, nearCustomHouse: null, nearNpc: null, nearParkedCar: null, nearTrafficCar: null, nearStreetCar: null, nearBusStop: null, nearCityBus: null,
-    miniWorldObj: null, mysteriousTrees: [], customMysteriousTrees: [], nearMysteriousTree: null, miniMount: null, nearMiniCreature: null, nearMiniHutDoor: false, nearMiniHutBed: false, nearMiniReturn: false, nearMiniRelic: null, nearMiniMirror: null, miniBounceCd: 0, miniHealCd: 0, miniReturnHome: { region: "xyrox", x: 239, z: -51 },
+    miniWorldObj: null, mysteriousTrees: [], customMysteriousTrees: [], nearMysteriousTree: null, miniMount: null, nearMiniCreature: null, nearMysteriousInnerDoor: null, nearMiniHutDoor: false, nearMiniHutBed: false, nearMiniReturn: false, nearMiniRelic: null, nearMiniMirror: null, nearMiniHourglass: false, nearMiniChest: false, nearMiniFaceTree: false, nearMiniLanterns: false, nearMiniRubik: false, nearMiniUlta: false, nearMiniFerris: false, nearMiniSwing: false, nearMiniSlide: false, nearMiniCannon: false, nearMiniFishing: false, nearMiniFruit: null, nearMiniSpire: false, nearMiniWatch: false, nearMiniTeacup: false, nearMiniChess: false, nearMiniDandelion: null, nearMiniLollipop: null, nearMiniLotus: false, nearMiniGiant: null, miniActivity: null, miniBuffs: { speedUntil: 0, jumpUntil: 0, glideUntil: 0 }, miniShockwaves: [], miniBounceCd: 0, miniHealCd: 0, miniReturnHome: { region: "xyrox", x: 239, z: -51 },
     audioCtx: null, radioInterval: null,
     fpsFrames: 0, fpsLast: performance.now(), fpsVal: 60, activeChunks: 0, streamStats: { chunks: 0, detailBuildings: 0, lodBuildings: 0, queueLen: 0 },
     isNightCached: false, shaderTime: 0
@@ -215,7 +215,7 @@
     } catch (e) {}
   }
 
-  // ---------------- v37.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
+  // ---------------- v40.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
   function playBedCreakSFX(volScale = 1.0) {
     if (G.prefs.sfxVol <= 0.02) return;
     ensureAudio(); if (!G.audioCtx) return;
@@ -556,8 +556,10 @@
     G.miniWorldObj = null;
     G.mysteriousTrees = [];
     G.miniMount = null;
+    G.miniActivity = null;
+    G.miniShockwaves = [];
     if (regionId === "miniworld" && MINI && MINI.buildMiniatureWorld3D) {
-      // === v37.0 ENCHANTED MYSTERIOUS MINIATURE JUNGLE WORLD ===
+      // === v40.0 ENCHANTED MYSTERIOUS MINIATURE JUNGLE WORLD ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.miniWorldObj = MINI.buildMiniatureWorld3D(G.regionContentGroup);
@@ -571,17 +573,17 @@
       if (G.weatherMesh) G.weatherMesh.visible = false;
       G.clouds.forEach(c => { c.visible = false; });
       if (G.skyDome) G.skyDome.visible = false;
-      G.scene.background.setHex(0x0c2c24);
-      if (G.scene.fog) { G.scene.fog.color.setHex(0x0c2c24); G.scene.fog.near = 28; G.scene.fog.far = 118; }
-      G.sunLight.color.setHex(0x99f6e4); G.sunLight.intensity = 1.32;
-      G.hemiLight.color.setHex(0x5eead4); G.hemiLight.groundColor.setHex(0x0b291a); G.hemiLight.intensity = 0.88;
-      if (G.fillLight) { G.fillLight.color.setHex(0xc084fc); G.fillLight.intensity = 0.45; }
+      G.scene.background.setHex(0x0b302a);
+      if (G.scene.fog) { G.scene.fog.color.setHex(0x0b302a); G.scene.fog.near = 55; G.scene.fog.far = 258; }
+      G.sunLight.color.setHex(0x99f6e4); G.sunLight.intensity = 1.48;
+      G.hemiLight.color.setHex(0x67e8f9); G.hemiLight.groundColor.setHex(0x0e2a1e); G.hemiLight.intensity = 0.96;
+      if (G.fillLight) { G.fillLight.color.setHex(0xe879f9); G.fillLight.intensity = 0.62; }
       updateMiniWorldHudUI();
       return;
     }
     updateMiniWorldHudUI();
     if (regionId === "moon" && SPACE && SPACE.buildMoonWorld3D) {
-      // === v37.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
+      // === v40.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.moonObj = SPACE.buildMoonWorld3D(G.regionContentGroup);
@@ -682,19 +684,18 @@
         G.staticCircles.push({ x: pk[0], z: pk[1], r: pk[2] + 0.8, topY: pk[3] + 5 });
       });
     }
-    // === v37.0 SPECIAL MYSTERIOUS MINIATURE PORTAL TREE BESIDE EVERY PLAYER'S HOME! ===
+    // === v40.0 WALK-INSIDE HOLLOW MYSTERIOUS PORTAL TREE CLEANLY BESIDE EVERY HOME ON FLAT GRASS! ===
     if (MINI && MINI.createMysteriousPortalTree3D) {
       const homeTrees = isHyper
-        ? [{ x: 113, z: -35, rotY: 0.25, label: "MYSTERIOUS TREE (ANWAR HYPER)" }]
+        ? [{ x: 104.5, z: -34.0, rotY: 0, label: "MYSTERIOUS TREE (ANWAR HYPER)" }]
         : [
-            { x: 239, z: -54, rotY: 0.22, label: "MYSTERIOUS TREE (ANWAR MANSION)" },
-            { x: -192, z: 170, rotY: 0.28, label: "MYSTERIOUS TREE (YOUR HOME)" }
+            { x: 230.5, z: -50.0, rotY: 0, label: "MYSTERIOUS TREE (ANWAR MANSION)" },
+            { x: -199.5, z: 172.0, rotY: 0, label: "MYSTERIOUS TREE (YOUR HOME)" }
           ];
       homeTrees.forEach(ht => {
         const mt = MINI.createMysteriousPortalTree3D(ht.x, ht.z, ht.rotY, ht.label);
         G.regionContentGroup.add(mt.group);
         G.mysteriousTrees.push(mt);
-        G.staticCircles.push({ x: ht.x, z: ht.z, r: 1.55, topY: 11 });
       });
     }
 
@@ -914,10 +915,29 @@
       if (b.editableOwner) {
         cfg = (b.editableOwner === "Anwar Sath") ? ((G.worldState.players["Anwar Sath"] || {}).homeCustom) : G.player.homeCustom;
         const fl = Math.max(1, Math.min(3, Number((cfg && cfg.floors) || 1)));
-        h = 7.5 + (fl - 1) * 6.5;
-        // Estate yard/lawn elevated base (y = 0.42)
-        const ew = b.w || 24, ed = b.d || 18;
-        surfs.push({ minX: b.x + 4 - (ew + 26) / 2, maxX: b.x + 4 + (ew + 26) / 2, minZ: b.z + 2 - (ed + 20) / 2, maxZ: b.z + 2 + (ed + 20) / 2, y: 0.42 });
+        const isStark = (b.style === "stark_mansion" || b.editableOwner === "Anwar Sath");
+        const ew = isStark ? Math.max(b.w || 32, 34) : Math.max(b.w || 24, 24);
+        const ed = isStark ? Math.max(b.d || 24, 24) : Math.max(b.d || 18, 18);
+        h = isStark ? (Math.max(2, fl) * 6.6 + 1.5) : (1.6 + fl * 6.2);
+        if (isStark) {
+          // Exact Tony Stark Glass Mansion Podium (y=0.56), Marble Deck (y=0.70) & Pool Deck (y=1.02) — ZERO Ant-Size floor clipping!
+          surfs.push({ minX: b.x + 4 - (ew + 26) / 2, maxX: b.x + 4 + (ew + 26) / 2, minZ: b.z + 2 - (ed + 24) / 2, maxZ: b.z + 2 + (ed + 24) / 2, y: 0.56 });
+          surfs.push({ minX: b.x - (ew + 10) / 2, maxX: b.x + (ew + 10) / 2, minZ: b.z + 1.5 - (ed + 10) / 2, maxZ: b.z + 1.5 + (ed + 10) / 2, y: 0.70 });
+          if (!cfg || cfg.hasPool !== false) {
+            const pX = b.x - 3, pZ = b.z + ed / 2 + 11.4;
+            surfs.push({ minX: pX - 10.2, maxX: pX + 10.2, minZ: pZ - 5.9, maxZ: pZ + 5.9, y: 1.02 });
+          }
+          // Solid Mansion Glass Curtain Wall Footprint (exact ew x ed + 0.35 margin so Ant-Size never slips inside!)
+          aabbs.push({ minX: b.x - ew / 2 - 0.35, maxX: b.x + ew / 2 + 0.35, minZ: b.z - ed / 2 - 0.35, maxZ: b.z + ed / 2 + 0.35, topY: h + 1.5, walkableTop: false });
+        } else {
+          // Exact Starter Modern Home Yard/Walkway Surface (y=0.51) & Plinth Footprint (ew+1.3 x ed+1.3)!
+          surfs.push({ minX: b.x + 4 - (ew + 26) / 2, maxX: b.x + 4 + (ew + 26) / 2, minZ: b.z + 2 - (ed + 20) / 2, maxZ: b.z + 2 + (ed + 20) / 2, y: 0.51 });
+          if (cfg && cfg.hasPool) {
+            const pX = b.x - 2, pZ = b.z + ed / 2 + 10.8;
+            surfs.push({ minX: pX - 8.6, maxX: pX + 8.6, minZ: pZ - 5.6, maxZ: pZ + 5.6, y: 0.88 });
+          }
+          aabbs.push({ minX: b.x - (ew + 1.3) / 2, maxX: b.x + (ew + 1.3) / 2, minZ: b.z - (ed + 1.3) / 2, maxZ: b.z + (ed + 1.3) / 2, topY: h + 1.5, walkableTop: false });
+        }
       } else if (b.type === "space_center") {
         // Space Center Campus Slab (y = 0.55) + Earth Return Pad C (y = 1.12)
         const sw = b.w || 82, sd = b.d || 56;
@@ -943,8 +963,10 @@
         surfs.push({ minX: b.x - (b.w + 8) / 2, maxX: b.x + (b.w + 8) / 2, minZ: b.z - (b.d + 8) / 2, maxZ: b.z + (b.d + 8) / 2, y: 0.48 });
       }
 
-      // Main building footprint
-      aabbs.push({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, topY: h + 1.5 });
+      // Main building footprint (non-editable buildings; editable homes pushed above with exact plinth/glass bounds!)
+      if (!b.editableOwner) {
+        aabbs.push({ minX: b.x - b.w / 2 - 0.25, maxX: b.x + b.w / 2 + 0.25, minZ: b.z - b.d / 2 - 0.25, maxZ: b.z + b.d / 2 + 0.25, topY: h + 1.5 });
+      }
 
       // Attached Open Private Garage (Solid BACK wall and RIGHT wall; OPEN FRONT bay so you can drive inside!)
       if (cfg && cfg.hasGarage) {
@@ -963,8 +985,8 @@
     // 2. All Admin-Spawned Custom Citizen Houses (Xyrox City)
     if (G.regionId === "xyrox") {
       (G.worldState.customCitizens || []).forEach(c => {
-        surfs.push({ minX: c.x + 4 - 22, maxX: c.x + 4 + 22, minZ: c.z + 2 - 17, maxZ: c.z + 2 + 17, y: 0.42 });
-        aabbs.push({ minX: c.x - 9, maxX: c.x + 9, minZ: c.z - 7, maxZ: c.z + 7, topY: 11 });
+        surfs.push({ minX: c.x + 4 - 25, maxX: c.x + 4 + 25, minZ: c.z + 2 - 19, maxZ: c.z + 2 + 19, y: 0.51 });
+        aabbs.push({ minX: c.x - 12.7, maxX: c.x + 12.7, minZ: c.z - 9.7, maxZ: c.z + 9.7, topY: 12, walkableTop: false });
         const gx = c.x + 9 + 8.5;
         aabbs.push({ minX: gx - 7.5, maxX: gx + 7.5, minZ: c.z - 7.0, maxZ: c.z - 6.0, topY: 7.5, walkableTop: false });
         aabbs.push({ minX: gx + 6.9, maxX: gx + 8.1, minZ: c.z - 6.5, maxZ: c.z + 6.5, topY: 7.5, walkableTop: false });
@@ -1028,6 +1050,12 @@
       }
     }
 
+    // 5B. Walk-In Mysterious Portal Tree Hollow Bark Walls (Left/Right/Back solid, Front Ant-Size Hollow OPEN!)
+    const allHomeTrees = (G.mysteriousTrees || []).concat(G.regionId === "xyrox" ? (G.customMysteriousTrees || []) : []);
+    allHomeTrees.forEach(mt => {
+      if (mt && mt.wallAABBs) mt.wallAABBs.forEach(wb => aabbs.push(wb));
+    });
+
     G.staticAABBs = aabbs;
     G.staticSurfaces = surfs;
     G.attractionCircles = attrCircles;
@@ -1042,7 +1070,7 @@
       const npc = W3D.createDudeCharacter(c.color || "#38bdf8", c.name, false, "none", c.gender || "male"); npc.position.set(5, 0.42, 11); grp.add(npc);
       G.customHouseGroup.add(grp);
       if (MINI && MINI.createMysteriousPortalTree3D) {
-        const cmt = MINI.createMysteriousPortalTree3D(c.x - 13.5, c.z + 5.5, 0.25, `MYSTERIOUS TREE (${c.name})`);
+        const cmt = MINI.createMysteriousPortalTree3D(c.x - 23.5, c.z + 5.5, 0, `MYSTERIOUS TREE (${c.name})`);
         G.customHouseGroup.add(cmt.group);
         G.customMysteriousTrees.push(cmt);
       }
@@ -1622,7 +1650,7 @@
     zone.addEventListener("pointerup", reset); zone.addEventListener("pointercancel", reset);
   }
 
-  // ---------------- v37.0 DR. DRIVING TOUCH-ROTATABLE STEERING WHEEL (+ CENTER HORN!) ----------------
+  // ---------------- v40.0 DR. DRIVING TOUCH-ROTATABLE STEERING WHEEL (+ CENTER HORN!) ----------------
   function setupDrSteerWheel() {
     const zone = document.getElementById("drSteerWheelZone");
     const disc = document.getElementById("drSteerWheelDisc");
@@ -1837,12 +1865,49 @@
   };
 
 
-  // ---------------- v37.0 MYSTERIOUS MINIATURE WORLD: OZ VORTEX, ANT COMMANDS, BEE FLIGHT & SURVIVAL HUT ----------------
+  // ---------------- v40.0 MYSTERIOUS MINIATURE WORLD: OZ VORTEX, ANT COMMANDS, BEE FLIGHT & SURVIVAL HUT ----------------
+
+  function playMagicalChime(freq = 659.25, dur = 0.42) {
+    try {
+      ensureAudio();
+      if (!G.audioCtx) return;
+      const now = G.audioCtx.currentTime;
+      const osc = G.audioCtx.createOscillator();
+      const g = G.audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.015, now + dur);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.14 * (G.prefs.sfxVol || 0.75), now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g); g.connect(G.audioCtx.destination);
+      osc.start(now); osc.stop(now + dur + 0.03);
+    } catch (e) {}
+  }
+
+  const MINI_SKY_MOODS = [
+    { name: "Emerald Twilight",    a: 0x0a3830, b: 0x1b0f3b, aa: 0x10f2b8, ab: 0xd040fa, fog: 0x0c2c24, sun: 0x99f6e4 },
+    { name: "Mystic Violet Aurora",a: 0x261046, b: 0x090624, aa: 0xe879f9, ab: 0x38bdf8, fog: 0x1e0e3a, sun: 0xe9d5ff },
+    { name: "Golden Fairy Dawn",   a: 0x4a2511, b: 0x1e1b4b, aa: 0xfacc15, ab: 0xf472b6, fog: 0x3b1e14, sun: 0xfef08a },
+    { name: "Starlight Neon Glow", a: 0x052e3a, b: 0x020617, aa: 0x22d3ee, ab: 0x4ade80, fog: 0x06202a, sun: 0x67e8f9 }
+  ];
+  const GUARDIAN_RIDDLES = [
+    "Ancient Guardian Tree: 'Only the smallest traveler discovers the grandest wonders! Accept my $1,500 Forest Blessing!'",
+    "Ancient Guardian Tree: 'Ride the Golden Bee to the Floating Sky-Islands above the Rainbow Bridge!'",
+    "Ancient Guardian Tree: 'Flip the Golden Hourglass of Time to slow the giant titans to a dream!'",
+    "Ancient Guardian Tree: 'Behind the waterfall in the Crystal Cave sleeps an ancient $5,000 Fairy Chest!'"
+  ];
+
   function updateMiniWorldHudUI() {
     const hud = document.getElementById("miniWorldHud");
     if (!hud) return;
     const inMini = (G.started && G.regionId === "miniworld" && !!G.miniWorldObj && !G.player.isDead);
     hud.style.display = inMini ? "flex" : "none";
+    const glEl = document.getElementById("miniDreamGlare");
+    if (glEl) {
+      glEl.classList.toggle("active", inMini);
+      glEl.classList.toggle("ulta", !!(inMini && G.miniWorldObj && G.miniWorldObj.ultaShrine && G.miniWorldObj.ultaShrine.active));
+    }
     if (!inMini) return;
 
     const cmd = G.miniWorldObj.antCommand || "follow";
@@ -1855,12 +1920,22 @@
       dBtn.textContent = G.miniWorldObj.hut.doorOpen ? "CLOSE HUT" : "OPEN HUT";
     }
     const disBtn = document.getElementById("mwDismountBtn");
-    if (disBtn) disBtn.style.display = G.miniMount ? "inline-block" : "none";
+    if (disBtn) disBtn.style.display = (G.miniMount || G.miniActivity) ? "inline-block" : "none";
     const tEl = document.getElementById("mwTitle");
     if (tEl) {
-      tEl.textContent = G.miniMount
-        ? (G.miniMount.type === "bee" ? `FLYING ${G.miniMount.name.toUpperCase()} • USE FLY UP / GLIDE` : `RIDING ${G.miniMount.name.toUpperCase()} • ANT COMMANDS`)
-        : `MINIATURE JUNGLE • ANTS: ${cmd.toUpperCase()}`;
+      if (G.miniActivity) {
+        const aLbl = G.miniActivity.type === "ferris" ? "RIDING FAIRY FERRIS WHEEL • ENJOY THE VIEW!"
+          : G.miniActivity.type === "swing" ? "SWINGING ON GIANT MAGIC SWING • PUSH JOYSTICK TO PUMP!"
+          : G.miniActivity.type === "slide" ? "SLIDING DOWN RAINBOW CRYSTAL WATER-SLIDE!!"
+          : "GLIDING ON GIANT DANDELION PARACHUTE!";
+        tEl.textContent = aLbl;
+      } else if (G.miniMount) {
+        tEl.textContent = (G.miniMount.type === "bee" || G.miniMount.type === "carpet")
+          ? `FLYING ${G.miniMount.name.toUpperCase()} • USE FLY UP / GLIDE`
+          : `RIDING ${G.miniMount.name.toUpperCase()} • ANT COMMANDS`;
+      } else {
+        tEl.textContent = `MINIATURE WONDERLAND • ANTS: ${cmd.toUpperCase()}`;
+      }
     }
   }
 
@@ -1917,12 +1992,40 @@
     playSFX("jump");
     refreshControlCluster();
     updateMiniWorldHudUI();
-    if (cr.type === "bee") toast(`Mounted ${cr.name}! Hold FLY UP / SPACE to soar across the Miniature Jungle!`);
+    if (cr.type === "carpet") toast(`Hopped on the ${cr.name}! Hold FLY UP / SPACE to soar like Aladdin across the Wonderland!`);
+    else if (cr.type === "bee") toast(`Mounted ${cr.name}! Hold FLY UP / SPACE to soar across the Miniature Jungle!`);
     else if (cr.type === "ant") toast(`Mounted ${cr.name}! Ride fast & command the rest of your Ant Army!`);
     else toast(`Mounted ${cr.name}! Gallop through the Mysterious Miniature Jungle!`);
   }
 
   window.dismountMiniCreature = function(silent = false) {
+    if (G.miniActivity) {
+      const act = G.miniActivity;
+      G.miniActivity = null;
+      if (act.type === "ferris" && G.miniWorldObj && G.miniWorldObj.ferrisWheel) {
+        G.player.x = G.miniWorldObj.ferrisWheel.boardX;
+        G.player.z = G.miniWorldObj.ferrisWheel.boardZ;
+        G.player.y = getExteriorGroundY(G.player.x, G.player.z);
+      } else if (act.type === "swing" && G.miniWorldObj && G.miniWorldObj.magicSwing) {
+        G.player.vy = 0.28; // Fun little hop off the swing!
+      }
+      if (act.chuteMesh) G.exteriorGroup.remove(act.chuteMesh);
+      if (G.playerMesh) {
+        G.playerMesh.rotation.order = "XYZ"; G.playerMesh.rotation.set(0, G.player.rotY, 0);
+        const dp = G.playerMesh.userData && G.playerMesh.userData.parts;
+        if (dp) {
+          if (dp.leftLeg) dp.leftLeg.rotation.set(0, 0, 0);
+          if (dp.rightLeg) dp.rightLeg.rotation.set(0, 0, 0);
+          if (dp.leftArm) dp.leftArm.rotation.set(0, 0, 0);
+          if (dp.rightArm) dp.rightArm.rotation.set(0, 0, 0);
+          if (dp.upperBody) dp.upperBody.rotation.set(0, 0, 0);
+        }
+        if (G.playerMesh.userData && G.playerMesh.userData.antRing) G.playerMesh.userData.antRing.visible = true;
+      }
+      refreshControlCluster(); updateMiniWorldHudUI();
+      if (!silent) toast("Hopped off ride!");
+      return;
+    }
     if (!G.miniMount) return;
     const old = G.miniMount;
     G.miniMount = null;
@@ -1949,6 +2052,30 @@
     if (!silent) toast(`Dismounted ${old.name}`);
   };
 
+
+  function startInnerTreeDoorSequence(treeObj) {
+    if (!treeObj || G.animSeq) return;
+    if (!isPlayerAntSized()) {
+      playSFX("scan_fail");
+      return toast("You are TOO BIG to walk inside the Mysterious Tree! Drink ANT-SIZE Chemical at HQ LABS first!");
+    }
+    if (G.player.inCar) toggleVehicle();
+    if (G.player.scopeActive) toggleWeaponScope(true);
+    document.getElementById("interactPrompt").style.display = "none";
+    playSFX("door");
+    setCinematicCaption("OPENING THE SECRET INNER TREE DOOR...");
+    G.animSeq = {
+      type: "mini_inner_door",
+      t: 0,
+      duration: 62,
+      treeObj,
+      startX: G.player.x,
+      startZ: G.player.z,
+      portalX: treeObj.x,
+      portalZ: treeObj.z - 0.72
+    };
+  }
+
   function startMiniWorldVortexTravel(entering, treeObj = null) {
     if (G.animSeq || !MINI) return;
     if (entering && !isPlayerAntSized()) {
@@ -1962,9 +2089,10 @@
     if (entering && treeObj) {
       G.miniReturnHome = {
         region: G.regionId === "hyper" ? "hyper" : "xyrox",
-        x: treeObj.doorPos.x + Math.sin(treeObj.rotY || 0) * 1.4,
-        z: treeObj.doorPos.z + Math.cos(treeObj.rotY || 0) * 1.4
+        x: treeObj.exitOutsidePos ? treeObj.exitOutsidePos.x : (treeObj.x),
+        z: treeObj.exitOutsidePos ? treeObj.exitOutsidePos.z : (treeObj.z + 3.6)
       };
+      if (treeObj.innerDoorPivot) treeObj.innerDoorPivot.rotation.y = 0;
     }
 
     const vObj = MINI.createVortexTravelTunnel3D();
@@ -2047,7 +2175,7 @@
     if (exitRoomBtn) exitRoomBtn.style.display = G.inInterior ? "inline-flex" : "none";
     if (helmetBadge) helmetBadge.style.display = G.player.helmetOn ? "inline-flex" : "none";
     const eaglePad = document.getElementById("eagleFlyPad");
-    const ridingMiniBee = !!(G.miniMount && G.miniMount.type === "bee");
+    const ridingMiniBee = !!(G.miniMount && (G.miniMount.type === "bee" || G.miniMount.type === "carpet"));
     if (eaglePad) eaglePad.style.display = (ridingMiniBee || (!inCar && !G.inInterior && G.player.animalForm === "eagle") || (G.space.active && G.space.phase === "orbit" && G.space.viewMode === "eva")) ? "flex" : "none";
 
     if (inCar && !isAir && G.prefs.controlMode === "steer_buttons") { joyZone.style.display = "none"; steerZone.style.display = "flex"; }
@@ -2261,7 +2389,7 @@
         });
       }, 900);
     } else {
-      toast(`Welcome to Anwar's Xyrox City v37.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
+      toast(`Welcome to Anwar's Xyrox City v40.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
     }
   };
 
@@ -2285,7 +2413,7 @@
 
 
 
-  // ---------------- v37.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
+  // ---------------- v40.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
   function rebuildActiveVehicleCockpit(spec) {
     if (G.cockpitMesh && G.exteriorGroup) {
       G.exteriorGroup.remove(G.cockpitMesh);
@@ -2312,7 +2440,7 @@
     if (G.cockpitMesh.userData.shoeMat) G.cockpitMesh.userData.shoeMat.color.set(shoe);
   }
 
-  // ---------------- v37.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
+  // ---------------- v40.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
   function damagePlayer(amount, reason = "Injury") {
     if (!G.started || G.player.isDead || G.flight.active || G.space.active || G.animSeq) return;
     if (G.damageCooldown > 0 && amount < 40) return;
@@ -3113,7 +3241,7 @@
     toast(`Spawned right next to ${friendName}!`);
   };
 
-  // ---------------- v37.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
+  // ---------------- v40.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
   function getVehicleMaxSeats(carName) {
     const spec = DATA.VEHICLES.find(v => v.name === carName);
     if (!spec) return 4;
@@ -3322,7 +3450,7 @@
   }
 
 
-  // ---------------- v37.0 GTA 2-SIDED CARJACKING ANIMATION (DRIVER PULL-OUT & PASSENGER SEAT-HOP!) ----------------
+  // ---------------- v40.0 GTA 2-SIDED CARJACKING ANIMATION (DRIVER PULL-OUT & PASSENGER SEAT-HOP!) ----------------
   function startCarjackAnim(vehObj, kind = "traffic") {
     if (!vehObj || G.animSeq || G.player.inCar || G.inInterior) return;
     const vScale = vehObj.tinyScale || 1.0;
@@ -3862,7 +3990,7 @@
     }
   }
 
-  function gatherDynamicCircles() {
+  function gatherDynamicCircles(passUnderFullVeh = false) {
     const out = G.staticCircles.slice();
     if (G.attractionCircles && G.attractionCircles.length) {
       for (let i = 0; i < G.attractionCircles.length; i++) out.push(G.attractionCircles[i]);
@@ -3871,31 +3999,49 @@
       const cc = G.chunkMgr.getActiveColliders();
       for (let i = 0; i < cc.length; i++) out.push(cc[i]);
     }
+    // Block normal-sized players from walking into the tiny Ant-Size Mysterious Tree Hollow!
+    if (!passUnderFullVeh && G.regionId !== "miniworld" && G.regionId !== "moon") {
+      const allHT = (G.mysteriousTrees || []).concat(G.regionId === "xyrox" ? (G.customMysteriousTrees || []) : []);
+      for (let i = 0; i < allHT.length; i++) {
+        out.push({ x: allHT[i].x, z: allHT[i].z + 0.35, r: 1.85, topY: 10 });
+      }
+    }
+    // v40.0 Ant-Size Players & Tiny Ant-Sized Cars can glide/drive smoothly RIGHT UNDERNEATH full-sized cars, traffic & buses!
     for (let i = 0; i < G.parkedMeshes.length; i++) {
       const pm = G.parkedMeshes[i];
-      const scF = ((pm.tinyScale || pm.data.tinyScale || 1) < 0.5) ? 0.22 : 1.0;
+      const isTinyObj = ((pm.tinyScale || pm.data.tinyScale || 1) < 0.5);
+      if (passUnderFullVeh && !isTinyObj) continue;
+      const scF = isTinyObj ? 0.22 : 1.0;
       out.push({ x: pm.data.x, z: pm.data.z, r: (pm.spec.bike ? 1.05 : 2.1) * scF, topY: 2.6 * scF });
     }
     for (let i = 0; i < G.streetCars.length; i++) {
       const sc = G.streetCars[i];
-      const scF = ((sc.tinyScale || 1) < 0.5) ? 0.22 : 1.0;
+      const isTinyObj = ((sc.tinyScale || 1) < 0.5);
+      if (passUnderFullVeh && !isTinyObj) continue;
+      const scF = isTinyObj ? 0.22 : 1.0;
       if (!sc.stolen) out.push({ x: sc.x, z: sc.z, r: (sc.spec.bike ? 1.05 : sc.spec.bus ? 3.0 : 2.1) * scF, topY: 3.2 * scF });
     }
     for (let i = 0; i < G.cityBuses.length; i++) {
       const cb = G.cityBuses[i];
       if (cb.beingHijacked || (cb.respawnCooldown || 0) > 0) continue;
-      const scF = ((cb.tinyScale || 1) < 0.5) ? 0.22 : 1.0;
+      const isTinyObj = ((cb.tinyScale || 1) < 0.5);
+      if (passUnderFullVeh && !isTinyObj) continue;
+      const scF = isTinyObj ? 0.22 : 1.0;
       out.push({ x: cb.x, z: cb.z, r: 3.1 * scF, topY: 3.6 * scF });
     }
     for (let i = 0; i < G.traffic.length; i++) {
       const t = G.traffic[i];
       if (t.kTimer > 0 || t.beingHijacked || (t.respawnCooldown || 0) > 0) continue;
-      const scF = ((t.tinyScale || 1) < 0.5) ? 0.22 : 1.0;
+      const isTinyObj = ((t.tinyScale || 1) < 0.5);
+      if (passUnderFullVeh && !isTinyObj) continue;
+      const scF = isTinyObj ? 0.22 : 1.0;
       out.push({ x: t.x, z: t.z, r: 2.15 * scF, topY: 2.6 * scF, isTraffic: true });
     }
-    for (let i = 0; i < G.policeCars.length; i++) {
-      const pc = G.policeCars[i];
-      if (pc.active) out.push({ x: pc.x, z: pc.z, r: 2.15, topY: 2.6 });
+    if (!passUnderFullVeh) {
+      for (let i = 0; i < G.policeCars.length; i++) {
+        const pc = G.policeCars[i];
+        if (pc.active) out.push({ x: pc.x, z: pc.z, r: 2.15, topY: 2.6 });
+      }
     }
     return out;
   }
@@ -3905,7 +4051,7 @@
     m.position.set(x, 0.5, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.08, vy: 0.06, vz: (Math.random() - 0.5) * 0.08, life: 22, shrink: true });
   }
 
-  // ---------------- v37.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
+  // ---------------- v40.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
   let activeWardrobeCat = "outfit";
 
   function getActiveNavTheme() {
@@ -4894,7 +5040,8 @@
   });
   window.addEventListener("keyup", e => { G.keys[e.key.toLowerCase()] = false; });
   window.setTouchCar = function(prop, val) { G.touchCar[prop] = val; };
-  window.triggerJump = function() { if (G.player.carriedBy) { dropCarriedBaby(); return; } if (isPlayerImmobile()) { toast("You are frozen solid and cannot jump!"); return; } if (G.posture !== "stand") { standUpPosture(); return; } if (!G.player.inCar) { if (G.player.animalForm === "eagle" && !G.inInterior) { G.player.vy = 0.48; playSFX("jump"); return; } if (Math.abs(G.player.vy) < 0.04) { const as = G.player.animalForm ? BIO.getSerum(G.player.animalForm) : null; const moonG = isInMoonGravity(); G.player.vy = moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0)); playSFX("jump"); } } };
+  window.triggerJump = function() { if (G.player.carriedBy) { dropCarriedBaby(); return; } if (isPlayerImmobile()) { toast("You are frozen solid and cannot jump!"); return; } if (G.posture !== "stand") { standUpPosture(); return; } if (!G.player.inCar) { if (G.player.animalForm === "eagle" && !G.inInterior) { G.player.vy = 0.48; playSFX("jump"); return; } if (Math.abs(G.player.vy) < 0.04) { const as = G.player.animalForm ? BIO.getSerum(G.player.animalForm) : null; const moonG = isInMoonGravity(); const jBuff = (G.miniBuffs && Date.now() < G.miniBuffs.jumpUntil) ? 2.05 : 1.0;
+G.player.vy = (moonG ? 0.38 : (0.46 * (as ? as.jumpMult : 1.0))) * jBuff; playSFX("jump"); } } };
   window.toggleHeadlights = function() { G.player.headlightsOn = !G.player.headlightsOn; updateDrDrivingDashUI(); toast(G.player.headlightsOn ? "Headlights: ON" : "Headlights: OFF"); };
   window.toggleSprintLock = function() { G.player.sprintLock = !G.player.sprintLock; toast(G.player.sprintLock ? "Sprint Lock: ON" : "Walk Mode"); };
   window.triggerDance = function() { if (G.posture !== "stand") return; G.player.danceTimer = 180; toast("Victory Dance!"); };
@@ -5867,14 +6014,273 @@
     if (G.nearCarryBaby) { pickupBabyTarget(G.nearCarryBaby); return; }
     if (G.regionId === "moon" && G.moonObj && Math.hypot(G.player.x - G.moonObj.returnPos.x, G.player.z - G.moonObj.returnPos.z) < 9.5) { if (MP) MP.handleMoonReturnBoard(); else launchReturnToEarth(true); return; }
     if (G.regionId === "miniworld" && G.miniWorldObj) {
+      const mw = G.miniWorldObj;
       if (G.nearMiniReturn) { startMiniWorldVortexTravel(false); return; }
+      if (G.miniActivity) { dismountMiniCreature(false); return; }
+      if (G.nearMiniFerris && mw.ferrisWheel) {
+        if (G.miniMount) dismountMiniCreature(true);
+        // Find gondola closest to bottom loading deck (sin(a) ~ -1)
+        let bestIdx = 0, bestY = 999;
+        mw.ferrisWheel.gondolas.forEach((gd, gi) => {
+          const gy = Math.sin(gd.baseAng + mw.ferrisWheel.angle);
+          if (gy < bestY) { bestY = gy; bestIdx = gi; }
+        });
+        G.miniActivity = { type: "ferris", gondolaIdx: bestIdx };
+        playMagicalChime(659.25, 0.5);
+        refreshControlCluster(); updateMiniWorldHudUI();
+        toast("Boarded the Enchanted Fairy Ferris Wheel! Enjoy the 24m panoramic sky view (Tap ACT or DISMOUNT to exit)!");
+        return;
+      }
+      if (G.nearMiniSwing && mw.magicSwing) {
+        if (G.miniMount) dismountMiniCreature(true);
+        mw.magicSwing.angVel = 0.045;
+        G.miniActivity = { type: "swing" };
+        playMagicalChime(587.33, 0.45);
+        refreshControlCluster(); updateMiniWorldHudUI();
+        toast("Sitting on the Giant Magic Swing! Push joystick forward/back to swing higher (Tap ACT or DISMOUNT to hop off)!");
+        return;
+      }
+      if (G.nearMiniSlide && mw.rainbowSlide) {
+        if (G.miniMount) dismountMiniCreature(true);
+        G.miniActivity = { type: "slide", t: 0 };
+        playSFX("vortex");
+        refreshControlCluster(); updateMiniWorldHudUI();
+        toast("WHOOOOSH!! Sliding down the Rainbow Crystal Water-Slide into the Dew Pond!");
+        return;
+      }
+      if (G.nearMiniCannon && mw.petalCannon && mw.petalCannon.cd === 0) {
+        if (G.miniMount) dismountMiniCreature(true);
+        mw.petalCannon.cd = 60;
+        G.player.x = mw.petalCannon.x; G.player.z = mw.petalCannon.z; G.player.y = 4.6;
+        G.player.vy = 0.68;
+        G.miniActivity = { type: "cannon_flight", vx: mw.petalCannon.dirX * 0.72, vz: mw.petalCannon.dirZ * 0.72, t: 0 };
+        playSFX("boom");
+        playMagicalChime(880, 0.6);
+        for (let k = 0; k < 16; k++) {
+          const cols = [0xec4899, 0xfacc15, 0x22d3ee, 0x4ade80, 0xc084fc];
+          const pt = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.34), new THREE.MeshBasicMaterial({ color: cols[k % cols.length] }));
+          pt.position.set(mw.petalCannon.x, 4.6, mw.petalCannon.z); G.exteriorGroup.add(pt);
+          G.particles.push({ mesh: pt, vx: (Math.random() - 0.5) * 0.5, vy: 0.25 + Math.random() * 0.35, vz: (Math.random() - 0.5) * 0.5, life: 45, shrink: true });
+        }
+        toast("BOOM!! BLASTED ACROSS THE MYSTERIOUS WORLD BY THE FLOWER-PETAL CANNON!!");
+        return;
+      }
+      if (G.nearMiniFishing && mw.fishingPier && mw.fishingPier.cd === 0) {
+        mw.fishingPier.cd = 65;
+        const catches = [
+          { name: "Glowing Golden Starfish", val: 1200, col: 0xfacc15 },
+          { name: "Miniature Rainbow Jellyfish", val: 1800, col: 0xe879f9 },
+          { name: "Crystal Moon-Koi Fish", val: 2500, col: 0x22d3ee },
+          { name: "Sunken Fairy Diamond Crown", val: 4000, col: 0x4ade80 }
+        ];
+        const ct = catches[Math.floor(Math.random() * catches.length)];
+        G.player.money += ct.val;
+        playSFX("splash");
+        setTimeout(() => playMagicalChime(987.77, 0.5), 140);
+        for (let k = 0; k < 10; k++) {
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), new THREE.MeshBasicMaterial({ color: ct.col }));
+          sp.position.set(mw.fishingPier.waterX, 0.35, mw.fishingPier.waterZ); G.exteriorGroup.add(sp);
+          G.particles.push({ mesh: sp, vx: (Math.random() - 0.5) * 0.28, vy: 0.24 + Math.random() * 0.24, vz: (Math.random() - 0.5) * 0.28, life: 36, shrink: true });
+        }
+        updateHUD();
+        toast(`MAGICAL CATCH!! Reeled in a ${ct.name} (+$${ct.val.toLocaleString()})!`);
+        return;
+      }
+      if (G.nearMiniSpire && mw.spire) {
+        // UNLEASH CRYSTAL SYMPHONY SHOCKWAVE!
+        const swRing = new THREE.Mesh(
+          new THREE.RingGeometry(2.5, 4.2, 36),
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        swRing.rotation.x = -Math.PI / 2; swRing.position.set(mw.spire.x, 1.2, mw.spire.z);
+        G.exteriorGroup.add(swRing);
+        G.miniShockwaves.push({ mesh: swRing, scale: 1.0, life: 68 });
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => setTimeout(() => playMagicalChime(f, 0.6), idx * 95));
+        for (let k = 0; k < 20; k++) {
+          const col = k % 2 === 0 ? 0x22d3ee : 0xe879f9;
+          const fw = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ color: col }));
+          fw.position.set(mw.spire.x, 14, mw.spire.z); G.exteriorGroup.add(fw);
+          G.particles.push({ mesh: fw, vx: (Math.random() - 0.5) * 0.65, vy: 0.25 + Math.random() * 0.45, vz: (Math.random() - 0.5) * 0.65, life: 55, shrink: true });
+        }
+        toast("CRYSTAL SYMPHONY UNLEASHED!! Aurora Shockwave pulsing across the Mysterious World!");
+        return;
+      }
+      if (G.nearMiniWatch && mw.pocketWatch && mw.pocketWatch.cd === 0) {
+        mw.pocketWatch.spinBoost = 95;
+        mw.pocketWatch.cd = 120;
+        G.player.money += 1000;
+        playSFX("vortex");
+        updateHUD();
+        toast("WOUND THE GIANT POCKET WATCH!! Time Hands Spinning Wildly (+$1,000 Time Bonus)!");
+        return;
+      }
+      if (G.nearMiniTeacup && mw.giantTeacup && mw.giantTeacup.cd === 0) {
+        mw.giantTeacup.cd = 90;
+        G.player.hp = 100; G.player.stamina = 100; G.player.hunger = 100;
+        G.miniBuffs.speedUntil = Date.now() + 20000;
+        G.miniBuffs.jumpUntil = Date.now() + 20000;
+        playMagicalChime(783.99, 0.55);
+        updateHUD();
+        toast("SIPPED FAIRY NECTAR TEA!! 100% Healed + 20s Speed & Mega-Jump Boost!");
+        return;
+      }
+      if (G.nearMiniChess && mw.chessBoardCenter && mw.chessBoardCenter.cd === 0) {
+        mw.chessBoardCenter.cd = 110;
+        mw.chessPieces.forEach(cp => {
+          cp.timer = 2;
+          cp.leapBoost = 38;
+        });
+        G.player.money += 1500;
+        playSFX("vortex");
+        updateHUD();
+        toast("WIZARD'S GAMBIT!! All Giant Chess Pieces Leaped & Shuffled (+$1,500)!");
+        return;
+      }
+      if (G.nearMiniDandelion) {
+        if (G.miniMount) dismountMiniCreature(true);
+        const dn = G.nearMiniDandelion;
+        G.player.y = Math.max(G.player.y + 2.0, 13.5);
+        G.player.vy = 0.08;
+        const chute = new THREE.Group();
+        const stemC = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.75, 5), new THREE.MeshBasicMaterial({ color: 0xf8fafc })); stemC.position.y = 0.55;
+        const puffC = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85, side: THREE.DoubleSide })); puffC.position.y = 0.92;
+        chute.add(stemC, puffC);
+        G.exteriorGroup.add(chute);
+        G.miniActivity = { type: "parachute", chuteMesh: chute };
+        playMagicalChime(1046.5, 0.55);
+        refreshControlCluster(); updateMiniWorldHudUI();
+        toast("GRABBED GIANT DANDELION PARACHUTE!! Steer with joystick to float gracefully over the jungle!");
+        return;
+      }
+      if (G.nearMiniLollipop && G.nearMiniLollipop.cd === 0) {
+        G.nearMiniLollipop.cd = 100;
+        G.miniBuffs.speedUntil = Date.now() + 22000;
+        G.player.money += 500;
+        playMagicalChime(1174.66, 0.45);
+        updateHUD();
+        toast("SWEET LOLLIPOP SUGAR RUSH!! 22s Turbo Speed + $500 Candy Bonus!");
+        return;
+      }
+      if (G.nearMiniLotus && mw.pondLotus && mw.pondLotus.cd === 0) {
+        mw.pondLotus.cd = 100;
+        const wishes = [
+          () => { G.player.money += 2000; updateHUD(); toast("LOTUS WISH GRANTED: Shower of Fairy Gold (+$2,000)!"); },
+          () => { G.miniBuffs.jumpUntil = Date.now() + 25000; G.player.vy = 0.55; toast("LOTUS WISH GRANTED: Feather-Float Mega Jump Boost (25s)!"); },
+          () => { G.player.hp = 100; G.player.stamina = 100; G.miniBuffs.speedUntil = Date.now() + 25000; updateHUD(); toast("LOTUS WISH GRANTED: 100% Elixir + 25s Fairy Speed!"); }
+        ];
+        playSFX("vortex");
+        wishes[Math.floor(Math.random() * wishes.length)]();
+        return;
+      }
+      if (G.nearMiniFruit) {
+        const fr = G.nearMiniFruit;
+        playMagicalChime(659.25, 0.5);
+        if (fr.name.includes("Strawberry")) {
+          G.miniBuffs.speedUntil = Date.now() + 22000;
+          toast("TASTED GIANT STRAWBERRY!! Berry Super-Speed Activated (22s)!");
+        } else if (fr.name.includes("Watermelon")) {
+          G.miniBuffs.jumpUntil = Date.now() + 22000;
+          toast("TASTED GIANT WATERMELON!! Super-Bounce Jump Activated (22s)!");
+        } else if (fr.name.includes("Apple")) {
+          G.player.money += 3000; G.player.hp = 100; updateHUD();
+          toast("TASTED COLOSSAL GOLDEN APPLE!! Golden Blessing (+$3,000 & 100% HP)!");
+        } else if (fr.name.includes("Mango")) {
+          G.player.hp = 100; G.player.stamina = 100; G.player.hunger = 100; G.miniBuffs.speedUntil = Date.now() + 18000; updateHUD();
+          toast("TASTED GIANT TROPICAL MANGO!! Full Energy + Mango Breeze Speed!");
+        } else {
+          G.player.money += 1200; G.miniBuffs.jumpUntil = Date.now() + 18000; updateHUD();
+          toast("TASTED GIANT GLOWING BERRIES!! Starlight Aura (+$1,200 & Mega Jump)!");
+        }
+        return;
+      }
+      if (G.nearMiniGiant) {
+        const gg = G.nearMiniGiant;
+        if (!gg.greetCd || gg.greetCd <= 0) {
+          gg.greetCd = 160;
+          G.player.money += 2000;
+          playMagicalChime(261.63, 0.85);
+          setTimeout(() => playMagicalChime(392.0, 0.75), 180);
+          for (let k = 0; k < 14; k++) {
+            const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ color: gg.type === "golem" ? 0x2dd4bf : 0xc084fc }));
+            sp.position.set(gg.mesh.position.x, 6.0, gg.mesh.position.z); G.exteriorGroup.add(sp);
+            G.particles.push({ mesh: sp, vx: (Math.random() - 0.5) * 0.45, vy: 0.2 + Math.random() * 0.35, vz: (Math.random() - 0.5) * 0.45, life: 45, shrink: true });
+          }
+          updateHUD();
+          toast(`${gg.name.toUpperCase()} BOWS PEACEFULLY TO YOU!! Received Titan's Crystal Blessing (+$2,000)!`);
+          return;
+        }
+      }
+      if (G.nearMiniUlta && mw.ultaShrine) {
+        mw.ultaShrine.active = !mw.ultaShrine.active;
+        if (mw.skyUni && mw.skyUni.uUlta) mw.skyUni.uUlta.value = mw.ultaShrine.active ? 1.0 : 0.0;
+        playSFX("vortex");
+        updateMiniWorldHudUI();
+        toast(mw.ultaShrine.active
+          ? "ULTA-PULTA REALITY SURGE ON!! Low-Gravity Bounces, Prismatic Glare & Wonderland Chaos!"
+          : "Ulta-Pulta Reality Surge OFF — Restored Calm Twilight!");
+        return;
+      }
+      if (G.nearMiniRubik && mw.rubikCube && mw.rubikCube.cd === 0) {
+        mw.rubikCube.scrambleT = 95;
+        mw.rubikCube.cd = 180;
+        G.player.money += 2500;
+        playSFX("vortex");
+        playMagicalChime(783.99, 0.55);
+        for (let k = 0; k < 14; k++) {
+          const cols = [0xef4444, 0x3b82f6, 0x22c55e, 0xfacc15, 0xe879f9];
+          const sm = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshBasicMaterial({ color: cols[k % cols.length] }));
+          sm.position.set(mw.rubikCube.x, 4.5, mw.rubikCube.z); G.exteriorGroup.add(sm);
+          G.particles.push({ mesh: sm, vx: (Math.random() - 0.5) * 0.45, vy: 0.18 + Math.random() * 0.35, vz: (Math.random() - 0.5) * 0.45, life: 45, shrink: true });
+        }
+        updateHUD();
+        toast("COSMIC MAGIC CUBE SCRAMBLED!! Reality Shockwave Reward (+$2,500)!");
+        return;
+      }
+      if (G.nearMiniChest && mw.treasureChest && !mw.treasureChest.opened) {
+        mw.treasureChest.opened = true;
+        G.player.money += 5000;
+        playSFX("vortex");
+        updateHUD();
+        toast("ANCIENT CRYSTAL CAVE TREASURE OPENED!! Found Fairy Gold (+$5,000)!");
+        return;
+      }
+      if (G.nearMiniHourglass && mw.hourglass) {
+        mw.hourglass.slowMo = !mw.hourglass.slowMo;
+        mw.hourglass.targetFlip += Math.PI;
+        playSFX("vortex");
+        toast(mw.hourglass.slowMo ? "HOURGLASS FLIPPED: MYSTIC SLOW-MOTION TIME WARP ON!" : "HOURGLASS FLIPPED: NORMAL TIME RESTORED!");
+        return;
+      }
+      if (G.nearMiniFaceTree && mw.faceTree) {
+        const ft = mw.faceTree;
+        const msg = !ft.blessed ? GUARDIAN_RIDDLES[0] : GUARDIAN_RIDDLES[1 + Math.floor(Math.random() * 3)];
+        if (!ft.blessed) { ft.blessed = true; G.player.money += 1500; updateHUD(); }
+        playMagicalChime(523.25, 0.55);
+        setTimeout(() => playMagicalChime(783.99, 0.55), 140);
+        toast(msg);
+        return;
+      }
+      if (G.nearMiniLanterns && mw.lanternCircle) {
+        mw.lanternCircle.moodIdx = (mw.lanternCircle.moodIdx + 1) % MINI_SKY_MOODS.length;
+        const md = MINI_SKY_MOODS[mw.lanternCircle.moodIdx];
+        if (mw.skyUni) {
+          mw.skyUni.uMoodA.value.setHex(md.a); mw.skyUni.uMoodB.value.setHex(md.b);
+          mw.skyUni.uAurA.value.setHex(md.aa); mw.skyUni.uAurB.value.setHex(md.ab);
+        }
+        G.scene.background.setHex(md.fog);
+        if (G.scene.fog) G.scene.fog.color.setHex(md.fog);
+        if (G.sunLight) G.sunLight.color.setHex(md.sun);
+        playMagicalChime(880, 0.5);
+        toast(`FAIRY LANTERN SKY MAGIC -> ${md.name.toUpperCase()}!`);
+        return;
+      }
       if (G.nearMiniRelic && !G.nearMiniRelic.found) {
         const rel = G.nearMiniRelic;
         rel.found = true;
         rel.group.visible = false;
         G.player.money += 2000;
         playSFX("vortex");
-        const foundCnt = G.miniWorldObj.mysteryRelics.filter(r => r.found).length;
+        const foundCnt = mw.mysteryRelics.filter(r => r.found).length;
         updateHUD();
         toast(`MYSTERY RELIC (${foundCnt}/6): ${rel.title} — ${rel.lore} (+$2,000!)`);
         return;
@@ -5882,9 +6288,7 @@
       if (G.nearMiniMirror) {
         const mp = G.nearMiniMirror;
         playSFX("vortex");
-        if (G.miniMount) {
-          G.miniMount.x = mp.targetX; G.miniMount.z = mp.targetZ;
-        }
+        if (G.miniMount) { G.miniMount.x = mp.targetX; G.miniMount.z = mp.targetZ; }
         G.player.x = mp.targetX; G.player.z = mp.targetZ; G.player.y = getExteriorGroundY(mp.targetX, mp.targetZ) + (G.miniMount && G.miniMount.type === "bee" ? 1.2 : 0);
         toast(`SECRET FAIRY MIRROR WARP -> Teleported across the Mysterious Jungle!`);
         return;
@@ -5894,7 +6298,12 @@
       if (G.nearMiniCreature && !G.miniMount) { mountMiniCreature(G.nearMiniCreature); return; }
       if (G.miniMount) { dismountMiniCreature(false); return; }
     }
-    if (G.nearMysteriousTree) { startMiniWorldVortexTravel(true, G.nearMysteriousTree); return; }
+    if (G.nearMysteriousInnerDoor) { startInnerTreeDoorSequence(G.nearMysteriousInnerDoor); return; }
+    if (G.nearMysteriousTree) {
+      if (isPlayerAntSized()) toast("Walk INSIDE the open tree root hollow to reach the Secret Inner Magic Door!");
+      else { playSFX("scan_fail"); toast("TOO BIG! Visit HQ LABS & drink the ANT-SIZE Chemical so you can walk inside the tree hollow!"); }
+      return;
+    }
     if (G.nearFriendVehicle && !G.player.inCar && !G.player.ridingDriver) { boardFriendVehicle(G.nearFriendVehicle.name); return; }
     if (G.nearBusStop) { openBusStopMenu(G.nearBusStop); return; }
     if (G.nearBuilding) { enterBuilding3D(G.nearBuilding); return; }
@@ -6346,7 +6755,7 @@
       + '<button class="btn-secondary" onclick="openLeaderboard()">LEADERBOARD</button>'
       + '</div>';
 
-    openModal("LIVE MULTIPLAYER ROOMS (v37.0)", modalHtml);
+    openModal("LIVE MULTIPLAYER ROOMS (v40.0)", modalHtml);
   };
 
   function getZoneName(x, z) {
@@ -7029,7 +7438,7 @@
     if (impactSpd < 0.14) return false;
 
     const nx = dx / dist, nz = dz / dist;
-    // v37.0 REALISTIC GROUNDED STREET PUSH & SKID (Slides 4-10m toward footpath/curb, spins realistically, pauses, then drives off — ZERO sky flinging!)
+    // v40.0 REALISTIC GROUNDED STREET PUSH & SKID (Slides 4-10m toward footpath/curb, spins realistically, pauses, then drives off — ZERO sky flinging!)
     const pushPow = Math.min(0.88, Math.max(0.26, impactSpd * playerMass * 0.52));
     targetVeh.kVx = nx * pushPow * 0.72 + pVx * 0.34;
     targetVeh.kVz = nz * pushPow * 0.72 + pVz * 0.34;
@@ -7843,8 +8252,38 @@
         return;
       }
 
+      if (a.type === "mini_inner_door") {
+        // === v40.0 SWING INNER MAGIC TREE DOOR OPEN -> WALK THROUGH GLOWING PORTAL -> LAUNCH OZ VORTEX! ===
+        const tr = a.treeObj;
+        const openF = Math.min(1, frac * 1.75);
+        if (tr && tr.innerDoorPivot) tr.innerDoorPivot.rotation.y = -1.45 * openF;
+        if (tr && tr.innerPortalSwirl) tr.innerPortalSwirl.rotation.z += 0.09;
+
+        const walkF = Math.max(0, (frac - 0.35) / 0.65);
+        const px = a.startX + (a.portalX - a.startX) * walkF;
+        const pz = a.startZ + (a.portalZ - a.startZ) * walkF;
+        G.player.x = px; G.player.z = pz; G.player.y = 0.08; G.player.rotY = Math.PI;
+        if (G.playerMesh) {
+          G.playerMesh.visible = true;
+          G.playerMesh.position.set(px, 0.08, pz);
+          G.playerMesh.rotation.set(0, Math.PI, 0);
+          if (BIO && BIO.animateAnimalMesh) BIO.animateAnimalMesh(G.playerMesh, a.t * 0.35, walkF > 0, false, frame);
+        }
+        // Intimate Macro Camera right inside the glowing hollow tree chamber watching the Magic Door open!
+        G.camera.near = 0.04; G.camera.updateProjectionMatrix();
+        G.camera.position.set(tr.x, 0.72, tr.z + 1.45 - walkF * 0.65);
+        G.camera.lookAt(tr.x, 0.45, tr.z - 0.85);
+        G.renderer.render(G.scene, G.camera);
+
+        if (a.t >= a.duration) {
+          G.animSeq = null;
+          startMiniWorldVortexTravel(true, tr);
+        }
+        return;
+      }
+
       if (a.type === "mini_vortex") {
-        // === v37.0 OZ-STYLE MYSTERIOUS DIMENSIONAL VORTEX TRAVEL ANIMATION ===
+        // === v40.0 OZ-STYLE MYSTERIOUS DIMENSIONAL VORTEX TRAVEL ANIMATION ===
         const vObj = a.vortex;
         vObj.uniforms.uTime.value = a.t * 0.045;
         const speedZ = a.entering ? 1.45 : -1.45;
@@ -7906,7 +8345,7 @@
       }
 
       if (a.type === "carjack") {
-        // === v37.0 FULL 2-SIDED GTA CARJACKING ANIMATION ===
+        // === v40.0 FULL 2-SIDED GTA CARJACKING ANIMATION ===
         // Driver Side: Open Door -> Grab & Yank Citizen Out -> Throw Down on Road -> Climb In & Drive!
         // Passenger Side: Open Pass Door -> Climb In -> Driver Bails Out Opposite Side & Runs -> Hop Across to Driver Seat!
         const cX = a.carX, cY = a.carY, cZ = a.carZ, ry = a.carRotY;
@@ -8317,7 +8756,7 @@
     let fwd = (G.keys["w"] || G.keys["arrowup"] || G.touchCar.gas) ? 1 : (G.keys["s"] || G.keys["arrowdown"] || G.touchCar.brake) ? -1 : 0;
     let turn = (G.keys["a"] || G.keys["arrowleft"] || G.touchCar.left) ? 1 : (G.keys["d"] || G.keys["arrowright"] || G.touchCar.right) ? -1 : 0;
     if (G.joy.active) { if (Math.abs(G.joy.y) > 0.08) fwd = -G.joy.y; if (Math.abs(G.joy.x) > 0.08) turn = -G.joy.x; }
-    // v37.0 Dr. Driving Touch-Rotatable Steering Wheel Input + Smooth Auto-Centering!
+    // v40.0 Dr. Driving Touch-Rotatable Steering Wheel Input + Smooth Auto-Centering!
     if (G.player.inCar && !G.inInterior && G.player.camMode === 1 && G.player.inCar.cat !== "air") {
       if (G.steerWheel.active) {
         turn = G.steerWheel.turn;
@@ -8416,7 +8855,7 @@
       }
       if (Math.hypot(fwd, turn) > 0.65) standUpPosture();
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // v37.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
+      // v40.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
       const drv = (G.worldState.players || {})[G.player.ridingDriver];
       const drvRp = G.remotePlayers && G.remotePlayers[G.player.ridingDriver];
       if (G.player.ridingGrace > 0) G.player.ridingGrace--;
@@ -8450,12 +8889,116 @@
         G.fpsModel.visible = false;
         if (Math.abs(G.player.ridingYawOff || 0) > 0.005) G.player.ridingYawOff *= 0.94;
       }
+    } else if (G.miniActivity && G.regionId === "miniworld" && G.miniWorldObj && !G.inInterior) {
+      // === v40.0 INTERACTIVE RIDES: FERRIS WHEEL, GIANT SWING, RAINBOW WATER-SLIDE, CANNON & DANDELION PARACHUTE ===
+      const act = G.miniActivity;
+      const mwA = G.miniWorldObj;
+      G.fpsModel.visible = false;
+      G.playerMesh.visible = (G.player.camMode !== 1);
+      if (G.playerMesh.userData && G.playerMesh.userData.antRing) G.playerMesh.userData.antRing.visible = false;
+      const mp = G.playerMesh.userData && G.playerMesh.userData.parts;
+
+      if (act.type === "ferris" && mwA.ferrisWheel) {
+        const fw = mwA.ferrisWheel;
+        const gd = fw.gondolas[act.gondolaIdx || 0];
+        const a = gd.baseAng + fw.angle;
+        G.player.x = fw.x + Math.cos(a) * 11.5;
+        G.player.y = 14.5 + Math.sin(a) * 11.5 - 1.15;
+        G.player.z = fw.z;
+        G.playerMesh.position.set(G.player.x, G.player.y, G.player.z);
+        G.playerMesh.rotation.set(0, G.player.rotY, 0);
+        if (mp) { mp.leftLeg.rotation.x = -1.35; mp.rightLeg.rotation.x = -1.35; mp.leftArm.rotation.x = -0.6; mp.rightArm.rotation.x = -0.6; }
+      } else if (act.type === "swing" && mwA.magicSwing) {
+        const sw = mwA.magicSwing;
+        // Player pumps the swing forward & backward with joystick / W-S!
+        if (Math.abs(fwd) > 0.1) sw.angVel += fwd * 0.0022;
+        sw.angVel += -Math.sin(sw.ang) * 0.0038;
+        sw.angVel *= 0.992;
+        sw.ang = Math.max(-1.12, Math.min(1.12, sw.ang + sw.angVel));
+        sw.pivot.rotation.x = sw.ang;
+        const seatY = 11.4 - Math.cos(sw.ang) * sw.armLen;
+        const seatZ = sw.z - Math.sin(sw.ang) * sw.armLen;
+        G.player.x = sw.x; G.player.y = seatY; G.player.z = seatZ; G.player.rotY = Math.PI;
+        G.playerMesh.position.set(G.player.x, G.player.y, G.player.z);
+        G.playerMesh.rotation.set(sw.ang * 0.65, Math.PI, 0);
+        if (mp) {
+          mp.leftLeg.rotation.x = -1.25 + sw.ang * 0.4; mp.rightLeg.rotation.x = -1.25 + sw.ang * 0.4;
+          mp.leftArm.rotation.x = -2.25; mp.rightArm.rotation.x = -2.25;
+        }
+      } else if (act.type === "slide" && mwA.rainbowSlide) {
+        const pts = mwA.rainbowSlide.pts;
+        act.t += 0.0115;
+        if (act.t >= 1.0) {
+          playSFX("splash");
+          G.player.x = pts[pts.length - 1].x; G.player.y = 0.2; G.player.z = pts[pts.length - 1].z;
+          dismountMiniCreature(true);
+          toast("SPLASH!! Landed in the Dew Pond from the Rainbow Slide!");
+        } else {
+          const fIdx = act.t * (pts.length - 1);
+          const i0 = Math.floor(fIdx), i1 = Math.min(pts.length - 1, i0 + 1), fr = fIdx - i0;
+          const p0 = pts[i0], p1 = pts[i1];
+          G.player.x = p0.x + (p1.x - p0.x) * fr;
+          G.player.y = p0.y + (p1.y - p0.y) * fr + 0.12;
+          G.player.z = p0.z + (p1.z - p0.z) * fr;
+          G.player.rotY = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+          G.playerMesh.position.set(G.player.x, G.player.y, G.player.z);
+          G.playerMesh.rotation.set(-0.35, G.player.rotY, 0);
+          if (mp) { mp.leftLeg.rotation.x = -1.35; mp.rightLeg.rotation.x = -1.35; mp.leftArm.rotation.x = -2.4; mp.rightArm.rotation.x = -2.4; }
+          if (frame % 3 === 0) {
+            const sp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            sp.position.set(G.player.x, G.player.y, G.player.z); G.exteriorGroup.add(sp);
+            G.particles.push({ mesh: sp, vx: (Math.random() - 0.5) * 0.12, vy: 0.1, vz: (Math.random() - 0.5) * 0.12, life: 16, shrink: true });
+          }
+        }
+      } else if (act.type === "cannon_flight") {
+        act.t++;
+        G.player.x += act.vx; G.player.z += act.vz;
+        G.player.vy -= 0.011;
+        G.player.y += G.player.vy;
+        const gy = getExteriorGroundY(G.player.x, G.player.z);
+        G.playerMesh.position.set(G.player.x, Math.max(gy, G.player.y), G.player.z);
+        G.playerMesh.rotation.set(act.t * 0.12, Math.atan2(act.vx, act.vz), 0);
+        if (frame % 2 === 0) {
+          const cols = [0xec4899, 0xfacc15, 0x22d3ee, 0x4ade80];
+          const tr = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: cols[act.t % 4] }));
+          tr.position.set(G.player.x, G.player.y, G.player.z); G.exteriorGroup.add(tr);
+          G.particles.push({ mesh: tr, vx: 0, vy: -0.02, vz: 0, life: 22, shrink: true });
+        }
+        if (G.player.y <= gy && act.t > 12) {
+          G.player.y = gy; G.player.vy = 0;
+          playSFX("jump");
+          dismountMiniCreature(true);
+          toast("Safe Flower-Petal Landing!!");
+        }
+      } else if (act.type === "parachute") {
+        const cFX = -Math.sin(G.player.camYaw), cFZ = -Math.cos(G.player.camYaw), cRX = Math.cos(G.player.camYaw), cRZ = -Math.sin(G.player.camYaw);
+        let mx = 0, mz = 0;
+        if (Math.abs(fwd) > 0.05) { mx += cFX * fwd; mz += cFZ * fwd; }
+        if (Math.abs(turn) > 0.05) { mx -= cRX * turn; mz -= cRZ * turn; }
+        if (Math.hypot(mx, mz) > 0.05) {
+          const ml = Math.hypot(mx, mz);
+          G.player.x += (mx / ml) * 0.22; G.player.z += (mz / ml) * 0.22;
+          G.player.rotY = lerpShortAngle(G.player.rotY, Math.atan2(mx, mz), 0.15);
+        }
+        G.player.y -= 0.042; // Super soft dandelion parachute descent!
+        const gy = getExteriorGroundY(G.player.x, G.player.z);
+        G.playerMesh.position.set(G.player.x, Math.max(gy, G.player.y), G.player.z);
+        G.playerMesh.rotation.set(0, G.player.rotY, Math.sin(frame * 0.08) * 0.12);
+        if (mp) { mp.leftArm.rotation.x = -2.85; mp.rightArm.rotation.x = -2.85; mp.leftLeg.rotation.x = 0.25; mp.rightLeg.rotation.x = -0.25; }
+        if (act.chuteMesh) { act.chuteMesh.position.set(G.player.x, G.player.y + 0.15, G.player.z); act.chuteMesh.rotation.y += 0.03; }
+        if (G.player.y <= gy + 0.1) {
+          G.player.y = gy;
+          dismountMiniCreature(true);
+          toast("Landed gently with the Dandelion Parachute!");
+        }
+      }
     } else if (G.miniMount && G.regionId === "miniworld" && !G.inInterior) {
-      // === v37.0 POLISHED RIDEABLE ANT, FLYING BEE & MINIATURE HORSE (PROPER STRADDLE SEATING, BANKING & SMOOTH FLIGHT!) ===
+      // === v40.0 POLISHED RIDEABLE ANT, FLYING BEE & MINIATURE HORSE (PROPER STRADDLE SEATING, BANKING & SMOOTH FLIGHT!) ===
       const mt = G.miniMount;
-      const isBee = (mt.type === "bee");
+      const isCarpet = (mt.type === "carpet");
+      const isBee = (mt.type === "bee" || isCarpet);
       const isHorse = (mt.type === "horse");
-      const maxSpd = isBee ? 0.36 : isHorse ? 0.30 : 0.25;
+      const maxSpd = isCarpet ? 0.44 : isBee ? 0.36 : isHorse ? 0.30 : 0.25;
       let moveX = 0, moveZ = 0;
       const cFX = -Math.sin(G.player.camYaw), cFZ = -Math.cos(G.player.camYaw), cRX = Math.cos(G.player.camYaw), cRZ = -Math.sin(G.player.camYaw);
       if (Math.abs(fwd) > 0.05) { moveX += cFX * fwd; moveZ += cFZ * fwd; }
@@ -8532,8 +9075,8 @@
       }
 
       // === EXACT LOCKED SADDLE SEATING & STRADDLE RIDING POSE (ZERO FLOATING / DESYNC!) ===
-      const seatYOff = isHorse ? 0.65 : isBee ? 0.61 : 0.45;
-      const seatZOff = isHorse ? -0.04 : isBee ? -0.09 : 0.02;
+      const seatYOff = isCarpet ? 0.06 : isHorse ? 0.65 : isBee ? 0.61 : 0.45;
+      const seatZOff = isCarpet ? 0.0 : isHorse ? -0.04 : isBee ? -0.09 : 0.02;
       const rX = mt.x + Math.sin(mt.rotY) * seatZOff;
       const rZ = mt.z + Math.cos(mt.rotY) * seatZOff;
       const rY = mt.y + curBobY + seatYOff;
@@ -8651,7 +9194,7 @@
         }
       }
 
-      if (!isTinyVeh && !isAir && absSpd > 0.20 && G.crashCooldown === 0) {
+      if (!isTinyVeh && !isPlayerAntSized() && !isAir && absSpd > 0.20 && G.crashCooldown === 0) {
         const playerMass = G.player.inCar.bus ? 1.65 : (G.player.inCar.monster ? 1.85 : (G.player.inCar.shape === "cybertruck" || G.player.inCar.shape === "gwagon") ? 1.35 : isBike ? 0.65 : 1.05);
         let hitAnyVeh = false;
         for (let ti = 0; ti < G.traffic.length; ti++) {
@@ -8672,7 +9215,7 @@
         }
       }
 
-      const dynCircles = gatherDynamicCircles().filter(c => !(c.isLamp && absSpd > 0.14 && !isTinyVeh));
+      const dynCircles = gatherDynamicCircles(isTinyVeh || isPlayerAntSized()).filter(c => !(c.isLamp && absSpd > 0.14 && !isTinyVeh));
       const phys = PHYS.solveExterior(G.player.x, G.player.y, G.player.z, vRadius, G.staticAABBs, dynCircles, DATA.RAMPS, G.staticSurfaces, getRegion().roadLines, G.spiralMountains);
       G.player.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, phys.x));
       G.player.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, phys.z));
@@ -8685,7 +9228,7 @@
           spawnImpactSparks(G.player.x - phys.nx * vRadius * 0.6, G.player.y, G.player.z - phys.nz * vRadius * 0.6);
           G.player.suspVy -= 0.09;
           G.camShake = Math.max(G.camShake, Math.min(0.55, Math.abs(vn) * 0.35));
-          if (Math.abs(vn) > 0.48) damageDrivenVehicle(Math.round(Math.abs(vn) * 8.5));
+          if (!isTinyVeh && Math.abs(vn) > 0.48) damageDrivenVehicle(Math.round(Math.abs(vn) * 8.5));
           G.crashCooldown = 16;
         }
         if (vn < 0) G.player.speed *= Math.abs(vn) > 0.45 ? -0.22 : 0.48;
@@ -8849,7 +9392,8 @@
       const animalSpdMult = aSpec ? (isEagleFlying ? 1.62 : aSpec.speedMult) : 1.0;
 
       const isImmob = !!(aSpec && aSpec.immobile);
-      const walkSpd = isImmob ? 0 : (G.inInterior ? 0.28 : 0.44) * boost * spdMult * animalSpdMult;
+      const spdBuff = (G.miniBuffs && Date.now() < G.miniBuffs.speedUntil) ? 1.78 : 1.0;
+      const walkSpd = isImmob ? 0 : (G.inInterior ? 0.28 : 0.44) * boost * spdMult * animalSpdMult * spdBuff;
       let moveX = 0, moveZ = 0;
       const cFX = -Math.sin(G.player.camYaw), cFZ = -Math.cos(G.player.camYaw), cRX = Math.cos(G.player.camYaw), cRZ = -Math.sin(G.player.camYaw);
       if (!isImmob && !G.player.carriedBy) {
@@ -8890,7 +9434,35 @@
         const iRes = PHYS.solveInterior(G.player.x, G.player.y, G.player.z, pRad, b.halfW, b.halfD, G.interiorObj.colliders || [], G.interiorObj.stairs || [], G.interiorObj.upperFloors || []);
         G.player.x = iRes.x; G.player.z = iRes.z; groundLevel = iRes.floorY;
       } else {
-        const phys = PHYS.solveExterior(G.player.x, G.player.y, G.player.z, pRad, G.staticAABBs, gatherDynamicCircles(), DATA.RAMPS, G.staticSurfaces, getRegion().roadLines, G.spiralMountains);
+        const phys = PHYS.solveExterior(G.player.x, G.player.y, G.player.z, pRad, G.staticAABBs, gatherDynamicCircles(isPlayerAntSized()), DATA.RAMPS, G.staticSurfaces, getRegion().roadLines, G.spiralMountains);
+        if (G.regionId === "miniworld" && G.miniWorldObj) {
+          const mwB = G.miniWorldObj;
+          if (mwB.rainbowBridge) {
+            const rb = mwB.rainbowBridge;
+            if (phys.x >= rb.minX && phys.x <= rb.maxX && phys.z >= rb.zStart - 0.5 && phys.z <= rb.zEnd + 0.5) {
+              const rbt = Math.max(0, Math.min(1, (phys.z - rb.zStart) / (rb.zEnd - rb.zStart)));
+              const rby = rb.yStart + rbt * (rb.yEnd - rb.yStart);
+              if (G.player.y >= rby - 1.5 && rby > phys.groundY) phys.groundY = rby;
+            }
+          }
+          if (mwB.escherStair) {
+            const es = mwB.escherStair;
+            const edx = phys.x - es.cx, edz = phys.z - es.cz, edist = Math.hypot(edx, edz);
+            if (Math.abs(edist - es.r) < 2.2) {
+              const eAng = Math.atan2(edx, edz);
+              const eNorm = eAng < 0 ? eAng + Math.PI * 2 : eAng;
+              let bestEY = -1, bestEDiff = 999;
+              for (let turn = 0; turn <= 2; turn++) {
+                const t = (eNorm + turn * Math.PI * 2) / (es.turns * Math.PI * 2);
+                if (t < -0.02 || t > 1.03) continue;
+                const ey = 0.6 + Math.max(0, Math.min(1, t)) * es.maxH;
+                const yd = Math.abs(G.player.y - ey);
+                if (yd < 2.4 && yd < bestEDiff) { bestEDiff = yd; bestEY = ey; }
+              }
+              if (bestEY > phys.groundY) phys.groundY = bestEY;
+            }
+          }
+        }
         G.player.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, phys.x));
         G.player.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, phys.z));
         groundLevel = phys.groundY;
@@ -8904,13 +9476,14 @@
         else G.player.vy -= 0.024;
         G.player.y = Math.min(135, G.player.y + G.player.vy);
       } else if (!G.player.carriedBy) {
-        G.player.vy -= (isInMoonGravity() ? 0.0046 : 0.024);
+        const isUltaLowG = !!(G.regionId === "miniworld" && G.miniWorldObj && G.miniWorldObj.ultaShrine && G.miniWorldObj.ultaShrine.active);
+        G.player.vy -= (isInMoonGravity() ? 0.0046 : isUltaLowG ? 0.0085 : 0.024);
         G.player.y += G.player.vy;
       }
 
       if (!G.player.carriedBy && G.player.y <= groundLevel) {
         if (G.player.wasAirborne && G.player.vy < -0.14) G.player.landSquash = 0.22;
-        if (G.player.wasAirborne && G.player.vy < -0.58 && G.player.animalForm !== "eagle" && !isInMoonGravity()) {
+        if (G.player.wasAirborne && G.player.vy < -0.58 && G.player.animalForm !== "eagle" && !isInMoonGravity() && G.regionId !== "miniworld" && !isPlayerAntSized()) {
           damagePlayer(Math.round((Math.abs(G.player.vy) - 0.50) * 95), "Hard Fall");
         }
         G.player.y = groundLevel; G.player.vy = 0; G.player.wasAirborne = false;
@@ -8936,7 +9509,7 @@
       if (p) {
         const hasGun = (G.player.activeWeapon !== "fists" || !!G.player.activeBioGun);
         if (G.player.danceTimer > 0) {
-          // v37.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
+          // v40.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
           const beat = frame * 0.24;
           const phaseIdx = Math.floor(G.player.danceTimer / 60) % 3;
           const legSw = Math.sin(beat) * 0.78;
@@ -8973,7 +9546,7 @@
             p.upperBody.position.y = 1.18;
           }
         } else {
-          // v37.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
+          // v40.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
           const sw = Math.sin(G.player.walkCycle) * (isSprinting ? 0.82 : 0.64) * Math.min(1.25, G.player.moveBlend);
           const idleWeight = Math.max(0, 1 - Math.min(1, G.player.moveBlend));
           const breath = Math.sin(frame * 0.068) * 0.036;
@@ -9350,7 +9923,7 @@
         let hardStop = false;
 
         // 1) Brake smoothly for walking player in front!
-        if (!G.player.inCar && !G.player.ridingDriver && !G.inInterior && G.player.y < 2.2) {
+        if (!G.player.inCar && !G.player.ridingDriver && !G.inInterior && !isPlayerAntSized() && G.player.y < 2.2) {
           const pdx = G.player.x - t.x, pdz = G.player.z - t.z;
           const fwdD = pdx * tDirX + pdz * tDirZ;
           const latD = Math.abs(pdx * (-tDirZ) + pdz * tDirX);
@@ -9364,7 +9937,8 @@
         }
 
         // 2) Brake smoothly for player's DRIVEN CAR stopped/slow in front!
-        if (!blockedAhead && G.player.inCar && !G.inInterior && G.player.y < 2.5) {
+        const pDrvTiny = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
+        if (!blockedAhead && G.player.inCar && !pDrvTiny && !G.inInterior && G.player.y < 2.5) {
           const cdx = G.player.x - t.x, cdz = G.player.z - t.z;
           const fwdD = cdx * tDirX + cdz * tDirZ;
           const latD = Math.abs(cdx * (-tDirZ) + cdz * tDirX);
@@ -9621,7 +10195,20 @@
         n.mesh.visible = nVis;
         if (!nVis) return;
 
-        if (G.player.inCar && Math.abs(G.player.speed) > 0.28 && nd < 3.4) { damageNpcGrounded(n, 100, "car", G.player.x, G.player.z, Math.abs(G.player.speed)); return; }
+        const isDrvTinyCar = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
+        if (G.player.inCar && Math.abs(G.player.speed) > 0.28) {
+          if (isDrvTinyCar && n.animalForm !== "ant_man") {
+            // Tiny Ant-Sized car gently bounces off a normal citizen's shoe — ZERO death, ZERO wanted stars, ZERO HP loss!
+            if (nd < 0.85) {
+              const bx = (G.player.x - n.x) / (nd || 0.1), bz = (G.player.z - n.z) / (nd || 0.1);
+              G.player.x = n.x + bx * 0.90; G.player.z = n.z + bz * 0.90;
+              G.player.speed *= -0.25;
+            }
+          } else if (nd < (isDrvTinyCar ? 0.95 : 3.4)) {
+            damageNpcGrounded(n, 100, "car", G.player.x, G.player.z, Math.abs(G.player.speed));
+            return;
+          }
+        }
         if (n.carriedByPlayer) return;
         if (!n.static) {
           const nsInfo = n.animalForm ? BIO.getSerum(n.animalForm) : null;
@@ -9648,7 +10235,7 @@
             }
 
             if (n.fleeTimer > 0) {
-              // === v37.0 PANIC FLEE SPRINT AWAY FROM GUNSHOTS! ===
+              // === v40.0 PANIC FLEE SPRINT AWAY FROM GUNSHOTS! ===
               n.fleeTimer--;
               const fx = n.x - (n.fleeFromX !== undefined ? n.fleeFromX : G.player.x);
               const fz = n.z - (n.fleeFromZ !== undefined ? n.fleeFromZ : G.player.z);
@@ -9683,7 +10270,7 @@
                 }
               }
             } else if (aimedAtMe) {
-              // === v37.0 SCARED HANDS-UP SURRENDER WHEN GUN POINTED AT CITIZEN! ===
+              // === v40.0 SCARED HANDS-UP SURRENDER WHEN GUN POINTED AT CITIZEN! ===
               n.handsUp = true;
               const nyBase = getExteriorGroundY(n.x, n.z);
               n.y = nyBase;
@@ -9998,20 +10585,28 @@
 
       // Animate Mysterious Portal Trees beside homes & detect proximity!
       G.nearMysteriousTree = null;
+      G.nearMysteriousInnerDoor = null;
       if (G.regionId !== "moon" && G.regionId !== "miniworld") {
         const allTrees = (G.mysteriousTrees || []).concat(G.regionId === "xyrox" ? (G.customMysteriousTrees || []) : []);
         for (let ti = 0; ti < allTrees.length; ti++) {
           const mt = allTrees[ti];
           if (mt.fireflies) mt.fireflies.rotation.y += 0.012;
           if (mt.ring) mt.ring.rotation.z += 0.025;
-          const dDoor = Math.hypot(G.player.x - mt.doorPos.x, G.player.z - mt.doorPos.z);
-          if (dDoor < (isPlayerAntSized() ? 3.2 : 5.2) && !G.player.inCar) {
-            G.nearMysteriousTree = mt;
+          if (mt.innerPortalSwirl) mt.innerPortalSwirl.rotation.z += 0.03;
+          if (!G.player.inCar) {
+            // Check if Ant-Size player has walked INSIDE the tree hollow right up to the Inner Magic Door!
+            const dInner = mt.innerDoorPos ? Math.hypot(G.player.x - mt.innerDoorPos.x, G.player.z - mt.innerDoorPos.z) : 99;
+            if (isPlayerAntSized() && dInner < 1.35) {
+              G.nearMysteriousInnerDoor = mt;
+            } else {
+              const dEntry = Math.hypot(G.player.x - mt.doorPos.x, G.player.z - mt.doorPos.z);
+              if (dEntry < (isPlayerAntSized() ? 2.4 : 4.8)) G.nearMysteriousTree = mt;
+            }
           }
         }
       }
 
-      // === v37.0 LIVE MYSTERIOUS MINIATURE JUNGLE WORLD SIMULATION (ANTS, BEES, HORSES, HUT DOOR & PROMPTS!) ===
+      // === v40.0 LIVE MYSTERIOUS MINIATURE JUNGLE WORLD SIMULATION (ANTS, BEES, HORSES, HUT DOOR & PROMPTS!) ===
       G.nearMiniCreature = null; G.nearMiniHutDoor = false; G.nearMiniHutBed = false; G.nearMiniReturn = false;
       if (G.regionId === "miniworld" && G.miniWorldObj) {
         const mw = G.miniWorldObj;
@@ -10145,11 +10740,14 @@
           bt.mesh.rotation.y = Math.atan2(bt.vx, bt.vz);
         });
 
+        // v40.0 Time-Slow Factor from the Giant Golden Hourglass of Time!
+        const timeMul = (mw.hourglass && mw.hourglass.slowMo) ? 0.24 : 1.0;
+
         // 5) ANIMATE COLOSSAL PEACEFUL GENTLE-GIANT MONSTERS (NEVER ATTACK PLAYER!)
         if (mw.gentleGiants) {
           mw.gentleGiants.forEach(gg => {
-            gg.angle += gg.speed;
-            gg.phase += 0.042;
+            gg.angle += gg.speed * timeMul;
+            gg.phase += 0.042 * timeMul;
             const nx = Math.cos(gg.angle) * gg.orbitR;
             const nz = Math.sin(gg.angle) * gg.orbitR;
             const heading = Math.atan2(nx - gg.mesh.position.x, nz - gg.mesh.position.z);
@@ -10275,6 +10873,336 @@
             if (!G.nearMiniMirror && Math.hypot(G.player.x - mp.x, G.player.z - mp.z) < 2.3) G.nearMiniMirror = mp;
           });
         }
+        // 10) === ANIMATE ALL 10 NEW v40.0 MAGICAL & MYSTERIOUS WONDERS! ===
+        // 10A. Floating Crystal Sky-Islands + Cozy Hut Ember Flicker
+        if (mw.skyIslands) {
+          mw.skyIslands.forEach(isl => {
+            isl.cry.rotation.y += 0.03 * timeMul;
+            isl.cry.position.y = 2.0 + Math.sin(frame * 0.05 + isl.phase) * 0.35;
+          });
+        }
+        if (mw.hut && mw.hut.emberFlame) {
+          mw.hut.emberFlame.rotation.y += 0.08;
+          mw.hut.emberFlame.scale.setScalar(0.88 + Math.sin(frame * 0.28) * 0.18);
+        }
+
+        // 10B. 7 Musical Singing Glow-Mushrooms (Walk or jump near to play Pentatonic Chimes!)
+        if (mw.musicalMushrooms) {
+          mw.musicalMushrooms.forEach(mm => {
+            if (mm.cd > 0) mm.cd--;
+            mm.capMat.emissiveIntensity += (0.45 - mm.capMat.emissiveIntensity) * 0.08;
+            if (mm.cd === 0 && Math.hypot(G.player.x - mm.x, G.player.z - mm.z) < 1.35) {
+              mm.cd = 42;
+              mm.capMat.emissiveIntensity = 1.9;
+              mm.cap.scale.set(1.22, 0.78, 1.22);
+              setTimeout(() => { if (mm.cap) mm.cap.scale.set(1, 1, 1); }, 180);
+              playMagicalChime(mm.freq, 0.55);
+            }
+          });
+        }
+
+        // 10C. Giant Golden Hourglass Flip Animation + Secret Cave Waterfall + Openable Treasure Chest
+        if (mw.hourglass) {
+          mw.hourglass.curFlip += (mw.hourglass.targetFlip - mw.hourglass.curFlip) * 0.12;
+          mw.hourglass.body.rotation.z = mw.hourglass.curFlip;
+          mw.hourglass.body.rotation.y += 0.008 * timeMul;
+        }
+        if (mw.waterfall && mw.waterfall.tex) {
+          mw.waterfall.tex.offset.y += 0.018 * timeMul;
+        }
+        if (mw.treasureChest) {
+          const tc = mw.treasureChest;
+          const tAng = tc.opened ? -1.45 : 0;
+          tc.lidAng += (tAng - tc.lidAng) * 0.14;
+          tc.lidPivot.rotation.x = tc.lidAng;
+          if (tc.glow) tc.glow.scale.setScalar(tc.opened ? 0.01 : (0.9 + Math.sin(frame * 0.12) * 0.2));
+        }
+
+        // 10D. Whispering Face Tree Glow Pulse + Lantern Mood Ring Rotation
+        if (mw.faceTree && mw.faceTree.mouth) {
+          mw.faceTree.mouth.scale.y = 0.8 + Math.abs(Math.sin(frame * 0.06)) * 0.55;
+        }
+        if (mw.lanternCircle && mw.lanternCircle.ring) {
+          mw.lanternCircle.ring.rotation.z += 0.02 * timeMul;
+        }
+
+        // 10E. Floating Giant Iridescent Soap Bubbles (Pop & Upward Boost!)
+        if (mw.giantBubbles) {
+          mw.giantBubbles.forEach(bb => {
+            if (bb.respCd > 0) {
+              bb.respCd--;
+              if (bb.respCd === 0) { bb.y = 1.1; bb.mesh.visible = true; }
+              return;
+            }
+            bb.y += 0.028 * timeMul;
+            bb.phase += 0.03 * timeMul;
+            if (bb.y > 16.5) bb.y = 1.1;
+            const bx = bb.x + Math.sin(bb.phase) * 0.8, bz = bb.z + Math.cos(bb.phase) * 0.8;
+            bb.mesh.position.set(bx, bb.y, bz);
+            const distB = Math.hypot(G.player.x - bx, G.player.z - bz);
+            if (distB < bb.r + 0.55 && Math.abs(G.player.y - bb.y) < bb.r + 0.65) {
+              bb.mesh.visible = false;
+              bb.respCd = 160;
+              playMagicalChime(987.77, 0.25);
+              if (!G.miniMount) G.player.vy = 0.36;
+              for (let k = 0; k < 6; k++) {
+                const sp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: k % 2 === 0 ? 0x38bdf8 : 0xf472b6 }));
+                sp.position.set(bx, bb.y, bz); G.exteriorGroup.add(sp);
+                G.particles.push({ mesh: sp, vx: (Math.random() - 0.5) * 0.22, vy: Math.random() * 0.22, vz: (Math.random() - 0.5) * 0.22, life: 20, shrink: true });
+              }
+            }
+          });
+        }
+
+        // 10F. Fluttering Giant Enchanted Butterfly Swarm
+        if (mw.butterflies) {
+          mw.butterflies.forEach(bf => {
+            bf.angle += bf.speed * timeMul;
+            bf.phase += 0.22 * timeMul;
+            const bx = Math.cos(bf.angle) * bf.r, bz = Math.sin(bf.angle) * bf.r;
+            const by = bf.baseY + Math.sin(bf.phase * 0.35) * 1.1;
+            bf.mesh.rotation.y = Math.atan2(bx - bf.mesh.position.x, bz - bf.mesh.position.z);
+            bf.mesh.position.set(bx, by, bz);
+            const flap = Math.sin(bf.phase * 2.2) * 0.88;
+            if (bf.mesh.userData.wL) { bf.mesh.userData.wL.rotation.z = flap; bf.mesh.userData.wR.rotation.z = -flap; }
+          });
+        }
+
+        // 10G. Giant Glowing Dandelion Puffball Seed Launchers
+        if (mw.dandelions) {
+          mw.dandelions.forEach(dn => {
+            if (dn.cd > 0) dn.cd--;
+            if (dn.cd === 0 && Math.hypot(G.player.x - dn.x, G.player.z - dn.z) < 4.8) {
+              dn.cd = 95;
+              playMagicalChime(1174.66, 0.35);
+              for (let s = 0; s < 10; s++) {
+                const sm = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+                sm.position.set(dn.x + (Math.random() - 0.5) * 2.5, 11.2, dn.z + (Math.random() - 0.5) * 2.5);
+                G.exteriorGroup.add(sm);
+                G.particles.push({ mesh: sm, vx: (Math.random() - 0.5) * 0.14, vy: -0.025 + Math.random() * 0.04, vz: (Math.random() - 0.5) * 0.14, life: 95, shrink: false });
+              }
+            }
+          });
+        }
+
+        // 10I. === ANIMATE ALL 11 NEW v40.0 SURREAL "ULTA-PULTA" WONDERS & GLARE! ===
+        const ultaOn = !!(mw.ultaShrine && mw.ultaShrine.active);
+        if (mw.godRays) {
+          mw.godRays.forEach(gr => {
+            gr.mat.opacity = gr.baseOp * (0.75 + Math.sin(frame * 0.025 + gr.phase) * 0.35) * (ultaOn ? 1.45 : 1.0);
+          });
+        }
+        if (mw.upsideDownForest) {
+          mw.upsideDownForest.forEach(uf => {
+            uf.group.position.y = uf.baseY + Math.sin(frame * 0.022 * timeMul + uf.phase) * (ultaOn ? 1.8 : 0.85);
+            uf.group.rotation.y += 0.0018 * timeMul;
+          });
+        }
+        if (mw.upsideDownHouse) {
+          mw.upsideDownHouse.group.position.y = mw.upsideDownHouse.baseY + Math.sin(frame * 0.028 * timeMul) * (ultaOn ? 1.6 : 0.75);
+          mw.upsideDownHouse.orbitFurniture.rotation.y += 0.012 * timeMul * (ultaOn ? 2.0 : 1.0);
+          mw.upsideDownHouse.orbitFurniture.rotation.z = Math.sin(frame * 0.02) * 0.14;
+        }
+        if (mw.reverseWaterfall) {
+          const rw = mw.reverseWaterfall;
+          rw.tex.offset.y -= 0.028 * timeMul;
+          if (Math.hypot(G.player.x - rw.x, G.player.z - rw.z) < rw.r && G.player.y < rw.topY) {
+            if (G.miniMount && G.miniMount.type === "bee") {
+              G.miniMount.y = Math.min(rw.topY + 1.5, G.miniMount.y + 0.25);
+            } else if (!G.miniMount) {
+              G.player.vy = Math.min(0.28, (G.player.vy || 0) + 0.055);
+            }
+          }
+        }
+        if (mw.rubikCube) {
+          const rc = mw.rubikCube;
+          if (rc.cd > 0) rc.cd--;
+          const spR = (rc.scrambleT > 0) ? 0.14 : 0.008 * timeMul;
+          if (rc.scrambleT > 0) rc.scrambleT--;
+          rc.pivot.rotation.y += spR;
+          rc.pivot.rotation.x = Math.sin(frame * 0.016) * 0.35;
+          rc.layers[0].rotation.y += spR * 1.8;
+          rc.layers[2].rotation.y -= spR * 2.1;
+          rc.pivot.position.y = 14.5 + Math.sin(frame * 0.03) * 1.1;
+        }
+        if (mw.chessPieces) {
+          mw.chessPieces.forEach(cp => {
+            cp.timer--;
+            if (cp.timer <= 0) {
+              cp.timer = 140 + Math.floor(Math.random() * 140);
+              const sqX = (Math.floor(Math.random() * 6) - 2.5) * 2.75;
+              const sqZ = (Math.floor(Math.random() * 6) - 2.5) * 2.75;
+              cp.targetX = cp.baseX + sqX;
+              cp.targetZ = cp.baseZ + sqZ;
+            }
+            cp.curX += (cp.targetX - cp.curX) * 0.025 * timeMul;
+            cp.curZ += (cp.targetZ - cp.curZ) * 0.025 * timeMul;
+            const movingC = Math.hypot(cp.targetX - cp.curX, cp.targetZ - cp.curZ) > 0.2;
+            const hoverC = movingC ? (1.2 + Math.sin(frame * 0.12 + cp.phase) * 0.35) : (0.65 + Math.sin(frame * 0.05 + cp.phase) * 0.12);
+            cp.mesh.position.set(cp.curX, hoverC, cp.curZ);
+            if (movingC) cp.mesh.rotation.y += 0.04 * timeMul;
+          });
+        }
+        if (mw.skyWhale) {
+          const sw = mw.skyWhale;
+          sw.angle += sw.speed * timeMul;
+          sw.phase += 0.045 * timeMul;
+          const wx = Math.cos(sw.angle) * sw.orbitR;
+          const wz = Math.sin(sw.angle) * sw.orbitR;
+          const wy = sw.baseY + Math.sin(sw.phase * 0.5) * 4.5;
+          const wHead = Math.atan2(wx - sw.mesh.position.x, wz - sw.mesh.position.z);
+          sw.mesh.position.set(wx, wy, wz);
+          sw.mesh.rotation.y = lerpShortAngle(sw.mesh.rotation.y, wHead, 0.04);
+          if (sw.mesh.userData.tailPiv) sw.mesh.userData.tailPiv.rotation.x = Math.sin(sw.phase * 1.4) * 0.32;
+          if (sw.mesh.userData.finL) {
+            sw.mesh.userData.finL.rotation.z = -0.18 + Math.sin(sw.phase) * 0.22;
+            sw.mesh.userData.finR.rotation.z =  0.18 - Math.sin(sw.phase) * 0.22;
+          }
+        }
+        if (mw.prismStargate) {
+          const sg = mw.prismStargate;
+          if (sg.boostCd > 0) sg.boostCd--;
+          sg.r1.rotation.z += 0.022 * timeMul;
+          sg.r2.rotation.x += 0.028 * timeMul; sg.r2.rotation.y -= 0.018 * timeMul;
+          sg.r3.rotation.y += 0.036 * timeMul;
+          if (sg.boostCd === 0 && Math.hypot(G.player.x - sg.x, G.player.z - sg.z) < 4.5 && Math.abs(G.player.y - sg.y) < 4.8) {
+            sg.boostCd = 95;
+            playSFX("vortex");
+            playMagicalChime(1046.5, 0.6);
+            if (G.miniMount) {
+              G.miniMount.x += Math.sin(G.miniMount.rotY || 0) * 8.5;
+              G.miniMount.z += Math.cos(G.miniMount.rotY || 0) * 8.5;
+            } else {
+              G.player.vy = 0.45;
+            }
+            toast("COSMIC PRISM STARGATE WARP BOOST!!");
+          }
+        }
+        if (mw.harpStrings) {
+          mw.harpStrings.forEach(hs => {
+            if (hs.cd > 0) hs.cd--;
+            hs.mesh.scale.x += (1.0 - hs.mesh.scale.x) * 0.15;
+            if (hs.cd === 0 && Math.hypot(G.player.x - hs.wx, G.player.z - hs.wz) < 2.2) {
+              hs.cd = 32;
+              hs.mesh.scale.x = 3.2;
+              playMagicalChime(hs.freq, 0.72);
+            }
+          });
+        }
+        if (mw.ultaShrine) {
+          mw.ultaShrine.pyr.rotation.y += (ultaOn ? 0.08 : 0.02) * timeMul;
+          mw.ultaShrine.pyr.position.y = 4.2 + Math.sin(frame * 0.06) * 0.55;
+          mw.ultaShrine.ring.rotation.z -= (ultaOn ? 0.06 : 0.018);
+          mw.ultaShrine.ring.rotation.x = Math.PI / 2 + Math.sin(frame * 0.04) * (ultaOn ? 0.55 : 0.12);
+        }
+        if (mw.lolliPops) {
+          mw.lolliPops.forEach(lp => { lp.head.rotation.y += 0.014 * timeMul; });
+        }
+
+        // 10J. === v40.0 ANIMATE FERRIS WHEEL, SWING, MAGIC CARPET, SHOCKWAVES & DETECT ALL INTERACTIVE WONDERS! ===
+        if (mw.ferrisWheel) {
+          mw.ferrisWheel.angle += 0.0085 * timeMul;
+          mw.ferrisWheel.wheelPivot.rotation.z = mw.ferrisWheel.angle;
+          mw.ferrisWheel.gondolas.forEach(gd => { gd.group.rotation.z = -mw.ferrisWheel.angle; });
+        }
+        if (mw.magicSwing && (!G.miniActivity || G.miniActivity.type !== "swing")) {
+          mw.magicSwing.ang = Math.sin(frame * 0.025 * timeMul) * 0.14;
+          mw.magicSwing.pivot.rotation.x = mw.magicSwing.ang;
+        }
+        if (mw.magicCarpet && G.miniMount !== mw.magicCarpet) {
+          mw.magicCarpet.y = 0.45 + Math.sin(frame * 0.06) * 0.16;
+          mw.magicCarpet.mesh.position.set(mw.magicCarpet.x, mw.magicCarpet.y, mw.magicCarpet.z);
+          mw.magicCarpet.mesh.rotation.set(Math.sin(frame * 0.04) * 0.06, mw.magicCarpet.rotY, Math.cos(frame * 0.04) * 0.06);
+          if (!G.miniMount && !G.nearMiniCreature && Math.hypot(G.player.x - mw.magicCarpet.x, G.player.z - mw.magicCarpet.z) < 2.6) {
+            G.nearMiniCreature = mw.magicCarpet;
+          }
+        }
+        if (mw.pocketWatch) {
+          if (mw.pocketWatch.cd > 0) mw.pocketWatch.cd--;
+          if (mw.pocketWatch.spinBoost > 0) {
+            mw.pocketWatch.spinBoost--;
+            mw.pocketWatch.secHand.rotation.y -= 0.45;
+            mw.pocketWatch.minHand.rotation.y -= 0.18;
+            mw.pocketWatch.hourHand.rotation.y -= 0.08;
+          }
+        }
+        if (mw.giantTeacup && mw.giantTeacup.cd > 0) mw.giantTeacup.cd--;
+        if (mw.pondLotus && mw.pondLotus.cd > 0) mw.pondLotus.cd--;
+        if (mw.chessBoardCenter && mw.chessBoardCenter.cd > 0) mw.chessBoardCenter.cd--;
+        if (mw.petalCannon && mw.petalCannon.cd > 0) mw.petalCannon.cd--;
+        if (mw.fishingPier && mw.fishingPier.cd > 0) mw.fishingPier.cd--;
+        if (mw.lolliPops) mw.lolliPops.forEach(lp => { if (lp.cd > 0) lp.cd--; });
+        if (mw.gentleGiants) mw.gentleGiants.forEach(gg => { if (gg.greetCd > 0) gg.greetCd--; });
+        if (mw.chessPieces) {
+          mw.chessPieces.forEach(cp => {
+            if (cp.leapBoost > 0) {
+              cp.leapBoost--;
+              cp.mesh.position.y = 0.65 + Math.sin((cp.leapBoost / 38) * Math.PI) * 5.2;
+            }
+          });
+        }
+
+        // Expanding Crystal Symphony 3D Shockwave Rings
+        if (G.miniShockwaves && G.miniShockwaves.length) {
+          G.miniShockwaves.forEach(sw => {
+            sw.life--;
+            sw.scale += 0.62;
+            sw.mesh.scale.setScalar(sw.scale);
+            sw.mesh.material.opacity = Math.max(0, (sw.life / 68) * 0.85);
+            if (sw.life <= 0) G.exteriorGroup.remove(sw.mesh);
+          });
+          G.miniShockwaves = G.miniShockwaves.filter(sw => sw.life > 0);
+        }
+
+        // Proximity detection for ALL 6 New Rides/Activities + ALL 9 Newly Interactive Existing Landmarks!
+        G.nearMiniFerris = !!(mw.ferrisWheel && Math.hypot(G.player.x - mw.ferrisWheel.boardX, G.player.z - mw.ferrisWheel.boardZ) < 3.6);
+        G.nearMiniSwing  = !!(mw.magicSwing && Math.hypot(G.player.x - mw.magicSwing.boardX, G.player.z - mw.magicSwing.boardZ) < 3.4);
+        G.nearMiniSlide  = !!(mw.rainbowSlide && Math.hypot(G.player.x - mw.rainbowSlide.entryX, G.player.z - mw.rainbowSlide.entryZ) < 3.4);
+        G.nearMiniCannon = !!(mw.petalCannon && Math.hypot(G.player.x - mw.petalCannon.x, G.player.z - mw.petalCannon.z) < 4.4);
+        G.nearMiniFishing = !!(mw.fishingPier && Math.hypot(G.player.x - mw.fishingPier.x, G.player.z - mw.fishingPier.z) < 2.8);
+        G.nearMiniSpire  = !!(mw.spire && Math.hypot(G.player.x - mw.spire.x, G.player.z - mw.spire.z) < 8.6);
+        G.nearMiniWatch  = !!(mw.pocketWatch && Math.hypot(G.player.x - mw.pocketWatch.x, G.player.z - mw.pocketWatch.z) < 6.8);
+        G.nearMiniTeacup = !!(mw.giantTeacup && Math.hypot(G.player.x - mw.giantTeacup.x, G.player.z - mw.giantTeacup.z) < 5.6);
+        G.nearMiniChess  = !!(mw.chessBoardCenter && Math.hypot(G.player.x - mw.chessBoardCenter.x, G.player.z - mw.chessBoardCenter.z) < 11.8);
+        G.nearMiniLotus  = !!(mw.pondLotus && Math.hypot(G.player.x - mw.pondLotus.x, G.player.z - mw.pondLotus.z) < 3.4);
+        G.nearMiniFruit  = null;
+        if (mw.giantFruits) {
+          for (let fi = 0; fi < mw.giantFruits.length; fi++) {
+            const fr = mw.giantFruits[fi];
+            if (Math.hypot(G.player.x - fr.x, G.player.z - fr.z) < 7.8) { G.nearMiniFruit = fr; break; }
+          }
+        }
+        G.nearMiniDandelion = null;
+        if (mw.dandelions) {
+          for (let di = 0; di < mw.dandelions.length; di++) {
+            if (Math.hypot(G.player.x - mw.dandelions[di].x, G.player.z - mw.dandelions[di].z) < 3.6) { G.nearMiniDandelion = mw.dandelions[di]; break; }
+          }
+        }
+        G.nearMiniLollipop = null;
+        if (mw.lolliPops) {
+          for (let li = 0; li < mw.lolliPops.length; li++) {
+            if (Math.hypot(G.player.x - mw.lolliPops[li].x, G.player.z - mw.lolliPops[li].z) < 3.6) { G.nearMiniLollipop = mw.lolliPops[li]; break; }
+          }
+        }
+        G.nearMiniGiant = null;
+        if (mw.gentleGiants) {
+          for (let gi = 0; gi < mw.gentleGiants.length; gi++) {
+            const gg = mw.gentleGiants[gi];
+            if (gg.type !== "jelly" && Math.hypot(G.player.x - gg.mesh.position.x, G.player.z - gg.mesh.position.z) < 13.5) {
+              G.nearMiniGiant = gg; break;
+            }
+          }
+        }
+
+        G.nearMiniRubik = !!(mw.rubikCube && Math.hypot(G.player.x - mw.rubikCube.x, G.player.z - mw.rubikCube.z) < 6.0);
+        G.nearMiniUlta  = !!(mw.ultaShrine && Math.hypot(G.player.x - mw.ultaShrine.x, G.player.z - mw.ultaShrine.z) < 5.5);
+
+        // 10H. Proximity checks for Hourglass, Crystal Cave Treasure Chest, Whispering Face Tree & Lantern Mood Circle!
+        G.nearMiniHourglass = !!(mw.hourglass && Math.hypot(G.player.x - mw.hourglass.x, G.player.z - mw.hourglass.z) < 5.0);
+        G.nearMiniChest     = !!(mw.treasureChest && !mw.treasureChest.opened && Math.hypot(G.player.x - mw.treasureChest.x, G.player.z - mw.treasureChest.z) < 2.6);
+        G.nearMiniFaceTree  = !!(mw.faceTree && Math.hypot(G.player.x - mw.faceTree.x, G.player.z - mw.faceTree.z) < 5.0);
+        G.nearMiniLanterns  = !!(mw.lanternCircle && Math.hypot(G.player.x - mw.lanternCircle.x, G.player.z - mw.lanternCircle.z) < 3.0);
+
         if (Math.hypot(G.player.x - mw.retPos.x, G.player.z - mw.retPos.z) < 2.1) G.nearMiniReturn = true;
         if (Math.hypot(G.player.x - mw.hut.bedPos.x, G.player.z - mw.hut.bedPos.z) < 1.15) G.nearMiniHutBed = true;
         if (Math.hypot(G.player.x - mw.hut.doorPos.x, G.player.z - mw.hut.doorPos.z) < 1.55) G.nearMiniHutDoor = true;
@@ -10363,9 +11291,77 @@
       } else if (G.nearCarryBaby && !G.carriedBaby) {
         prEl.innerHTML = `<span class="svg-ico">${ICO.baby}</span> PICK UP &amp; CARRY BABY: ${G.nearCarryBaby.label}`;
         prEl.style.display = "inline-flex";
+      } else if (G.nearMysteriousInnerDoor) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.interact}</span> TAP ACT: OPEN INNER MAGIC DOOR -> MYSTERIOUS WORLD!`;
+        prEl.style.display = "inline-flex";
       } else if (G.nearMysteriousTree) {
         const antOk = isPlayerAntSized();
-        prEl.innerHTML = `<span class="svg-ico">${ICO.interact}</span> ${antOk ? "TAP ACT: ENTER MYSTERIOUS MINIATURE WORLD!" : "TINY TREE DOOR — DRINK ANT-SIZE AT HQ LABS FIRST!"}`;
+        prEl.innerHTML = `<span class="svg-ico">${ICO.interact}</span> ${antOk ? "WALK INSIDE TREE HOLLOW -> OPEN INNER MAGIC DOOR!" : "TINY TREE HOLLOW — DRINK ANT-SIZE AT HQ LABS FIRST!"}`;
+        prEl.style.display = "inline-flex";
+      } else if (G.miniActivity) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.exit}</span> TAP ACT / DISMOUNT: HOP OFF RIDE`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniFerris) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: RIDE ENCHANTED FAIRY FERRIS WHEEL!`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniSwing) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: RIDE GIANT GLOWING MAGIC SWING!`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniSlide) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: SLIDE DOWN RAINBOW CRYSTAL WATER-SLIDE!`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniCannon) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.rocket}</span> TAP ACT: LAUNCH FROM FLOWER-PETAL SKY CANNON!`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniFishing) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: CAST MAGICAL FISHING LINE (+$$$ CATCH!)`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniSpire) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: UNLEASH OBELISK CRYSTAL SYMPHONY!`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniWatch) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.interact}</span> TAP ACT: WIND GIANT POCKET WATCH (TIME SPIN +$1,000!)`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniTeacup) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.flask}</span> TAP ACT: SIP FAIRY NECTAR TEA (HEAL + SPEED/JUMP!)`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniChess) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: COMMAND WIZARD'S CHESS GAMBIT (+$1,500!)`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniDandelion) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.up}</span> TAP ACT: GRAB DANDELION PARACHUTE & GLIDE!`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniLollipop) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: TASTE GIANT LOLLIPOP (SUGAR RUSH!)`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniLotus) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: MAKE A MAGICAL LOTUS WISH!`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniFruit) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: TASTE ${G.nearMiniFruit.name.toUpperCase()} (MAGICAL BUFF!)`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniGiant) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.multi}</span> TAP ACT: GREET ${G.nearMiniGiant.name.toUpperCase()} (TITAN BLESSING!)`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniUlta) {
+        const uAct = G.miniWorldObj && G.miniWorldObj.ultaShrine && G.miniWorldObj.ultaShrine.active;
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: ${uAct ? "STOP ULTA-PULTA REALITY SURGE" : "ACTIVATE ULTA-PULTA REALITY SURGE!"}`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniRubik) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.interact}</span> TAP ACT: SCRAMBLE COSMIC MAGIC CUBE (+$2,500!)`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniChest) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.star}</span> TAP ACT: OPEN FAIRY TREASURE CHEST (+$5,000!)`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniHourglass) {
+        const isSl = G.miniWorldObj && G.miniWorldObj.hourglass && G.miniWorldObj.hourglass.slowMo;
+        prEl.innerHTML = `<span class="svg-ico">${ICO.interact}</span> TAP ACT: ${isSl ? "RESTORE NORMAL TIME" : "FLIP HOURGLASS (MYSTIC SLOW-MO!)"}`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniFaceTree) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.multi}</span> TAP ACT: TALK TO WHISPERING GUARDIAN TREE`;
+        prEl.style.display = "inline-flex";
+      } else if (G.nearMiniLanterns) {
+        prEl.innerHTML = `<span class="svg-ico">${ICO.light}</span> TAP ACT: SHIFT MAGICAL SKY ATMOSPHERE!`;
         prEl.style.display = "inline-flex";
       } else if (G.nearMiniReturn) {
         prEl.innerHTML = `<span class="svg-ico">${ICO.exit}</span> TAP ACT: RETURN THROUGH VORTEX -> HOME TREE`;
@@ -10384,7 +11380,7 @@
         prEl.innerHTML = `<span class="svg-ico">${ICO.home}</span> TAP ACT: ${isO ? "CLOSE SURVIVAL HUT DOOR" : "OPEN SURVIVAL HUT DOOR"}`;
         prEl.style.display = "inline-flex";
       } else if (G.nearMiniCreature && !G.miniMount) {
-        const cVerb = G.nearMiniCreature.type === "bee" ? "FLY ON" : "RIDE";
+        const cVerb = (G.nearMiniCreature.type === "bee" || G.nearMiniCreature.type === "carpet") ? "FLY ON" : "RIDE";
         prEl.innerHTML = `<span class="svg-ico">${ICO.interact}</span> TAP CAR / ACT: ${cVerb} ${G.nearMiniCreature.name.toUpperCase()}`;
         prEl.style.display = "inline-flex";
       } else if (G.regionId === "moon" && G.moonObj && Math.hypot(G.player.x - G.moonObj.returnPos.x, G.player.z - G.moonObj.returnPos.z) < 9.5) {
@@ -10402,7 +11398,7 @@
       else { prEl.style.display = "none"; }
     }
 
-    // 3D Camera (v37.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
+    // 3D Camera (v40.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
     const camMorph = getPlayerMorphSpec();
     const isTinyCarCam = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
     const isAntCam = (isTinyCarCam || G.player.animalForm === "ant_man");
@@ -10430,7 +11426,7 @@
       G.camera.position.lerp(G._camTargetVec, 0.08);
       G.camera.lookAt(bRef.x, G.player.y + 0.55, bRef.z - 0.6);
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // === v37.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
+      // === v40.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
       const dSpec = G.player._rideSpec || DATA.VEHICLES[0];
       const rx = (G.player._rideBaseX !== undefined) ? G.player._rideBaseX : G.player.x;
       const ry = (G.player._rideBaseY !== undefined) ? G.player._rideBaseY : G.player.y;
@@ -10598,7 +11594,7 @@
         }
       }
 
-      // === v37.0 LIVE 3D BRAKE & GAS PEDALS + ANIMATED DRIVER FOOT PRESSING THEM! ===
+      // === v40.0 LIVE 3D BRAKE & GAS PEDALS + ANIMATED DRIVER FOOT PRESSING THEM! ===
       const pressingGas   = !!(G.keys["w"] || G.keys["arrowup"] || G.touchCar.gas);
       const pressingBrake = !!(G.keys["s"] || G.keys["arrowdown"] || G.touchCar.brake || G.touchCar.drift);
       if (ckUd.gasPedalPivot) {
@@ -10670,11 +11666,14 @@
       G.camShake = 0;
     }
 
+    if (G.regionId === "miniworld" && G.miniWorldObj && G.miniWorldObj.ultaShrine && G.miniWorldObj.ultaShrine.active && !G.animSeq) {
+      G.camera.rotation.z += Math.sin(frame * 0.025) * 0.055;
+    }
     if (G.skyDome) G.skyDome.position.copy(G.camera.position);
     if (G.isMobileDevice && G.renderer.shadowMap.enabled && frame % 2 === 0) G.renderer.shadowMap.needsUpdate = true;
     G.renderer.render(G.scene, G.camera);
 
-    // === v37.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
+    // === v40.0 DR. DRIVING LIVE 3D REAR-VIEW MIRROR RENDER PASS (Zero GPU cost when toggled OFF!) ===
     if (showCockpit && G.player.rearMirrorOn && G.rearCam && G.player.inCar && G.player.inCar.cat !== "air") {
       const rmEl = document.getElementById("rearMirrorFrame");
       if (rmEl && rmEl.style.display !== "none") {
@@ -10717,7 +11716,7 @@
       }
     }
 
-    // v37.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
+    // v40.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
     if (mctx && frame % 3 === 0) {
       const mw = miniCanvas.width, mh = miniCanvas.height;
       const nav = getActiveNavTheme();
@@ -10832,7 +11831,7 @@
     try {
       init3DScene();
     } catch (err) {
-      console.error("Xyrox v37.0 init3DScene error:", err);
+      console.error("Xyrox v40.0 init3DScene error:", err);
       const ltxt = document.getElementById("introLoadText");
       if (ltxt) {
         ltxt.style.color = "#fca5a5";

@@ -817,6 +817,7 @@ window.XyroxBioMorph = (function() {
         );
         antRing.rotation.x = -Math.PI / 2; antRing.position.y = 0.03;
         grp.add(antRing);
+        grp.userData.antRing = antRing;
       }
       labelY = isAnt ? 0.92 : 3.15;
     } else if (animalId === "baby_form") {

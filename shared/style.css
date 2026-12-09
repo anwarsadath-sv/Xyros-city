@@ -1194,3 +1194,211 @@ input[type="range"] {
   #prTitle { font-size: 10.5px; }
   #prSub { font-size: 9.5px; }
 }
+
+/* ============================================================
+   v27.0 ROMANTIC CO-SLEEP MOOD OVERLAY & POSTURE STYLING
+   ============================================================ */
+#romanticVignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 78;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  background: radial-gradient(circle at 50% 50%, rgba(244, 63, 94, 0.0) 36%, rgba(190, 24, 93, 0.34) 78%, rgba(88, 28, 135, 0.62) 100%);
+}
+#romanticVignette.active {
+  opacity: 1;
+  animation: romPulse 3.2s ease-in-out infinite;
+}
+@keyframes romPulse {
+  0%, 100% { filter: brightness(0.95); }
+  50% { filter: brightness(1.22); }
+}
+.posture-btn.romantic {
+  background: linear-gradient(135deg, #ec4899, #e11d48);
+  color: #fff;
+  border: 1.5px solid #fbcfe8;
+  box-shadow: 0 0 18px rgba(236, 72, 153, 0.55);
+}
+.posture-btn.romantic.on {
+  background: linear-gradient(135deg, #be123c, #9333ea);
+  box-shadow: 0 0 24px rgba(244, 63, 94, 0.85);
+}
+
+/* ============================================================
+   v28.0 PROMINENT PLAYER LIFE BAR, DAMAGE FLASH & WASTED OVERLAY
+   ============================================================ */
+.life-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 3px 0 4px;
+}
+.life-heart {
+  color: #f43f5e;
+  font-size: 11px;
+  line-height: 1;
+  text-shadow: 0 0 8px rgba(244, 63, 94, 0.75);
+}
+.life-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.life-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+  transition: width 0.22s ease, background 0.25s ease;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.55);
+}
+.life-fill.mid { background: linear-gradient(90deg, #f59e0b, #facc15); box-shadow: 0 0 8px rgba(250, 204, 21, 0.6); }
+.life-fill.low { background: linear-gradient(90deg, #dc2626, #f43f5e); box-shadow: 0 0 12px rgba(239, 68, 68, 0.9); animation: lowHpPulse 0.8s ease-in-out infinite; }
+@keyframes lowHpPulse { 0%, 100% { filter: brightness(0.9); } 50% { filter: brightness(1.35); } }
+.life-num {
+  font-size: 10px;
+  font-weight: 900;
+  color: #4ade80;
+  min-width: 22px;
+  text-align: right;
+}
+
+#damageFlash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1480;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  background: radial-gradient(circle at 50% 50%, rgba(220, 38, 38, 0.0) 42%, rgba(220, 38, 38, 0.58) 100%);
+}
+#wastedOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1650;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(circle at 50% 50%, rgba(45, 6, 12, 0.72), rgba(7, 2, 5, 0.94));
+  backdrop-filter: blur(5px) grayscale(0.55);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+#wastedOverlay.show { opacity: 1; pointer-events: auto; }
+.wasted-title {
+  font-size: clamp(36px, 8vw, 68px);
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: #ef4444;
+  text-shadow: 0 0 28px rgba(239, 68, 68, 0.85), 0 4px 0 #450a0a;
+}
+.wasted-sub {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 0 18px;
+}
+.wasted-fee {
+  font-size: 12px;
+  font-weight: 900;
+  color: #facc15;
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #facc15;
+}
+
+/* ============================================================
+   v29.0 DEDICATED TACTICAL GUN SCOPE OVERLAY & SCOPE BUTTON
+   ============================================================ */
+.pro-btn.scope-btn {
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(6, 78, 110, 0.95));
+  border: 1.5px solid #38bdf8;
+  color: #e0f2fe;
+}
+.pro-btn.scope-btn.active {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  border-color: #fef08a;
+  color: #fff;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.85);
+}
+#scopeOverlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 85;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 27%, rgba(2,6,18,0.58) 44%, rgba(2,4,12,0.94) 64%);
+}
+#scopeOverlay.open { display: flex; }
+.scope-ring {
+  position: relative;
+  width: min(62vmin, 340px);
+  height: min(62vmin, 340px);
+  border-radius: 50%;
+  border: 2.5px solid rgba(56, 189, 248, 0.78);
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.25), inset 0 0 22px rgba(0, 0, 0, 0.55);
+  transition: transform 0.08s ease-out;
+}
+.scope-ring.kick { transform: scale(1.12); }
+.scope-line-h {
+  position: absolute;
+  top: 50%; left: 0; right: 0; height: 1.5px;
+  background: linear-gradient(90deg, rgba(56,189,248,0.85) 0%, rgba(56,189,248,0.22) 44%, transparent 48%, transparent 52%, rgba(56,189,248,0.22) 56%, rgba(56,189,248,0.85) 100%);
+  transform: translateY(-50%);
+}
+.scope-line-v {
+  position: absolute;
+  left: 50%; top: 0; bottom: 0; width: 1.5px;
+  background: linear-gradient(180deg, rgba(56,189,248,0.85) 0%, rgba(56,189,248,0.22) 44%, transparent 48%, transparent 52%, rgba(56,189,248,0.22) 56%, rgba(56,189,248,0.85) 100%);
+  transform: translateX(-50%);
+}
+.scope-dot {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444, 0 0 4px #fef08a;
+  transform: translate(-50%, -50%);
+}
+.scope-ticks-h {
+  position: absolute;
+  top: 50%; left: 26%; right: 26%; height: 10px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(90deg, rgba(250,204,21,0.75) 0 1.5px, transparent 1.5px 18px);
+  opacity: 0.65;
+}
+.scope-ticks-v {
+  position: absolute;
+  left: 50%; top: 26%; bottom: 26%; width: 10px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(180deg, rgba(250,204,21,0.75) 0 1.5px, transparent 1.5px 18px);
+  opacity: 0.65;
+}
+.scope-hud-tag {
+  position: fixed;
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: rgba(6, 15, 32, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #38bdf8;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}

@@ -735,7 +735,7 @@ window.XyroxArch3D = (function() {
         bGrp.add(ns, lStem, lShade);
       });
       bGrp.add(frame, matt, blanket, pil1, pil2, headb); bGrp.position.set(bx, baseY, bz); bGrp.rotation.y = rotY; grp.add(bGrp);
-      hotspots.push({ type: "bed", label, x: bx, y: baseY, z: bz, bedY: baseY + 1.78, rotY, doubleBed: true });
+      hotspots.push({ type: "bed", label, x: bx, y: baseY, z: bz, bedY: baseY + 2.04, rotY, doubleBed: true });
       colliders.push({ minX: bx - 3.0, maxX: bx + 3.0, minZ: bz - 3.7, maxZ: bz + 3.7, minY: baseY, maxY: baseY + 2.8 });
     }
 

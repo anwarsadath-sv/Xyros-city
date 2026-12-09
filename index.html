@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v26.1 Wardrobe Studio, Pro GPS Nav & Ultra Graphics</title>
+  <title>Welcome to Anwar's Xyrox City &amp; Hyper City — v29.0 Wardrobe Studio, Pro GPS Nav & Ultra Graphics</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="shared/style.css?v=26.1">
+  <link rel="stylesheet" href="shared/style.css?v=29.0">
 </head>
 <body>
   <div id="introOverlay">
     <div class="intro-top-bar">
       <span class="studio-tag">PUBLIC CITIZEN EDITION</span>
-      <span class="studio-tag gold">GTA CHUNK STREAMING + HYPER CITY v26.1 WARDROBE STUDIO • PRO GPS RADAR • v26.1 MP BIO-GUN FIX • CO-OP PASSENGER RIDE VIEW • 60 FPS TURBO</span>
+      <span class="studio-tag gold">GTA CHUNK STREAMING + HYPER CITY v29.0 WARDROBE STUDIO • PRO GPS RADAR • v29.0 GTA DAMAGE & FIRE • NPC FIGHT-BACK • BUSTED • TACTICAL SCOPE</span>
     </div>
     <div class="intro-center">
       <div class="intro-title">Welcome to Anwar's Xyrox City</div>
@@ -119,7 +119,7 @@
   <div class="rotate-card">
     <div class="rotate-icon-anim" data-ico="rotate"></div>
     <h2 style="color:#38bdf8;font-size:18px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">LANDSCAPE VIEW RECOMMENDED</h2>
-    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v26.1 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
+    <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:16px;">Rotate your device horizontally for the full v29.0 3D Wardrobe Studio, Pro GPS Radar, HD Shaders, and ergonomic controls.</p>
     <button class="btn-primary cyan" style="margin-bottom:10px;" onclick="enterLandscapeFullscreen(true)">
       <span class="svg-ico" data-ico="fullscreen"></span> LOCK LANDSCAPE FULLSCREEN
     </button>
@@ -129,6 +129,23 @@
 
 <div id="gameContainer"></div>
 <div id="cinematicLens"></div>
+<div id="romanticVignette"></div>
+<div id="damageFlash"></div>
+<div id="scopeOverlay">
+  <div class="scope-ring">
+    <div class="scope-line-h"></div>
+    <div class="scope-line-v"></div>
+    <div class="scope-dot" id="scopeDot"></div>
+    <div class="scope-ticks-h"></div>
+    <div class="scope-ticks-v"></div>
+  </div>
+  <div class="scope-hud-tag" id="scopeHudTag">TACTICAL SCOPE • 2.0X</div>
+</div>
+<div id="wastedOverlay">
+  <div class="wasted-title">BUSTED</div>
+  <div class="wasted-sub" id="wastedReason">CRITICAL INJURY — RUSHING TO CITY HOSPITAL...</div>
+  <div class="wasted-fee">HOSPITAL MEDICAL FEE: -$100</div>
+</div>
 <div id="glassesOverlay"></div>
 <div id="sleepFade">SLEEPING...</div>
 <div id="biomorphFade"><div id="biomorphFadeTitle">FEELING DIZZY...</div><div id="biomorphFadeSub">DNA MUTATING...</div></div>
@@ -250,8 +267,12 @@
     <div class="hud-status-card">
       <div class="player-name" id="hudName">Player</div>
       <div class="money-display" id="hudMoney">$0</div>
+      <div class="life-bar-wrap" title="Player Life (HP) — Hospital Respawn -$100">
+        <span class="life-heart">&#10084;</span>
+        <div class="life-track"><div class="life-fill" id="hpFill" style="width:100%"></div></div>
+        <span class="life-num" id="hpLabel">100</span>
+      </div>
       <div class="stat-bars">
-        <div class="stat-bar" title="Health"><div class="stat-fill fill-hp" id="hpFill" style="width:100%"></div></div>
         <div class="stat-bar" title="Stamina"><div class="stat-fill fill-stamina" id="stamFill" style="width:100%"></div></div>
         <div class="stat-bar" title="Hunger"><div class="stat-fill fill-hunger" id="hungFill" style="width:100%"></div></div>
         <div class="stat-bar" title="Fuel"><div class="stat-fill fill-fuel" id="fuelFill" style="width:100%"></div></div>
@@ -336,6 +357,7 @@
   <!-- RIGHT CONTROLS (PRO SVG BUTTONS) -->
   <div class="controls-right" id="footControlPad">
     <div class="ctrl-row">
+      <button class="pro-btn scope-btn" id="scopeBtn" style="display:none;" onclick="toggleWeaponScope()"><span class="svg-ico svg-lg" data-ico="scope"></span>SCOPE</button>
       <button class="pro-btn" onclick="toggleSprintLock()"><span class="svg-ico svg-lg" data-ico="sprint"></span>SPRINT</button>
       <button class="pro-btn blue" onclick="toggleVehicle()"><span class="svg-ico svg-lg" data-ico="car"></span>CAR</button>
     </div>
@@ -564,7 +586,7 @@
 
 <script>
 (function() {
-  var VER = "26.1";
+  var VER = "29.0";
   try {
     var _invP = new URLSearchParams(window.location.search || "");
     var _invR = (_invP.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -654,7 +676,7 @@
   function loadEngineSeq(idx) {
     if (idx >= engineScripts.length) return;
     var pct = 28 + Math.round((idx / engineScripts.length) * 45);
-    setBoot("Loading Xyrox v26.1 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
+    setBoot("Loading Xyrox v29.0 Engine (" + (idx + 1) + "/" + engineScripts.length + ")...", pct, false);
     loadScriptWithTimeout(engineScripts[idx] + "?v=" + VER, 12000, function() {
       loadEngineSeq(idx + 1);
     }, function() {

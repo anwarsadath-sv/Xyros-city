@@ -100,10 +100,107 @@ window.XyroxPhysics = (function() {
     return { x: nxPos, z: nzPos, supportY, onRamp, rampPitch, hit, nx: hitNx, nz: hitNz };
   }
 
-  function solveExterior(px, py, pz, radius, aabbs, circles, ramps, surfaces, roadLines) {
-    let x = px, z = pz, onRamp = null, rampPitch = 0;
+
+  // Exact Mathematical Solver for Driveable Scenic Spiral Ghat Mountains!
+  function evaluateSpiralMountains(px, py, pz, radius, spiralMountains) {
+    let x = px, z = pz, supportY = 0, onMountainRoad = false, roadPitch = 0;
+    let hit = false, hitNx = 0, hitNz = 0;
+    if (!spiralMountains || !spiralMountains.length) {
+      return { x, z, supportY, onMountainRoad, roadPitch, hit, nx: hitNx, nz: hitNz };
+    }
+
+    for (let i = 0; i < spiralMountains.length; i++) {
+      const m = spiralMountains[i];
+      const dx = x - m.cx, dz = z - m.cz;
+      const dist = Math.hypot(dx, dz);
+      const maxOuter = m.rStart + m.halfW + 4.5;
+      if (dist > maxOuter + radius) continue;
+
+      if (py >= m.summitY - 3.2 && dist <= m.rSummit + 2.2) {
+        if (m.summitY > supportY) supportY = m.summitY;
+        onMountainRoad = true;
+        const ang = Math.atan2(dx, dz);
+        let topDiff = ang - m.topExitAng;
+        while (topDiff > Math.PI) topDiff -= Math.PI * 2;
+        while (topDiff < -Math.PI) topDiff += Math.PI * 2;
+        const maxSummitR = m.rSummit - radius - 0.5;
+        if (dist > maxSummitR && Math.abs(topDiff) > 0.42) {
+          const nx = -dx / (dist || 0.001), nz = -dz / (dist || 0.001);
+          x = m.cx + (dx / (dist || 0.001)) * maxSummitR;
+          z = m.cz + (dz / (dist || 0.001)) * maxSummitR;
+          hit = true; hitNx = nx; hitNz = nz;
+        }
+        continue;
+      }
+
+      if (py < 3.6 && z >= m.cz + m.rStart - m.halfW - 1.0 && z <= m.cz + m.rStart + m.halfW + 2.5 && x >= m.cx - 22 && x <= m.cx + 4) {
+        const rampT = Math.max(0, Math.min(1, (x - (m.cx - 18)) / 18));
+        const rampY = 0.17 + rampT * (m.baseRoadY - 0.17);
+        if (rampY > supportY) supportY = rampY;
+        onMountainRoad = true;
+        continue;
+      }
+
+      const rawAng = Math.atan2(dx, dz);
+      const normAng = (rawAng < 0) ? (rawAng + Math.PI * 2) : rawAng;
+      let bestT = -1, bestYDiff = 9999, bestRoadY = 0, bestRoadR = 0;
+
+      for (let turn = 0; turn <= Math.ceil(m.turns); turn++) {
+        const theta = normAng + turn * Math.PI * 2;
+        const t = theta / m.totalAng;
+        if (t < -0.02 || t > 1.03) continue;
+        const tc = Math.max(0, Math.min(1, t));
+        const rRoad = m.rStart + (m.rEnd - m.rStart) * tc;
+        const yRoad = m.baseRoadY + (m.summitY - m.baseRoadY) * tc;
+        const radialErr = Math.abs(dist - rRoad);
+        const yDiff = Math.abs(py - yRoad);
+        if (radialErr <= m.halfW + 3.4 && yDiff < 4.2 && yDiff < bestYDiff) {
+          bestYDiff = yDiff; bestT = tc; bestRoadY = yRoad; bestRoadR = rRoad;
+        }
+      }
+
+      if (bestT >= 0) {
+        if (bestRoadY > supportY) supportY = bestRoadY;
+        onMountainRoad = true;
+        roadPitch = Math.atan2(m.summitY - m.baseRoadY, m.totalAng * bestRoadR);
+        const rInner = bestRoadR - m.halfW + radius + 0.35;
+        const rOuter = bestRoadR + m.halfW - radius - 0.35;
+        const safeDist = dist || 0.001;
+        if (dist < rInner) {
+          const nx = dx / safeDist, nz = dz / safeDist;
+          x = m.cx + nx * rInner; z = m.cz + nz * rInner;
+          hit = true; hitNx = nx; hitNz = nz;
+        } else if (dist > rOuter && bestT > 0.035 && bestT < 0.985) {
+          const nx = -dx / safeDist, nz = -dz / safeDist;
+          x = m.cx + (dx / safeDist) * rOuter; z = m.cz + (dz / safeDist) * rOuter;
+          hit = true; hitNx = nx; hitNz = nz;
+        }
+      } else {
+        const tH = Math.max(0, Math.min(1, py / Math.max(1, m.summitY)));
+        const solidR = (m.rStart + m.halfW + 0.6) * (1 - tH * 0.62) + radius;
+        if (dist < solidR) {
+          const safeDist = dist || 0.001;
+          const nx = dx / safeDist, nz = dz / safeDist;
+          x = m.cx + nx * solidR; z = m.cz + nz * solidR;
+          hit = true; hitNx = nx; hitNz = nz;
+        }
+      }
+    }
+    return { x, z, supportY, onMountainRoad, roadPitch, hit, nx: hitNx, nz: hitNz };
+  }
+
+  function solveExterior(px, py, pz, radius, aabbs, circles, ramps, surfaces, roadLines, spiralMountains) {
+    let x = px, z = pz, onRamp = null, rampPitch = 0, onMountainRoad = false;
     let hit = false, hitNx = 0, hitNz = 0;
     let groundY = getSurfaceY(x, z, surfaces, roadLines);
+
+    if (spiralMountains && spiralMountains.length) {
+      const mr = evaluateSpiralMountains(x, py, z, radius, spiralMountains);
+      x = mr.x; z = mr.z;
+      if (mr.supportY > groundY) groundY = mr.supportY;
+      if (mr.onMountainRoad) { onMountainRoad = true; rampPitch = mr.roadPitch; }
+      if (mr.hit) { hit = true; hitNx = mr.nx; hitNz = mr.nz; }
+    }
 
     if (ramps && ramps.length) {
       const rr = evaluateRamps(x, py, z, radius, ramps);
@@ -138,7 +235,7 @@ window.XyroxPhysics = (function() {
     const postSurf = getSurfaceY(x, z, surfaces, roadLines);
     if (postSurf > groundY) groundY = postSurf;
 
-    return { x, z, groundY, onRamp, rampPitch, hit, nx: hitNx, nz: hitNz };
+    return { x, z, groundY, onRamp, onMountainRoad, rampPitch, hit, nx: hitNx, nz: hitNz };
   }
 
   // Multi-Floor Interior Solver: Supports Ground Floor (y=0), Walkable 3D Stairs, Upper Floor Rooms, and Solid Furniture/Walls!

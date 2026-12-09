@@ -302,24 +302,41 @@ window.XyroxWorld3D = (function() {
     const dark = new THREE.MeshStandardMaterial({ color: 0x09090b, metalness: 0.5, roughness: 0.5 });
     const wood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.65 });
     const olive = new THREE.MeshStandardMaterial({ color: 0x365314, metalness: 0.35, roughness: 0.5 });
+    const lensMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const flashMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    let muzzleZ = 0.65;
     if (weaponId === "pistol") {
-      const slide = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.62), steel); slide.position.set(0, 0.08, 0.2);
-      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.32, 0.16), dark); grip.position.set(0, -0.1, -0.02); grip.rotation.x = 0.22;
-      grp.add(slide, grip);
+      const slide = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.64), steel); slide.position.set(0, 0.08, 0.22);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.18, 8), dark); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.09, 0.56);
+      const redDot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.12), dark); redDot.position.set(0, 0.19, 0.14);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.32, 0.16), dark); grip.position.set(0, -0.10, -0.01); grip.rotation.x = 0.22;
+      grp.add(slide, barrel, redDot, grip);
+      muzzleZ = 0.68;
     } else if (weaponId === "ak47") {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.18, 0.72), steel); body.position.set(0, 0.06, 0.18);
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.72, 8), steel); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.09, 0.86);
-      const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.38), wood); handguard.position.set(0, 0.05, 0.68);
-      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.48), wood); stock.position.set(0, -0.01, -0.38); stock.rotation.x = -0.12;
-      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.38, 0.16), dark); mag.position.set(0, -0.18, 0.36); mag.rotation.x = 0.28;
-      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.12), wood); grip.position.set(0, -0.12, 0.02); grip.rotation.x = -0.22;
-      grp.add(body, barrel, handguard, stock, mag, grip);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.18, 0.74), steel); body.position.set(0, 0.06, 0.22);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.76, 8), steel); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.09, 0.90);
+      const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.40), wood); handguard.position.set(0, 0.05, 0.70);
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.20, 0.48), wood); stock.position.set(0, -0.01, -0.34); stock.rotation.x = -0.10;
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.38, 0.16), dark); mag.position.set(0, -0.18, 0.40); mag.rotation.x = 0.28;
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.12), wood); grip.position.set(0, -0.12, 0.02); grip.rotation.x = -0.20;
+      // Tactical 4x Optical Scope mounted cleanly on receiver rail!
+      const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.38, 10), dark); scopeTube.rotation.x = Math.PI / 2; scopeTube.position.set(0, 0.22, 0.22);
+      const scopeLens = new THREE.Mesh(new THREE.CircleGeometry(0.044, 10), lensMat); scopeLens.position.set(0, 0.22, 0.415);
+      grp.add(body, barrel, handguard, stock, mag, grip, scopeTube, scopeLens);
+      muzzleZ = 1.32;
     } else if (weaponId === "rpg") {
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.55, 10), olive); tube.rotation.x = Math.PI / 2; tube.position.set(0, 0.12, 0.2);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.45, 10), olive); cone.rotation.x = Math.PI / 2; cone.position.set(0, 0.12, 1.15);
-      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.12), dark); grip.position.set(0, -0.06, 0.32);
-      grp.add(tube, cone, grip);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.62, 10), olive); tube.rotation.x = Math.PI / 2; tube.position.set(0, 0.14, 0.22);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.46, 10), olive); cone.rotation.x = Math.PI / 2; cone.position.set(0, 0.14, 1.22);
+      const optic = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.20), dark); optic.position.set(-0.11, 0.22, 0.36);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.28, 0.12), dark); grip.position.set(0, -0.06, 0.30);
+      grp.add(tube, cone, optic, grip);
+      muzzleZ = 1.48;
     }
+    const mFlash = new THREE.Mesh(new THREE.DodecahedronGeometry(0.20, 0), flashMat);
+    mFlash.position.set(0, 0.10, muzzleZ);
+    mFlash.visible = false;
+    grp.add(mFlash);
+    grp.userData.muzzleFlash = mFlash;
     return grp;
   }
 
@@ -708,7 +725,7 @@ window.XyroxWorld3D = (function() {
     watchHolder.add(build3DWatch(cfg.watch, armW));
     leftArm.add(watchHolder);
 
-    const weaponHolder = new THREE.Group(); weaponHolder.position.set(0, -0.98, 0.22);
+    const weaponHolder = new THREE.Group(); weaponHolder.position.set(0, -0.96, 0.08); weaponHolder.rotation.x = 1.48;
     rightArm.add(weaponHolder);
 
     // Exact v20 Neck, Blocky Head, Ears & Custom Hair!
@@ -807,7 +824,13 @@ window.XyroxWorld3D = (function() {
     if (!charMesh || !charMesh.userData.parts) return;
     const wh = charMesh.userData.parts.weaponHolder;
     while (wh.children.length) wh.remove(wh.children[0]);
-    wh.add(createDetailedWeaponMesh(weaponId));
+    const wm = createDetailedWeaponMesh(weaponId);
+    // Adjust holder offset slightly for shoulder-mounted RPG vs rifle vs pistol!
+    if (weaponId === "rpg") { wh.position.set(0.05, -0.78, 0.16); wh.rotation.x = 1.56; }
+    else if (weaponId === "ak47" || (weaponId && weaponId.startsWith("chem_"))) { wh.position.set(-0.04, -0.94, 0.12); wh.rotation.x = 1.48; }
+    else { wh.position.set(0, -0.96, 0.10); wh.rotation.x = 1.48; }
+    wh.add(wm);
+    charMesh.userData.weaponMuzzleFlash = wm.userData ? wm.userData.muzzleFlash : null;
   }
 
   function createFPSViewModel() {
@@ -1344,7 +1367,7 @@ window.XyroxWorld3D = (function() {
       const pil2 = pil1.clone(); pil2.position.x = 1.2;
       const headb = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3.2, 0.5), new THREE.MeshStandardMaterial({ color: gold ? 0xfacc15 : 0x451a03, metalness: 0.5 })); headb.position.set(0, 1.6, -3.5);
       bGrp.add(frame, matt, blanket, pil1, pil2, headb); bGrp.position.set(bx, baseY, bz); bGrp.rotation.y = rotY; grp.add(bGrp);
-      hotspots.push({ type: "bed", label, x: bx, y: baseY, z: bz, bedY: baseY + 1.75, rotY, doubleBed: true });
+      hotspots.push({ type: "bed", label, x: bx, y: baseY, z: bz, bedY: baseY + 2.04, rotY, doubleBed: true });
       colliders.push({ minX: bx - 2.8, maxX: bx + 2.8, minZ: bz - 3.6, maxZ: bz + 3.6, minY: baseY, maxY: baseY + 2.6 });
     }
     function addCounter(cx, cz, titleText, npcColor, actionType) {
@@ -2230,8 +2253,526 @@ window.XyroxWorld3D = (function() {
     return grp;
   }
 
+
+  // ---------------- v28.0 PER-VEHICLE STRUCTURE-MATCHED 1ST-PERSON COCKPIT VIEW MODELS! ----------------
+  // Every single vehicle class builds a distinct interior cockpit matching its exact structure, steering & paint color:
+  // F1 (Halo + Butterfly Wheel) | Cybertruck (Tesla Yoke + Steel Wedge) | Hypercars (D-Wheel + Paddles)
+  // Rolls/Luxury (Wood Wheel + Spirit Hood Ornament) | G-Wagon (Boxy Hood Pods) | Monster (Roll Cage)
+  // Taxi (Digital Fare Meter) | Muscle (Dual Chrome Pods) | Bus (Wide Panoramic Windshield + Big Tilted Wheel + Fare Box)
+  // Superbike / Cruiser / Scooter (3 Distinct Handlebars) | Helicopter & Fighter Jet (Aviation Stick + HUD Canopy) | Yacht (Ship Wheel)!
+  function createVehicleCockpitViewModel(spec, skinHex = "#f5c6a5", sleeveHex = "#38bdf8") {
+    const grp = new THREE.Group();
+    const s = spec || {};
+    const shape = s.shape || "muscle";
+    const isBike = !!s.bike;
+    const isBus = !!s.bus;
+    const isAir = (s.cat === "air");
+    const isBoat = (s.cat === "boat" || shape === "yacht");
+    const bodyHex = (s.color !== undefined) ? s.color : 0x38bdf8;
+    const accentHex = s.neon ? 0x06b6d4 : (shape === "ferrari" || shape === "f1") ? 0xef4444 : (shape === "lambo" || shape === "taxi") ? 0xfacc15 : (shape === "porsche") ? 0x22c55e : (shape === "rolls") ? 0xfbbf24 : 0x38bdf8;
+
+    const dashDark  = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.44, metalness: 0.30 });
+    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.32, metalness: 0.45 });
+    const steelMat  = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.24, metalness: 0.82 });
+    const woodMat   = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.36, metalness: 0.16 });
+    const creamMat  = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.55, metalness: 0.08 });
+    const paintMat  = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.22, metalness: 0.58 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.14, metalness: 0.90 });
+    const leatherMat= new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.56, metalness: 0.12 });
+    const skinMat   = new THREE.MeshStandardMaterial({ color: new THREE.Color(skinHex), roughness: 0.58 });
+    const sleeveMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(sleeveHex), roughness: 0.45 });
+    const accGlow   = new THREE.MeshBasicMaterial({ color: accentHex });
+    const goldGlow  = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    const greenGlow = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+    const redGlow   = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+    const steeringPivot = new THREE.Group();
+    let steerMode = "wheel"; // "wheel" | "bar" | "stick"
+
+    function addGrippingHands(pivot, radiusX, yOff, zOff, armAngX = 0.42) {
+      [-1, 1].forEach(side => {
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.095, 0.088), skinMat);
+        hand.position.set(side * radiusX, yOff, zOff);
+        const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.092, 0.05), chromeMat);
+        cuff.position.set(side * (radiusX + 0.045), yOff - 0.06, zOff + 0.08);
+        cuff.rotation.set(armAngX, side * 0.24, 0);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.096, 0.38), sleeveMat);
+        arm.position.set(side * (radiusX + 0.105), yOff - 0.17, zOff + 0.24);
+        arm.rotation.set(armAngX, side * 0.24, 0);
+        pivot.add(hand, cuff, arm);
+      });
+    }
+
+    if (isBike) {
+      steerMode = "bar";
+      const bStyle = s.bikeStyle || "superbike";
+      if (bStyle === "scooter") {
+        // ELECTRIC CITY SCOOTER: Upright stem, mini digital battery speedo, front painted shield & basket!
+        const shield = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 0.18), paintMat);
+        shield.position.set(0, -0.44, -0.78);
+        const basket = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.26), new THREE.MeshStandardMaterial({ color: 0x475569, wireframe: true }));
+        basket.position.set(0, -0.34, -0.96);
+        grp.add(shield, basket);
+
+        steeringPivot.position.set(0, -0.28, -0.58);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 0.34, 10), chromeMat); stem.position.y = -0.14;
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.68, 10), chromeMat); bar.rotation.z = Math.PI / 2;
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.10, 0.08), dashDark); pod.position.set(0, 0.04, -0.02);
+        const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.065), greenGlow); scr.position.set(0, 0.045, 0.022);
+        steeringPivot.add(stem, bar, pod, scr);
+        [-1, 1].forEach(side => {
+          const g = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.15, 8), leatherMat);
+          g.rotation.z = Math.PI / 2; g.position.set(side * 0.28, 0, 0.01);
+          steeringPivot.add(g);
+        });
+        addGrippingHands(steeringPivot, 0.29, 0.02, 0.05, 0.15);
+      } else if (bStyle === "cruiser") {
+        // HARLEY / ROYAL CLASSIC CRUISER: High chrome wide bars, twin round chrome dials & classic round headlamp!
+        const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.14, 16), chromeMat);
+        lamp.rotation.x = Math.PI / 2; lamp.position.set(0, -0.34, -0.92);
+        const tank = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.45), paintMat);
+        tank.position.set(0, -0.52, -0.52);
+        grp.add(lamp, tank);
+
+        steeringPivot.position.set(0, -0.22, -0.56);
+        const riserL = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.20, 8), chromeMat); riserL.position.set(-0.08, -0.10, 0);
+        const riserR = riserL.clone(); riserR.position.x = 0.08;
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.94, 10), chromeMat); bar.rotation.z = Math.PI / 2;
+        const dialL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 16), chromeMat); dialL.rotation.x = Math.PI / 2 - 0.4; dialL.position.set(-0.08, -0.02, -0.05);
+        const dialR = dialL.clone(); dialR.position.x = 0.08;
+        const faceL = new THREE.Mesh(new THREE.CircleGeometry(0.052, 16), goldGlow); faceL.position.set(-0.08, -0.008, -0.026); faceL.rotation.x = -0.4;
+        const faceR = new THREE.Mesh(new THREE.CircleGeometry(0.052, 16), accGlow); faceR.position.set(0.08, -0.008, -0.026); faceR.rotation.x = -0.4;
+        steeringPivot.add(riserL, riserR, bar, dialL, dialR, faceL, faceR);
+        [-1, 1].forEach(side => {
+          const g = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.18, 10), leatherMat);
+          g.rotation.z = Math.PI / 2; g.position.set(side * 0.40, 0, 0.04); g.rotation.y = side * 0.22;
+          const mir = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.015, 12), chromeMat);
+          mir.rotation.x = Math.PI / 2; mir.position.set(side * 0.38, 0.15, -0.02);
+          steeringPivot.add(g, mir);
+        });
+        addGrippingHands(steeringPivot, 0.40, 0.02, 0.07, 0.12);
+      } else {
+        // SUPERBIKE (Ducati / Ninja H2R / BMW S1000RR / Cyber Moto): Low clip-on bars, aerodynamic painted fairing & bubble windscreen!
+        const fairing = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.26, 0.44), paintMat);
+        fairing.position.set(0, -0.35, -0.82); fairing.rotation.x = 0.28;
+        const windScreen = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.58, 0.36),
+          new THREE.MeshStandardMaterial({ color: accentHex, transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.85, side: THREE.DoubleSide })
+        );
+        windScreen.position.set(0, -0.06, -0.86); windScreen.rotation.x = -0.58;
+        const tft = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.05), dashDark); tft.position.set(0, -0.25, -0.68); tft.rotation.x = -0.35;
+        const tftScr = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.095), accGlow); tftScr.position.set(0, -0.245, -0.652); tftScr.rotation.x = -0.35;
+        const shiftBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.018, 0.02), redGlow); shiftBar.position.set(0, -0.185, -0.65);
+        grp.add(fairing, windScreen, tft, tftScr, shiftBar);
+
+        steeringPivot.position.set(0, -0.37, -0.55);
+        const triple = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.10), chromeMat);
+        steeringPivot.add(triple);
+        [-1, 1].forEach(side => {
+          const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.28, 10), chromeMat);
+          clip.rotation.z = Math.PI / 2 - side * 0.18; clip.rotation.y = side * 0.22;
+          clip.position.set(side * 0.26, -0.02, 0.03);
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.16, 10), leatherMat);
+          grip.rotation.z = Math.PI / 2 - side * 0.18; grip.rotation.y = side * 0.22;
+          grip.position.set(side * 0.34, -0.03, 0.05);
+          steeringPivot.add(clip, grip);
+        });
+        addGrippingHands(steeringPivot, 0.35, -0.01, 0.07, 0.22);
+      }
+      grp.add(steeringPivot);
+
+    } else if (isAir) {
+      // HELICOPTER & JET AVIATION COCKPIT: Glass canopy frame, glowing MFD radar/altimeter & 2-axis Cyclic Flight Stick!
+      steerMode = "stick";
+      const isFighter = (s.jetStyle === "fighter");
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.26, 0.65), dashDark);
+      dash.position.set(0, -0.44, -0.78);
+      const mfdL = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.24), greenGlow); mfdL.position.set(-0.42, -0.26, -0.64); mfdL.rotation.x = -0.18;
+      const mfdC = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.24), accGlow);   mfdC.position.set(0, -0.26, -0.64); mfdC.rotation.x = -0.18;
+      const mfdR = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.24), goldGlow);  mfdR.position.set(0.42, -0.26, -0.64); mfdR.rotation.x = -0.18;
+      const canopyL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.15, 0.10), carbonMat); canopyL.position.set(-0.92, 0.12, -0.65); canopyL.rotation.set(0.30, 0, -0.24);
+      const canopyR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.15, 0.10), carbonMat); canopyR.position.set(0.92, 0.12, -0.65); canopyR.rotation.set(0.30, 0, 0.24);
+      const topArch = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.09, 0.14), carbonMat); topArch.position.set(0, 0.58, -0.52);
+      grp.add(dash, mfdL, mfdC, mfdR, canopyL, canopyR, topArch);
+
+      if (isFighter) {
+        // Translucent Green Fighter HUD Targeting Glass right in front of pilot!
+        const hudGlass = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.44, 0.34),
+          new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+        );
+        hudGlass.position.set(0, -0.02, -0.68);
+        const reticle = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.068, 20), greenGlow);
+        reticle.position.set(0, -0.02, -0.675);
+        grp.add(hudGlass, reticle);
+      }
+
+      steeringPivot.position.set(0, -0.46, -0.50);
+      const stickShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.30, 10), carbonMat); stickShaft.position.y = 0.14;
+      const stickGrip  = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.13, 0.09), leatherMat); stickGrip.position.set(0, 0.28, 0.01);
+      const triggerBtn = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.04), redGlow); triggerBtn.position.set(0, 0.33, -0.03);
+      const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.095, 0.095), skinMat); rHand.position.set(0.02, 0.28, 0.03);
+      const rArm  = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.38), sleeveMat); rArm.position.set(0.14, 0.18, 0.22); rArm.rotation.set(0.35, 0.45, 0);
+      steeringPivot.add(stickShaft, stickGrip, triggerBtn, rHand, rArm);
+      // Left throttle hand resting on left throttle lever
+      const thrBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.26), carbonMat); thrBase.position.set(-0.48, -0.34, -0.54);
+      const lHand   = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.085, 0.10), skinMat); lHand.position.set(-0.48, -0.26, -0.52);
+      const lArm    = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.36), sleeveMat); lArm.position.set(-0.46, -0.32, -0.30); lArm.rotation.x = 0.25;
+      grp.add(thrBase, lHand, lArm, steeringPivot);
+
+    } else if (isBoat) {
+      // LUXURY SUPERYACHT CAPTAIN'S BRIDGE: Teak wood console + Spoked Captain's Ship Wheel!
+      const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.28, 0.62), woodMat); consoleBox.position.set(0, -0.44, -0.78);
+      const sonar = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.22), accGlow); sonar.position.set(0.45, -0.28, -0.64);
+      const bowDeck = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.08, 1.25), creamMat); bowDeck.position.set(0, -0.48, -1.55);
+      grp.add(consoleBox, sonar, bowDeck);
+
+      steeringPivot.position.set(0, -0.28, -0.50); steeringPivot.rotation.x = -0.32;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.022, 10, 24), woodMat);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 14), chromeMat); hub.rotation.x = Math.PI / 2;
+      steeringPivot.add(rim, hub);
+      for (let k = 0; k < 6; k++) {
+        const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 6), woodMat);
+        sp.rotation.z = (k / 6) * Math.PI;
+        steeringPivot.add(sp);
+      }
+      addGrippingHands(steeringPivot, 0.22, 0.01, 0.02);
+      grp.add(steeringPivot);
+
+    } else if (shape === "f1") {
+      // FORMULA 1 HYPER RACER: Open-wheel nose cone, front tires visible on sides, CENTER HALO BAR & F1 Butterfly Wheel!
+      const tub = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.26, 0.72), carbonMat); tub.position.set(0, -0.42, -0.78);
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 1.35), paintMat); nose.position.set(0, -0.42, -1.55); nose.rotation.x = 0.07;
+      const wheelL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.26, 16), leatherMat); wheelL.rotation.z = Math.PI / 2; wheelL.position.set(-0.68, -0.36, -1.35);
+      const wheelR = wheelL.clone(); wheelR.position.x = 0.68;
+      // Iconic F1 Center Halo Titanium Protection Bar!
+      const haloPost = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.52, 10), carbonMat); haloPost.position.set(0, 0.02, -0.82); haloPost.rotation.x = 0.28;
+      const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.032, 10, 24, Math.PI), carbonMat); haloRing.rotation.x = Math.PI / 2; haloRing.position.set(0, 0.26, -0.22);
+      grp.add(tub, nose, wheelL, wheelR, haloPost, haloRing);
+
+      steeringPivot.position.set(0, -0.24, -0.48); steeringPivot.rotation.x = -0.15;
+      const f1Plate = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.19, 0.045), carbonMat);
+      const f1Scr   = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.085), accGlow); f1Scr.position.set(0, 0.01, 0.025);
+      const ledL    = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.02), greenGlow); ledL.position.set(-0.07, 0.075, 0.025);
+      const ledC    = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.02), goldGlow);  ledC.position.set(0, 0.075, 0.025);
+      const ledR    = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.02), redGlow);   ledR.position.set(0.07, 0.075, 0.025);
+      const gL = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.18, 0.06), leatherMat); gL.position.set(-0.18, 0, 0.01);
+      const gR = gL.clone(); gR.position.x = 0.18;
+      steeringPivot.add(f1Plate, f1Scr, ledL, ledC, ledR, gL, gR);
+      addGrippingHands(steeringPivot, 0.19, 0.0, 0.03);
+      grp.add(steeringPivot);
+
+    } else if (shape === "cybertruck") {
+      // TESLA CYBERTRUCK: Angular metallic stainless dash, huge center touchscreen & OPEN-TOP TESLA YOKE WHEEL!
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.20, 0.72), steelMat); dash.position.set(0, -0.42, -0.82);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.07, 1.05), steelMat); hood.position.set(0, -0.46, -1.52); hood.rotation.x = 0.09;
+      const tablet = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.04), dashDark); tablet.position.set(0.56, -0.26, -0.66); tablet.rotation.y = -0.18;
+      const tabScr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.24), accGlow); tabScr.position.set(0.55, -0.26, -0.638); tabScr.rotation.y = -0.18;
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.15, 0.12), steelMat); pL.position.set(-0.92, 0.14, -0.72); pL.rotation.set(0.48, 0, -0.22);
+      const pR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.15, 0.12), steelMat); pR.position.set(1.12, 0.14, -0.72); pR.rotation.set(0.48, 0, 0.22);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.18), steelMat); roof.position.set(0.10, 0.58, -0.54);
+      grp.add(dash, hood, tablet, tabScr, pL, pR, roof);
+
+      steeringPivot.position.set(0, -0.29, -0.50); steeringPivot.rotation.x = -0.24;
+      // Open-Top Rectangular Tesla Yoke!
+      const yokeBot = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.044, 0.044), leatherMat); yokeBot.position.set(0, -0.11, 0);
+      const yokeL   = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.22, 0.046), leatherMat); yokeL.position.set(-0.19, 0, 0);
+      const yokeR   = yokeL.clone(); yokeR.position.x = 0.19;
+      const hub     = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.05), dashDark); hub.position.set(0, -0.02, 0.01);
+      const spL     = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.03), steelMat); spL.position.set(-0.11, -0.02, 0);
+      const spR     = spL.clone(); spR.position.x = 0.11;
+      steeringPivot.add(yokeBot, yokeL, yokeR, hub, spL, spR);
+      addGrippingHands(steeringPivot, 0.195, 0.01, 0.02);
+      grp.add(steeringPivot);
+
+    } else if (isBus) {
+      // CITY TRANSIT BUS: Commanding panoramic flat windshield with dual wipers, huge tilted Bus Wheel & Ticket Fare Box!
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.24, 0.65), dashDark); dash.position.set(0, -0.44, -0.78);
+      const routeDisp = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.12), goldGlow); routeDisp.position.set(0.62, 0.48, -0.62);
+      const fareBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.28), steelMat); fareBox.position.set(0.68, -0.32, -0.64);
+      const gauge = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.12), accGlow); gauge.position.set(0, -0.30, -0.68); gauge.rotation.x = -0.3;
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.25, 0.12), paintMat); pL.position.set(-1.12, 0.14, -0.72);
+      const pR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.25, 0.12), paintMat); pR.position.set(1.26, 0.14, -0.72);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.12, 0.20), dashDark); roof.position.set(0.07, 0.64, -0.66);
+      const wiper1 = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.46, 0.02), carbonMat); wiper1.position.set(-0.35, -0.18, -0.82); wiper1.rotation.z = -0.45;
+      const wiper2 = wiper1.clone(); wiper2.position.x = 0.45;
+      grp.add(dash, routeDisp, fareBox, gauge, pL, pR, roof, wiper1, wiper2);
+
+      // Large classic tilted Bus Steering Wheel!
+      steeringPivot.position.set(0, -0.32, -0.48); steeringPivot.rotation.x = -0.72;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.026, 10, 28), leatherMat);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 14), dashDark); hub.rotation.x = Math.PI / 2;
+      const sp1 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.032, 0.026), chromeMat);
+      const sp2 = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.24, 0.026), chromeMat); sp2.position.y = -0.12;
+      steeringPivot.add(rim, hub, sp1, sp2);
+      addGrippingHands(steeringPivot, 0.25, 0.01, 0.02, 0.55);
+      grp.add(steeringPivot);
+
+    } else if (shape === "rolls" || shape === "gwagon" || shape === "monster") {
+      // LUXURY ROLLS-ROYCE / G-WAGON / MONSTER TRUCK CAB!
+      const isRolls = (shape === "rolls");
+      const isMonster = (shape === "monster");
+      const dMat = isRolls ? woodMat : dashDark;
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.24, 0.64), dMat); dash.position.set(0, -0.42, -0.78);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.10, 1.05), paintMat); hood.position.set(0, -0.44, -1.52);
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.12, 0.12), isRolls ? creamMat : dashDark); pL.position.set(-0.92, 0.12, -0.68); pL.rotation.set(0.16, 0, -0.12);
+      const pR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.12, 0.12), isRolls ? creamMat : dashDark); pR.position.set(1.12, 0.12, -0.68); pR.rotation.set(0.16, 0, 0.12);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.10, 0.18), isRolls ? creamMat : dashDark); roof.position.set(0.10, 0.58, -0.60);
+      grp.add(dash, hood, pL, pR, roof);
+
+      if (isRolls) {
+        // Golden Spirit Hood Ornament + Luxury Chrome Clock!
+        const spirit = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 6), goldGlow); spirit.position.set(0.12, -0.34, -1.92);
+        const clock = new THREE.Mesh(new THREE.CircleGeometry(0.055, 16), goldGlow); clock.position.set(0.42, -0.28, -0.62);
+        grp.add(spirit, clock);
+      } else if (shape === "gwagon") {
+        // Iconic G-Wagon hood-mounted turn indicator pods!
+        [-0.68, 0.78].forEach(gx => {
+          const pod = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.14), goldGlow); pod.position.set(gx, -0.36, -1.72);
+          grp.add(pod);
+        });
+      } else if (isMonster) {
+        // Monster Truck Heavy Tubular Roll Cage!
+        const barTop = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 8), new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.6 }));
+        barTop.rotation.z = Math.PI / 2; barTop.position.set(0.1, 0.48, -0.58);
+        grp.add(barTop);
+      }
+
+      const dialL = new THREE.Mesh(new THREE.RingGeometry(0.045, 0.06, 16), isRolls ? goldGlow : accGlow); dialL.position.set(-0.09, -0.27, -0.62);
+      const dialR = new THREE.Mesh(new THREE.RingGeometry(0.045, 0.06, 16), isRolls ? goldGlow : redGlow); dialR.position.set(0.09, -0.27, -0.62);
+      grp.add(dialL, dialR);
+
+      steeringPivot.position.set(0, -0.28, -0.50); steeringPivot.rotation.x = -0.30;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(isMonster ? 0.22 : 0.20, 0.024, 10, 28), isRolls ? woodMat : leatherMat);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 14), dMat); hub.rotation.x = Math.PI / 2;
+      const sp1 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.028, 0.025), chromeMat);
+      const sp2 = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.18, 0.025), chromeMat); sp2.position.y = -0.09;
+      steeringPivot.add(rim, hub, sp1, sp2);
+      addGrippingHands(steeringPivot, isMonster ? 0.22 : 0.20, 0.01, 0.02);
+      grp.add(steeringPivot);
+
+    } else {
+      // HYPERCARS / SUPERCARS (Bugatti, Lambo, Ferrari, Porsche) & MUSCLE / TAXI / SEDAN!
+      const isSuper = (s.cat === "super" && shape !== "muscle");
+      const isTaxi = !!s.taxi;
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.22, 0.62), isSuper ? carbonMat : dashDark); dash.position.set(0, -0.44, -0.78);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.032, 0.05), accGlow); trim.position.set(0, -0.33, -0.52);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.08, 0.92), paintMat); hood.position.set(0, -0.45, -1.46); hood.rotation.x = isSuper ? 0.08 : 0.04;
+      const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.06), dashDark); cluster.position.set(0, -0.29, -0.66); cluster.rotation.x = -0.18;
+      const dialL = new THREE.Mesh(new THREE.RingGeometry(0.042, 0.056, 16), accGlow); dialL.position.set(-0.10, -0.28, -0.625);
+      const dialR = new THREE.Mesh(new THREE.RingGeometry(0.042, 0.056, 16), goldGlow); dialR.position.set(0.10, -0.28, -0.625);
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.06, 0.12), dashDark); pL.position.set(-0.88, 0.10, -0.68); pL.rotation.set(isSuper ? 0.36 : 0.24, 0, -0.22);
+      const pR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.06, 0.12), dashDark); pR.position.set(1.08, 0.10, -0.68); pR.rotation.set(isSuper ? 0.36 : 0.24, 0, 0.22);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.10, 0.18), dashDark); roof.position.set(0.10, 0.56, -0.58);
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.085, 0.04), carbonMat); mirror.position.set(0.24, 0.44, -0.56);
+      grp.add(dash, trim, hood, cluster, dialL, dialR, pL, pR, roof, mirror);
+
+      if (isTaxi) {
+        // Digital Taxi Fare Meter mounted right on dashboard!
+        const meter = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.08), dashDark); meter.position.set(0.46, -0.26, -0.64);
+        const mDisp = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.09), greenGlow); mDisp.position.set(0.46, -0.26, -0.598);
+        grp.add(meter, mDisp);
+      } else {
+        const navScr = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.19, 0.05), dashDark); navScr.position.set(0.56, -0.30, -0.66); navScr.rotation.y = -0.24;
+        const navGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.15), accGlow); navGlow.position.set(0.55, -0.30, -0.632); navGlow.rotation.y = -0.24;
+        grp.add(navScr, navGlow);
+      }
+
+      steeringPivot.position.set(0, -0.29, -0.50); steeringPivot.rotation.x = -0.26;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.024, 10, 28), leatherMat);
+      const topMark = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.052, 0.052), accGlow); topMark.position.set(0, 0.19, 0);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.04, 14), isSuper ? carbonMat : dashDark); hub.rotation.x = Math.PI / 2;
+      const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.046, 12), accGlow); badge.rotation.x = Math.PI / 2;
+      const spL = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.028, 0.025), chromeMat); spL.position.set(-0.085, 0, 0);
+      const spR = spL.clone(); spR.position.set(0.085, 0, 0);
+      const spB = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.16, 0.025), chromeMat); spB.position.set(0, -0.085, 0);
+      steeringPivot.add(rim, topMark, hub, badge, spL, spR, spB);
+      if (isSuper) {
+        // Metallic Sport Paddle Shifters behind steering wheel!
+        [-0.13, 0.13].forEach(px => {
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.095, 0.015), redGlow); pad.position.set(px, 0.02, -0.035);
+          steeringPivot.add(pad);
+        });
+      }
+      addGrippingHands(steeringPivot, 0.19, 0.01, 0.02);
+      grp.add(steeringPivot);
+    }
+
+    grp.visible = false;
+    grp.userData = { steeringPivot, steerMode, skinMat, sleeveMat, isBike, vehicleName: s.name || "" };
+    return grp;
+  }
+
+  // ---------------- v28.0 KNOCKABLE FALLING 3D STREET LAMP POST ----------------
+  function createFallenLampPost3D(isHyper = false) {
+    const grp = new THREE.Group();
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.28 });
+    const bulbMat = new THREE.MeshBasicMaterial({ color: isHyper ? 0x38bdf8 : 0xfef08a });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 8.6, 8), poleMat); pole.position.y = 4.3;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 2.3), poleMat); arm.position.set(0, 8.5, -1.1);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.95), poleMat); head.position.set(0, 8.42, -2.2);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 8), bulbMat); bulb.position.set(0, 8.22, -2.2);
+    grp.add(pole, arm, head, bulb);
+    return grp;
+  }
+
+  // ---------------- v28.0 SCULPTED SOLID ALPINE SNOW PEAK ----------------
+  function createSculptedAlpinePeak3D(x, z, radius = 40, height = 64) {
+    const grp = new THREE.Group();
+    const rockDark = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.92 });
+    const pineGreen = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.86 });
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.72 });
+
+    const baseSkirt = new THREE.Mesh(new THREE.ConeGeometry(radius, height * 0.42, 10), pineGreen);
+    baseSkirt.position.y = height * 0.21; baseSkirt.receiveShadow = true;
+    const midCliff = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.76, height * 0.68, 9), rockDark);
+    midCliff.position.y = height * 0.48; midCliff.rotation.y = 0.4; midCliff.castShadow = true;
+    const snowCap = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.44, height * 0.48, 8), snowMat);
+    snowCap.position.y = height * 0.78; snowCap.rotation.y = 0.2;
+    const subPeak = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.48, height * 0.56, 7), rockDark);
+    subPeak.position.set(radius * 0.34, height * 0.28, radius * 0.22);
+    const subSnow = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.24, height * 0.28, 7), snowMat);
+    subSnow.position.set(radius * 0.34, height * 0.48, radius * 0.22);
+    grp.add(baseSkirt, midCliff, snowCap, subPeak, subSnow);
+
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const tr = createLowPolyTree(Math.cos(a) * (radius * 0.82), Math.sin(a) * (radius * 0.82), false, 0.95);
+      tr.position.y = 2.0;
+      grp.add(tr);
+    }
+    grp.position.set(x, 0, z);
+    return grp;
+  }
+
+  // ---------------- v28.0 DRIVEABLE SCENIC SPIRAL GHAT MOUNTAIN ----------------
+  function createScenicSpiralMountain3D(cfg) {
+    const grp = new THREE.Group();
+    const cx = cfg.cx, cz = cfg.cz;
+    const rStart = cfg.rStart, rEnd = cfg.rEnd, halfW = cfg.halfW;
+    const baseRoadY = cfg.baseRoadY, summitY = cfg.summitY;
+    const totalAng = cfg.totalAng;
+
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.90 });
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.86 });
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.72 });
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.76, metalness: 0.12 });
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.65, roughness: 0.32 });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+
+    const coreBotR = rStart - halfW - 0.2;
+    const coreTopR = rEnd - halfW + 2.5;
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(coreTopR, coreBotR, summitY, 24), rockMat);
+    core.position.y = summitY / 2; core.receiveShadow = true; core.castShadow = true;
+    const greenSkirt = new THREE.Mesh(new THREE.CylinderGeometry(coreBotR * 0.90, coreBotR + 4.8, 7.5, 22), grassMat);
+    greenSkirt.position.y = 3.75;
+    const summitPeak = new THREE.Mesh(new THREE.ConeGeometry(8.5, 16, 7), snowMat);
+    summitPeak.position.set(0, summitY + 7.5, -11.5);
+    grp.add(core, greenSkirt, summitPeak);
+
+    const steps = 68;
+    const roadW = halfW * 2;
+    for (let i = 0; i < steps; i++) {
+      const t0 = i / steps, t1 = (i + 1) / steps;
+      const th0 = t0 * totalAng, th1 = t1 * totalAng;
+      const r0 = rStart + (rEnd - rStart) * t0, r1 = rStart + (rEnd - rStart) * t1;
+      const y0 = baseRoadY + (summitY - baseRoadY) * t0, y1 = baseRoadY + (summitY - baseRoadY) * t1;
+
+      const x0 = Math.sin(th0) * r0, z0 = Math.cos(th0) * r0;
+      const x1 = Math.sin(th1) * r1, z1 = Math.cos(th1) * r1;
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, mz = (z0 + z1) * 0.5;
+      const ddx = x1 - x0, ddy = y1 - y0, ddz = z1 - z0;
+      const segHoriz = Math.hypot(ddx, ddz);
+      const segLen = Math.hypot(segHoriz, ddy) + 0.85;
+      const yaw = Math.atan2(ddx, ddz);
+      const pitch = -Math.atan2(ddy, segHoriz);
+
+      const segGrp = new THREE.Group();
+      segGrp.position.set(mx, my, mz);
+      segGrp.rotation.order = "YXZ";
+      segGrp.rotation.set(pitch, yaw, 0);
+
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(roadW, 1.2, segLen), roadMat);
+      deck.position.y = -0.6; deck.receiveShadow = true;
+      const rockSupport = new THREE.Mesh(new THREE.BoxGeometry(roadW - 0.8, 3.6, segLen * 0.96), rockMat);
+      rockSupport.position.y = -2.8;
+      segGrp.add(deck, rockSupport);
+
+      if (i % 2 === 0) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, segLen * 0.55), stripeMat);
+        dash.position.y = 0.03;
+        segGrp.add(dash);
+      }
+
+      if (i >= 2) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, segLen), railMat);
+        rail.position.set(halfW - 0.25, 0.92, 0);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.15, 0.26), postMat);
+        post.position.set(halfW - 0.25, 0.55, 0);
+        segGrp.add(rail, post);
+        if (i % 3 === 0) {
+          const ref = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.22), glowMat);
+          ref.position.set(halfW - 0.25, 1.18, 0);
+          segGrp.add(ref);
+        }
+      }
+      grp.add(segGrp);
+    }
+
+    const rampLen = 20;
+    const rampPitch = Math.atan2(baseRoadY - 0.16, rampLen);
+    const appDeck = new THREE.Mesh(new THREE.BoxGeometry(rampLen + 2, 0.8, roadW), roadMat);
+    appDeck.position.set(-rampLen / 2, (baseRoadY + 0.16) / 2 - 0.38, rStart);
+    appDeck.rotation.z = rampPitch;
+    appDeck.receiveShadow = true;
+    grp.add(appDeck);
+
+    const archL = new THREE.Mesh(new THREE.BoxGeometry(0.9, 8.2, 0.9), postMat); archL.position.set(-16, 4.1, rStart - halfW - 0.2);
+    const archR = archL.clone(); archR.position.z = rStart + halfW + 0.2;
+    const archSign = new THREE.Mesh(
+      new THREE.BoxGeometry(0.8, 2.2, roadW + 2.4),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture("XYROX MOUNTAIN GHAT ROAD — DRIVE UP!", "#14532d", "#fef08a") })
+    );
+    archSign.position.set(-16, 8.2, rStart);
+    grp.add(archL, archR, archSign);
+
+    const sumDeck = new THREE.Mesh(new THREE.CylinderGeometry(cfg.rSummit, cfg.rSummit + 1.2, 1.4, 28), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+    sumDeck.position.y = summitY - 0.7; sumDeck.receiveShadow = true;
+    const sumRing = new THREE.Mesh(new THREE.RingGeometry(cfg.rSummit - 1.8, cfg.rSummit - 1.0, 28), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+    sumRing.rotation.x = -Math.PI / 2; sumRing.position.y = summitY + 0.04;
+    const sumSign = new THREE.Mesh(
+      new THREE.BoxGeometry(12, 2.4, 0.45),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture("XYROX SUMMIT VIEWPOINT", "#0c4a6e", "#facc15") })
+    );
+    sumSign.position.set(0, summitY + 4.8, -cfg.rSummit + 2.5);
+    const sp1 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.2, 8), postMat); sp1.position.set(-4.5, summitY + 2.1, -cfg.rSummit + 2.5);
+    const sp2 = sp1.clone(); sp2.position.x = 4.5;
+    grp.add(sumDeck, sumRing, sumSign, sp1, sp2);
+
+    for (let k = 0; k < 20; k++) {
+      const a = (k / 20) * Math.PI * 2;
+      let df = a - cfg.topExitAng;
+      while (df > Math.PI) df -= Math.PI * 2;
+      while (df < -Math.PI) df += Math.PI * 2;
+      if (Math.abs(df) < 0.44) continue;
+      const pPost = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.3, 0.28), railMat);
+      pPost.position.set(Math.sin(a) * (cfg.rSummit - 0.5), summitY + 0.65, Math.cos(a) * (cfg.rSummit - 0.5));
+      grp.add(pPost);
+    }
+
+    const lbl = makeLabelSprite("SCENIC MOUNTAIN GHAT ROAD (DRIVE TO SUMMIT!)", "rgba(20, 83, 45, 0.92)", "#fef08a");
+    lbl.scale.set(22, 3.0, 1); lbl.position.set(0, summitY + 18, 0);
+    grp.add(lbl);
+
+    grp.position.set(cx, 0, cz);
+    return grp;
+  }
+
   return {
     makeFacadeMaps, makeSignTexture, makeLabelSprite, makeSpeechBubbleSprite,
+    createVehicleCockpitViewModel, createFallenLampPost3D, createSculptedAlpinePeak3D, createScenicSpiralMountain3D,
     createDudeCharacter, createBabyCharacter, updateCharacterGlasses, setCharacterHelmet, setCharacterTaxiUniform, setCharacterWeapon,
     createFPSViewModel, updateFPSWeapon, create3DVehicle, createCommercialAirliner,
     createDetailedBuilding, createEditableHome3D, buildInterior3D,

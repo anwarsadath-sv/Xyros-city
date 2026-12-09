@@ -283,7 +283,8 @@ window.XyroxSync = {
       carColor: curP.carColor || 0x1d4ed8,
       ridingDriver: curP.ridingDriver || "",
       ridingSeat: curP.ridingSeat || 0,
-      bedSlot: curP.bedSlot !== undefined ? curP.bedSlot : -1
+      bedSlot: curP.bedSlot !== undefined ? curP.bedSlot : -1,
+      bedMood: !!curP.bedMood
     };
     if (wire.inInteriorId) {
       wire.intX = curP.intX || 0; wire.intY = curP.intY || 0; wire.intZ = curP.intZ || 0; wire.intRotY = curP.intRotY || 0;

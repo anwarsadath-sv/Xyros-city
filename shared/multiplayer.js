@@ -626,6 +626,14 @@ window.XyroxMP = (function() {
   function broadcastBioSplash(region, x, y, z, color) {
     window.XyroxSync.sendMPEvent("BIO_SPLASH_FX", { region, x: Number(x.toFixed(2)), y: Number(y.toFixed(2)), z: Number(z.toFixed(2)), color });
   }
+  function broadcastCoSleepMood(active, buildingId, sleepNow = false) {
+    window.XyroxSync.sendMPEvent("CO_SLEEP_MOOD", {
+      from: (ctx && ctx.G.player.name) || "Partner",
+      active: !!active,
+      buildingId: buildingId || "",
+      sleepNow: !!sleepNow
+    });
+  }
   function broadcastBabyCarry(targetName, carrierName) {
     window.XyroxSync.sendMPEvent("BABY_CARRY_SET", { targetName, carrierName: carrierName || "" });
   }
@@ -692,6 +700,10 @@ window.XyroxMP = (function() {
     } else if (ev.kind === "BIO_SPLASH_FX") {
       if (p.region === G.regionId && !G.inInterior && ctx.spawnRemoteBioSplash) {
         ctx.spawnRemoteBioSplash(p.x, p.y, p.z, p.color);
+      }
+    } else if (ev.kind === "CO_SLEEP_MOOD") {
+      if (p.from !== G.player.name && G.inInterior && G.currentBuilding && G.currentBuilding.id === p.buildingId && ctx.handleRemoteCoSleepMood) {
+        ctx.handleRemoteCoSleepMood(p);
       }
     } else if (ev.kind === "BABY_CARRY_SET") {
       if (p.targetName === G.player.name && ctx.applyIncomingBabyCarry) {
@@ -777,6 +789,6 @@ window.XyroxMP = (function() {
     openSpaceCheckIn, buyGroupSpacePasses, handleSpaceRocketBoard, quickEquipAndBoardRocket, confirmSpaceRocketBoard,
     handleMoonReturnBoard, quickJoinLobby, leaveLobby, forceLaunchLobby,
     broadcastSpaceStageSplit, broadcastSpaceFlyMoon, broadcastElevatorRide, broadcastBusRide, broadcastTurfBall,
-    broadcastBioMorphHit, broadcastBioSplash, broadcastBabyCarry, broadcastVehicleShrink
+    broadcastBioMorphHit, broadcastBioSplash, broadcastCoSleepMood, broadcastBabyCarry, broadcastVehicleShrink
   };
 })();

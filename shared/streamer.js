@@ -60,6 +60,7 @@ window.XyroxStreamer = (function() {
     for (let i = 0; i < matrices.length; i++) inst.setMatrixAt(i, matrices[i]);
     inst.instanceMatrix.needsUpdate = true;
     parent.add(inst);
+    return inst;
   }
 
   // ============================================================
@@ -214,12 +215,7 @@ window.XyroxStreamer = (function() {
           dummy.updateMatrix();
           cornerCapMatrices.push(dummy.matrix.clone());
 
-          // Sleek Metallic Corner Safety Bollard (with solid collider!)
-          const bx = rx + c[0] * (HALF_ROAD + 0.75), bz = rz + c[1] * (HALF_ROAD + 0.75);
-          dummy.position.set(bx, FOOT_H + 0.44, bz);
-          dummy.updateMatrix();
-          bollardMatrices.push(dummy.matrix.clone());
-          bollardColliders.push({ x: bx, z: bz, r: 0.28, topY: FOOT_H + 1.0 });
+          // Corner bollards removed in v28.0 for smooth corner driving!
         });
       });
     });
@@ -492,12 +488,12 @@ window.XyroxStreamer = (function() {
           for (let k = startK; k < maxX; k += 76) {
             if (Math.abs(k) > 495) continue;
             if (roadLines.some(rl => Math.abs(k - rl) < 16.5)) continue;
-            // Sleek Modern Street Lamp mounted on South Footpath
+            const lampIdx = mPoles.length;
             pushMat(mPoles, k, FOOT_Y + 4.3, pos + 10.6, 0, 0, 0, 1, 1, 1);
             pushMat(mArms, k, FOOT_Y + 8.5, pos + 9.5, 0, Math.PI / 2, 0, 1, 1, 1);
             pushMat(mLampHeads, k, FOOT_Y + 8.42, pos + 8.4, 0, 0, 0, 1, 1, 1);
             pushMat(mBulbs, k, FOOT_Y + 8.22, pos + 8.4, 0, 0, 0, 1, 1, 1);
-            colliders.push({ x: k, z: pos + 10.6, r: 0.42, topY: 9.2 });
+            colliders.push({ x: k, z: pos + 10.6, r: 0.48, topY: 9.2, isLamp: true, lampIdx, knocked: false });
 
             // Boulevard Palm in Granite Planter on Opposite Footpath!
             const ptx = k + 38, ptz = pos - 10.7;
@@ -544,15 +540,17 @@ window.XyroxStreamer = (function() {
       addInstancedBatch(g, S.flowerGeo, S.flowerPink, mFlPink);
       addInstancedBatch(g, S.flowerGeo, S.flowerGold, mFlGold);
       addInstancedBatch(g, S.rockGeo, S.rockMat, mRocks);
-      addInstancedBatch(g, S.poleGeo, S.poleMat, mPoles);
-      addInstancedBatch(g, S.armGeo, S.poleMat, mArms);
-      addInstancedBatch(g, S.lampHeadGeo, S.poleMat, mLampHeads);
-      addInstancedBatch(g, S.bulbGeo, S.bulbMat, mBulbs);
+      const poleIM = addInstancedBatch(g, S.poleGeo, S.poleMat, mPoles);
+      const armIM  = addInstancedBatch(g, S.armGeo, S.poleMat, mArms);
+      const headIM = addInstancedBatch(g, S.lampHeadGeo, S.poleMat, mLampHeads);
+      const bulbIM = addInstancedBatch(g, S.bulbGeo, S.bulbMat, mBulbs);
       addInstancedBatch(g, S.planterGeo, S.planterMat, mPlanters);
       addInstancedBatch(g, S.pylonGeo, S.pylonMatA, mPylA);
       addInstancedBatch(g, S.pylonGeo, S.pylonMatB, mPylB);
 
-      return { cx, cz, group: g, colliders, fade: 0.05, active: true };
+      const lampMeshes = { poleIM, armIM, headIM, bulbIM };
+      colliders.forEach(c => { if (c.isLamp) c.lampMeshes = lampMeshes; });
+      return { cx, cz, group: g, colliders, lampMeshes, fade: 0.05, active: true };
     }
 
     function warmSpawnChunks(px, pz) {
@@ -687,7 +685,9 @@ window.XyroxStreamer = (function() {
           if (keep) {
             cnt++;
             if (dCh < 140) {
-              for (let i = 0; i < ch.colliders.length; i++) activeColliders.push(ch.colliders[i]);
+              for (let i = 0; i < ch.colliders.length; i++) {
+                if (!ch.colliders[i].knocked) activeColliders.push(ch.colliders[i]);
+              }
             }
           }
         });
@@ -703,6 +703,22 @@ window.XyroxStreamer = (function() {
       };
     }
 
+    const _zeroMat = new THREE.Matrix4().makeScale(0, 0, 0);
+    function knockDownLamp(c) {
+      if (!c || !c.isLamp || c.knocked) return false;
+      c.knocked = true;
+      const lm = c.lampMeshes;
+      if (lm) {
+        [lm.poleIM, lm.armIM, lm.headIM, lm.bulbIM].forEach(im => {
+          if (im && c.lampIdx < im.count) {
+            im.setMatrixAt(c.lampIdx, _zeroMat);
+            im.instanceMatrix.needsUpdate = true;
+          }
+        });
+      }
+      activeColliders = activeColliders.filter(x => x !== c);
+      return true;
+    }
     function getActiveColliders() { return activeColliders; }
     function getBuildingSlots() { return buildingSlots; }
 
@@ -721,7 +737,7 @@ window.XyroxStreamer = (function() {
 
     return {
       initBuildings, warmSpawnChunks, replaceBuildingDetail, setLodNightMode,
-      tick, getActiveColliders, getBuildingSlots, getDistances, clearAll
+      tick, getActiveColliders, knockDownLamp, getBuildingSlots, getDistances, clearAll
     };
   }
 

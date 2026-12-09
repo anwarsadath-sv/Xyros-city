@@ -22,7 +22,7 @@
       ltxt.style.color = "#fca5a5";
       ltxt.innerHTML = "Missing: " + _missingAssets.join(", ") + ' — <a href="javascript:location.reload()" style="color:#38bdf8;text-decoration:underline;font-weight:800;">TAP TO RETRY</a>';
     }
-    console.error("Xyrox v26.1 missing assets:", _missingAssets);
+    console.error("Xyrox v29.0 missing assets:", _missingAssets);
     return;
   }
 
@@ -66,6 +66,12 @@
     taxiJob: { active: false, uniformOn: false, stage: "idle", passengerName: "", pickup: null, dropoff: null, passengerMesh: null, dropRing: null, dropBeam: null, fare: 0, tripsDone: 0 },
     // Romantic Co-Sleep 3D Hearts
     coSleepHearts: [],
+    coSleepMoodActive: false,
+    coSleepLight: null,
+    coSleepBlanket: null,
+    _romAudioTimer: null,
+    _romChordStep: 0,
+    _lastPosturePartnerKey: "",
     chemProjectiles: [],
     lastPendingMorphTs: 0,
     carriedBaby: null,
@@ -103,7 +109,7 @@
       goldPhone: false, camMode: 0,
       camYaw: 0, camPitch: 0.2,
       portfolio: {}, gallery: [], crimesCommitted: 0,
-      danceTimer: 0, radioOn: false, walkCycle: 0, sprintLock: false
+      danceTimer: 0, punchTimer: 0, punchSide: 0, recoilKick: 0, isDead: false, scopeActive: false, bedMood: false, radioOn: false, walkCycle: 0, sprintLock: false
     },
     keys: {},
     joy: { active: false, x: 0, y: 0 },
@@ -114,9 +120,9 @@
     exteriorGroup: null, regionContentGroup: null, chunkGroup: null, chunkMgr: null,
     skyDome: null, oceanMat: null, poolWaterMat: null, roadMat: null, roadMaterials: [],
     sunLight: null, hemiLight: null, fillLight: null,
-    playerMesh: null, fpsModel: null, vehicleMesh: null,
+    playerMesh: null, fpsModel: null, cockpitMesh: null, vehicleMesh: null,
     buildingMeshes: {}, customHouseGroup: null, parkedGroup: null, parkedMeshes: [],
-    staticAABBs: [], staticCircles: [], staticSurfaces: [], crashCooldown: 0,
+    staticAABBs: [], staticCircles: [], staticSurfaces: [], spiralMountains: [], fallingProps: [], burningWrecks: [], crashCooldown: 0, camShake: 0, damageCooldown: 0, policeHitCooldown: 0,
     remoteGroup: null, babyGroup: null, remotePlayers: {}, babyMeshes: {}, nearFriendVehicle: null,
     npcs: [], traffic: [], policeCars: [], treasures: [], fountains: [],
     busStops: [], cityBuses: [], streetCars: [], parkObj: null, zooObj: null, turfObj: null, soccerBall: null, turfScore: { home: 0, away: 0 },
@@ -192,26 +198,153 @@
     } catch (e) {}
   }
 
-  function playRomanticMoodAudio(partnerName) {
+  // ---------------- v29.0 PROCEDURAL SENSUAL & ROMANTIC MOOD SOUND ENGINE ----------------
+  function playBedCreakSFX(volScale = 1.0) {
     if (G.prefs.sfxVol <= 0.02) return;
-    ensureAudio();
-    if (G.audioCtx) {
-      const now = G.audioCtx.currentTime, vol = G.prefs.sfxVol * 0.08;
-      // Warm dreamy romantic synth chord progression (Fmaj7 -> Cmaj7) + gentle pulse
-      [261.63, 329.63, 392.0, 493.88].forEach((freq, idx) => {
-        try {
-          const osc = G.audioCtx.createOscillator(), g = G.audioCtx.createGain();
-          osc.type = "sine"; osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-          g.gain.setValueAtTime(0.001, now + idx * 0.14);
-          g.gain.linearRampToValueAtTime(vol, now + idx * 0.14 + 0.55);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
-          osc.connect(g); g.connect(G.audioCtx.destination);
-          osc.start(now + idx * 0.14); osc.stop(now + 2.6);
-        } catch (e) {}
+    ensureAudio(); if (!G.audioCtx) return;
+    const ctx = G.audioCtx, now = ctx.currentTime, vol = G.prefs.sfxVol * 0.065 * volScale;
+    try {
+      const osc = ctx.createOscillator(), filt = ctx.createBiquadFilter(), gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(145 + Math.random() * 25, now);
+      osc.frequency.exponentialRampToValueAtTime(92, now + 0.16);
+      osc.frequency.exponentialRampToValueAtTime(128, now + 0.30);
+      filt.type = "bandpass"; filt.frequency.setValueAtTime(420, now); filt.Q.setValueAtTime(4.5, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.36);
+    } catch (e) {}
+  }
+
+  function playSensualSighCue(intensity = 1.0) {
+    if (G.prefs.sfxVol <= 0.02) return;
+    ensureAudio(); if (!G.audioCtx) return;
+    const ctx = G.audioCtx, now = ctx.currentTime, vol = G.prefs.sfxVol * 0.11 * intensity;
+    try {
+      // 1) Breathy Whisper Air Burst (filtered noise shaped like a soft sensual exhale!)
+      const len = Math.floor(ctx.sampleRate * 0.95);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+      const noise = ctx.createBufferSource(); noise.buffer = buf;
+      const nFilt = ctx.createBiquadFilter();
+      nFilt.type = "bandpass"; nFilt.frequency.setValueAtTime(1350, now);
+      nFilt.frequency.exponentialRampToValueAtTime(760, now + 0.85);
+      nFilt.Q.setValueAtTime(2.6, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, now);
+      nGain.gain.linearRampToValueAtTime(vol * 0.55, now + 0.18);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.92);
+      noise.connect(nFilt); nFilt.connect(nGain); nGain.connect(ctx.destination);
+      noise.start(now); noise.stop(now + 0.95);
+
+      // 2) Dual-Formant Soft Vocal Sigh ("Mmm... ahh..." pitch contour with gentle vibrato!)
+      const basePitch = 230 + Math.random() * 55;
+      const vOsc = ctx.createOscillator(); vOsc.type = "triangle";
+      vOsc.frequency.setValueAtTime(basePitch, now + 0.04);
+      vOsc.frequency.linearRampToValueAtTime(basePitch * 1.24, now + 0.28);
+      vOsc.frequency.exponentialRampToValueAtTime(basePitch * 0.78, now + 0.88);
+      const vib = ctx.createOscillator(), vibG = ctx.createGain();
+      vib.frequency.setValueAtTime(5.2, now); vibG.gain.setValueAtTime(5.5, now);
+      vib.connect(vibG); vibG.connect(vOsc.frequency);
+      const f1 = ctx.createBiquadFilter(); f1.type = "bandpass"; f1.frequency.setValueAtTime(720, now); f1.Q.setValueAtTime(3.2, now);
+      const f2 = ctx.createBiquadFilter(); f2.type = "bandpass"; f2.frequency.setValueAtTime(1180, now); f2.Q.setValueAtTime(3.8, now);
+      const vGain = ctx.createGain();
+      vGain.gain.setValueAtTime(0.001, now + 0.04);
+      vGain.gain.linearRampToValueAtTime(vol * 0.88, now + 0.24);
+      vGain.gain.exponentialRampToValueAtTime(0.001, now + 0.92);
+      vOsc.connect(f1); vOsc.connect(f2);
+      f1.connect(vGain); f2.connect(vGain);
+      vGain.connect(ctx.destination);
+      vOsc.start(now + 0.04); vOsc.stop(now + 0.95);
+      vib.start(now + 0.04); vib.stop(now + 0.95);
+
+      // 3) Warm Heartbeat Sub-Pulse ("lub-dub")
+      [0.0, 0.24].forEach((off, idx) => {
+        const hb = ctx.createOscillator(), hbg = ctx.createGain();
+        hb.type = "sine";
+        hb.frequency.setValueAtTime(idx === 0 ? 58 : 50, now + off);
+        hb.frequency.exponentialRampToValueAtTime(34, now + off + 0.16);
+        hbg.gain.setValueAtTime(0.001, now + off);
+        hbg.gain.linearRampToValueAtTime(vol * (idx === 0 ? 1.05 : 0.75), now + off + 0.025);
+        hbg.gain.exponentialRampToValueAtTime(0.001, now + off + 0.19);
+        hb.connect(hbg); hbg.connect(ctx.destination);
+        hb.start(now + off); hb.stop(now + off + 0.21);
       });
+    } catch (e) {}
+  }
+
+  function playRomanticChordStep(stepIdx) {
+    if (G.prefs.sfxVol <= 0.02) return;
+    ensureAudio(); if (!G.audioCtx) return;
+    const ctx = G.audioCtx, now = ctx.currentTime, vol = G.prefs.sfxVol * 0.055;
+    // Sultry Velvet Slow-Jam Chords: Fmaj7 -> Dm9 -> Bbmaj7 -> C9
+    const chords = [
+      [174.61, 220.00, 261.63, 329.63, 392.00],
+      [146.83, 220.00, 261.63, 329.63, 349.23],
+      [116.54, 174.61, 220.00, 293.66, 349.23],
+      [130.81, 196.00, 233.08, 293.66, 329.63]
+    ];
+    const notes = chords[stepIdx % chords.length];
+    notes.forEach((freq, idx) => {
+      try {
+        const osc = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+        osc.type = idx === 0 ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+        lp.type = "lowpass"; lp.frequency.setValueAtTime(920, now);
+        lp.frequency.linearRampToValueAtTime(520, now + 2.4);
+        g.gain.setValueAtTime(0.001, now + idx * 0.09);
+        g.gain.linearRampToValueAtTime(vol, now + idx * 0.09 + 0.55);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 2.65);
+        osc.connect(lp); lp.connect(g); g.connect(ctx.destination);
+        osc.start(now + idx * 0.09); osc.stop(now + 2.75);
+      } catch (e) {}
+    });
+  }
+
+  function playRomanticMoodAudio(partnerName, climax = false) {
+    playRomanticChordStep(G._romChordStep++);
+    playSensualSighCue(climax ? 1.25 : 0.95);
+    setTimeout(() => playBedCreakSFX(climax ? 1.1 : 0.75), 320);
+    if (climax) {
+      setTimeout(() => playSensualSighCue(1.15), 1100);
+      setTimeout(() => playBedCreakSFX(0.95), 1450);
     }
-    // Soft expressive mood voice whisper/giggle cue
-    speakVoiceLine(`Mmm... sweet dreams together, ${partnerName}...`, 1.28, 0.82, 0.72);
+    const lines = [
+      `Mmm... come closer, ${partnerName || "love"}...`,
+      `Ahh... feels so warm together...`,
+      `Mmm... stay right here with me, ${partnerName || "baby"}...`,
+      `Ooh... such a cozy romantic night...`
+    ];
+    const line = lines[Math.floor(Math.random() * lines.length)];
+    speakVoiceLine(line, 1.32, 0.76, 0.78);
+  }
+
+  function startRomanticMoodAudioLoop(partnerName) {
+    stopRomanticMoodAudioLoop();
+    G._romChordStep = 0;
+    playRomanticMoodAudio(partnerName, false);
+    let tick = 0;
+    G._romAudioTimer = setInterval(() => {
+      if (!G.coSleepMoodActive || G.posture !== "lie" || !G.inInterior) {
+        stopRomanticMoodAudioLoop();
+        return;
+      }
+      tick++;
+      playRomanticChordStep(G._romChordStep++);
+      playSensualSighCue(0.92 + (tick % 2) * 0.25);
+      setTimeout(() => { if (G.coSleepMoodActive) playBedCreakSFX(0.82); }, 650);
+      if (tick % 3 === 0) {
+        const lines = ["Mmm... so warm...", "Ahh... come closer...", "Ooh... stay with me..."];
+        speakVoiceLine(lines[tick % lines.length], 1.30, 0.75, 0.68);
+      }
+    }, 2650);
+  }
+
+  function stopRomanticMoodAudioLoop() {
+    if (G._romAudioTimer) { clearInterval(G._romAudioTimer); G._romAudioTimer = null; }
   }
 
   function playBabyVoice(line = "I am your baby! Hehe!") {
@@ -395,11 +528,11 @@
     while (G.regionContentGroup.children.length) G.regionContentGroup.remove(G.regionContentGroup.children[0]);
     if (G.chunkMgr) G.chunkMgr.clearAll();
     G.buildingMeshes = {}; G.npcs = []; G.traffic = []; G.policeCars = []; G.treasures = []; G.fountains = [];
-    G.busStops = []; G.cityBuses = []; G.streetCars = []; G.parkObj = null; G.zooObj = null; G.turfObj = null; G.soccerBall = null; G.turfScore = { home: 0, away: 0 };
+    G.busStops = []; G.cityBuses = []; G.streetCars = []; G.spiralMountains = []; G.fallingProps = []; G.burningWrecks = []; G.parkObj = null; G.zooObj = null; G.turfObj = null; G.soccerBall = null; G.turfScore = { home: 0, away: 0 };
     if (G.taxiJob.active) clearTaxiMissionProps();
     G.moonObj = null;
     if (regionId === "moon" && SPACE && SPACE.buildMoonWorld3D) {
-      // === v26.1 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
+      // === v29.0 PURE 3D WALKABLE LOW-GRAVITY MOON WORLD (ZERO TREES, ZERO CARS, ZERO EARTH CLOUDS!) ===
       if (G.chunkMgr) { G.chunkMgr.clearAll(); G.chunkMgr = null; }
       if (G.chunkGroup) { while (G.chunkGroup.children.length) G.chunkGroup.remove(G.chunkGroup.children[0]); }
       G.moonObj = SPACE.buildMoonWorld3D(G.regionContentGroup);
@@ -481,10 +614,19 @@
       G.regionContentGroup.add(W3D.createSolidRamp3D(r, isHyper));
     });
     if (!isHyper) {
-      [[-85, -420, 56], [85, -430, 68], [-260, -410, 48]].forEach(pk => {
-        const mtn = new THREE.Mesh(new THREE.ConeGeometry(pk[2], pk[2] * 1.4, 7), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 }));
-        mtn.position.set(pk[0], pk[2] * 0.7, pk[1]); G.regionContentGroup.add(mtn);
-        G.staticCircles.push({ x: pk[0], z: pk[1], r: pk[2] * 0.72, topY: pk[2] * 1.4 });
+      const spiralCfg = {
+        cx: 55, cz: -420,
+        rStart: 36, rEnd: 14.5, halfW: 5.2,
+        baseRoadY: 1.6, summitY: 38.0,
+        turns: 1.75, totalAng: 1.75 * Math.PI * 2,
+        rSummit: 15.2, topExitAng: (1.75 * Math.PI * 2) % (Math.PI * 2)
+      };
+      G.spiralMountains.push(spiralCfg);
+      G.regionContentGroup.add(W3D.createScenicSpiralMountain3D(spiralCfg));
+
+      [[-55, -425, 38, 66], [-275, -425, 40, 72]].forEach(pk => {
+        G.regionContentGroup.add(W3D.createSculptedAlpinePeak3D(pk[0], pk[1], pk[2], pk[3]));
+        G.staticCircles.push({ x: pk[0], z: pk[1], r: pk[2] + 0.8, topY: pk[3] + 5 });
       });
     }
     // Shining City Landmark Fountain ("Barkath" Centerpiece!)
@@ -1138,7 +1280,11 @@
 
   function sitOnFurniture(hs) {
     G.posture = "sit"; G.player.bedSlot = -1; G.player.bedRef = hs;
-    G.player.x = hs.x; G.player.y = (hs.y || 0) + 0.35; G.player.z = hs.z; G.player.rotY = hs.rotY || 0;
+    const sRot = hs.rotY || 0;
+    G.player.x = hs.x + Math.sin(sRot) * 0.32;
+    G.player.y = (hs.y || 0) + 0.56;
+    G.player.z = hs.z + Math.cos(sRot) * 0.32;
+    G.player.rotY = sRot;
     G.player.stamina = 100; showPostureBar("sit"); syncPlayerToWorld(); toast("Seated comfortably!");
   }
 
@@ -1158,68 +1304,163 @@
     return null;
   }
 
+  function cleanupCoSleepMoodProps() {
+    stopRomanticMoodAudioLoop();
+    G.coSleepMoodActive = false;
+    G.player.bedMood = false;
+    const vig = document.getElementById("romanticVignette");
+    if (vig) vig.classList.remove("active");
+    if (G.coSleepLight && G.interiorObj) {
+      G.interiorObj.group.remove(G.coSleepLight);
+    }
+    G.coSleepLight = null;
+    if (G.coSleepBlanket && G.interiorObj) {
+      G.interiorObj.group.remove(G.coSleepBlanket);
+    }
+    G.coSleepBlanket = null;
+  }
+
+  function ensureCoSleepMoodVisuals(hs) {
+    if (!G.interiorObj || !hs) return;
+    const by = hs.bedY || ((hs.y || 0) + 2.04);
+    if (!G.coSleepLight) {
+      const rl = new THREE.PointLight(0xf43f5e, 1.85, 22);
+      rl.position.set(hs.x, by + 3.2, hs.z);
+      G.interiorObj.group.add(rl);
+      G.coSleepLight = rl;
+    }
+    if (!G.coSleepBlanket) {
+      // Tasteful Animated Glossy Crimson-Rose Silk Blanket draped over both partners on the Double Bed!
+      const bGeo = new THREE.PlaneGeometry(4.4, 3.6, 10, 8);
+      bGeo.rotateX(-Math.PI / 2);
+      const bMat = new THREE.MeshStandardMaterial({
+        color: 0xe11d48,
+        emissive: 0x881337,
+        emissiveIntensity: 0.28,
+        roughness: 0.34,
+        metalness: 0.14,
+        transparent: true,
+        opacity: 0.90,
+        side: THREE.DoubleSide
+      });
+      const blanket = new THREE.Mesh(bGeo, bMat);
+      blanket.position.set(hs.x, by + 0.44, hs.z + 0.35);
+      blanket.userData.basePos = bGeo.attributes.position.array.slice();
+      G.interiorObj.group.add(blanket);
+      G.coSleepBlanket = blanket;
+    }
+    const vig = document.getElementById("romanticVignette");
+    if (vig) vig.classList.add("active");
+  }
+
+  window.toggleRomanticBedMood = function(forceVal = null, fromRemote = false) {
+    if (G.posture !== "lie" || !G.inInterior || !G.player.bedRef) return;
+    const cp = findCoSleepPartner();
+    const nextState = (forceVal !== null) ? !!forceVal : !G.coSleepMoodActive;
+    if (nextState && !cp) {
+      return toast("Invite a friend to lie on the Double Bed beside you for Romantic Co-Sleep Mood!");
+    }
+    G.coSleepMoodActive = nextState;
+    G.player.bedMood = nextState;
+    const curId = G.currentBuilding ? G.currentBuilding.id : "";
+    if (!fromRemote && MP && MP.broadcastCoSleepMood) {
+      MP.broadcastCoSleepMood(nextState, curId, false);
+    }
+    if (nextState) {
+      ensureCoSleepMoodVisuals(G.player.bedRef);
+      spawnCoSleepHeartBurst(G.player.bedRef.x, G.player.bedRef.y || G.player.y, G.player.bedRef.z, 18);
+      startRomanticMoodAudioLoop(cp ? cp.partner.name : "Partner");
+      setCinematicCaption(`ROMANTIC MOOD WITH ${(cp ? cp.partner.name : "PARTNER").toUpperCase()}...`);
+      toast(`Romantic Mood Active with ${cp ? cp.partner.name : "Partner"}!`);
+    } else {
+      cleanupCoSleepMoodProps();
+      setCinematicCaption("");
+      toast("Romantic Mood paused.");
+    }
+    showPostureBar("lie");
+    sendFastPlayerDelta(true);
+  };
+
   function lieOnBed(hs) {
     G.posture = "lie"; G.player.bedRef = hs;
-    // Check if slot 0 (left side of bed) is already occupied by a friend in this house -> automatically take slot 1 (right side)!
     const st = window.XyroxSync.getState();
     const curId = G.currentBuilding ? G.currentBuilding.id : "";
     const slot0Taken = Object.values(st.players || {}).some(p => p.name !== G.player.name && p.inInteriorId === curId && p.posture === "lie" && p.bedSlot === 0);
     G.player.bedSlot = slot0Taken ? 1 : 0;
-    const offsetX = G.player.bedSlot === 0 ? -1.25 : 1.25;
+    const offsetX = G.player.bedSlot === 0 ? -1.18 : 1.18;
     G.player.x = hs.x + offsetX;
-    G.player.y = hs.bedY || ((hs.y || 0) + 1.75);
+    G.player.y = hs.bedY || ((hs.y || 0) + 2.04);
     G.player.z = hs.z;
     G.player.rotY = hs.rotY || 0;
     G.player.hp = 100; G.player.stamina = 100; G.player.hunger = 100;
+    G.player.bedMood = false;
     syncPlayerToWorld();
     showPostureBar("lie"); updateHUD();
     const cp = findCoSleepPartner();
-    if (cp && cp.inBed) toast(`Lying next to ${cp.partner.name} on the Double Bed! Sleep till morning for a surprise baby!`);
-    else toast("Lying on Double Bed (Slot " + (G.player.bedSlot + 1) + "/2) — A friend can lie right beside you!");
-  }
-
-  function spawnCoSleepHeartBurst(bx, by, bz) {
-    if (!G.interiorObj) return;
-    const cols = [0xf43f5e, 0xf472b6, 0xfacc15, 0xfb7185];
-    for (let i = 0; i < 14; i++) {
-      const hm = W3D.createHeartParticleMesh(cols[i % cols.length]);
-      hm.position.set(bx + (Math.random() - 0.5) * 4.5, by + 0.8 + Math.random() * 1.4, bz + (Math.random() - 0.5) * 4.2);
-      G.interiorObj.group.add(hm);
-      G.coSleepHearts.push({ mesh: hm, vy: 0.032 + Math.random() * 0.024, sway: Math.random() * 6, life: 110 });
+    if (cp && cp.inBed) {
+      spawnCoSleepHeartBurst(hs.x, G.player.y, hs.z, 10);
+      playBedCreakSFX(0.7);
+      toast(`Lying beside ${cp.partner.name}! Tap ROMANTIC MOOD or SLEEP TOGETHER!`);
+      // If partner already turned on Romantic Mood, sync right into it!
+      if (cp.partner.bedMood) toggleRomanticBedMood(true, true);
+    } else {
+      toast("Lying on Double Bed (Slot " + (G.player.bedSlot + 1) + "/2) — A friend can lie right beside you!");
     }
   }
 
-  window.sleepTillMorning = function() {
+  function spawnCoSleepHeartBurst(bx, by, bz, count = 14) {
+    if (!G.interiorObj) return;
+    const cols = [0xf43f5e, 0xf472b6, 0xfacc15, 0xfb7185, 0xe879f9];
+    for (let i = 0; i < count; i++) {
+      const hm = W3D.createHeartParticleMesh(cols[i % cols.length]);
+      const sc = 0.72 + Math.random() * 0.55;
+      hm.scale.setScalar(sc);
+      hm.position.set(bx + (Math.random() - 0.5) * 4.2, by + 0.65 + Math.random() * 1.4, bz + (Math.random() - 0.5) * 3.8);
+      G.interiorObj.group.add(hm);
+      G.coSleepHearts.push({ mesh: hm, vy: 0.028 + Math.random() * 0.025, sway: Math.random() * 6.2, life: 105 + Math.floor(Math.random() * 35) });
+    }
+  }
+
+  window.sleepTillMorning = function(fromRemote = false) {
     const cp = findCoSleepPartner();
     const fade = document.getElementById("sleepFade");
     const willHaveBaby = !!(cp && cp.partner);
+    const curId = G.currentBuilding ? G.currentBuilding.id : "";
     if (willHaveBaby) {
-      // Romantic Mood Voice + Floating 3D Hearts above the Double Bed before fading to morning!
-      spawnCoSleepHeartBurst(G.player.x, G.player.y, G.player.z);
-      playRomanticMoodAudio(cp.partner.name);
-      setCinematicCaption(`COZY NIGHT WITH ${cp.partner.name.toUpperCase()}...`);
+      if (!fromRemote && MP && MP.broadcastCoSleepMood) MP.broadcastCoSleepMood(true, curId, true);
+      G.coSleepMoodActive = true;
+      G.player.bedMood = true;
+      if (G.player.bedRef) ensureCoSleepMoodVisuals(G.player.bedRef);
+      spawnCoSleepHeartBurst(G.player.x, G.player.y, G.player.z, 22);
+      playRomanticMoodAudio(cp.partner.name, true);
+      setCinematicCaption(`ROMANTIC NIGHT WITH ${cp.partner.name.toUpperCase()}...`);
     }
     setTimeout(() => {
+      if (willHaveBaby) {
+        spawnCoSleepHeartBurst(G.player.x, G.player.y, G.player.z, 18);
+      }
       fade.innerHTML = willHaveBaby
-        ? `<div style="color:#f9a8d4;">ROMANTIC NIGHT WITH ${cp.partner.name.toUpperCase()}...</div><div style="font-size:13px;color:#fef08a;">MORNING SURPRISE ARRIVING...</div>`
+        ? `<div style="color:#f9a8d4;font-size:20px;">ROMANTIC NIGHT WITH ${cp.partner.name.toUpperCase()}...</div><div style="font-size:13px;color:#fef08a;margin-top:6px;">MORNING SURPRISE ARRIVING...</div>`
         : `<div>SLEEPING... RESTORING ENERGY</div>`;
       fade.style.opacity = "1";
-    }, willHaveBaby ? 950 : 50);
+    }, willHaveBaby ? 2350 : 60);
 
     setTimeout(() => {
+      cleanupCoSleepMoodProps();
       window.XyroxSync.updateState(st => { st.settings.timeOfDay = 7; });
       G.worldState.settings.timeOfDay = 7; G.player.hp = 100; G.player.stamina = 100; G.player.hunger = 100;
       if (willHaveBaby) {
-        const curId = G.currentBuilding ? G.currentBuilding.id : "";
         const baseY = G.player.bedRef ? (G.player.bedRef.y || 0) : 0;
-        window.XyroxSync.spawnBaby(G.player.name, cp.partner.name, G.regionId, curId, G.player.x, baseY, G.player.z + 3.6);
-        fade.innerHTML = `<div>GOOD MORNING — 07:00 AM</div><div style="font-size:15px;color:#f9a8d4;">A CUTE BABY ARRIVED! "I AM YOUR BABY!"</div>`;
+        if (!fromRemote) {
+          window.XyroxSync.spawnBaby(G.player.name, cp.partner.name, G.regionId, curId, G.player.x, baseY, G.player.z + 3.6);
+        }
+        fade.innerHTML = `<div>GOOD MORNING — 07:00 AM</div><div style="font-size:15px;color:#f9a8d4;margin-top:6px;">A CUTE BABY ARRIVED! "I AM YOUR BABY!"</div>`;
         playBabyVoice("I am your baby! Hehe!");
       } else {
         fade.innerHTML = `<div>GOOD MORNING — 07:00 AM</div>`;
       }
       updateHUD();
-    }, willHaveBaby ? 2000 : 900);
+    }, willHaveBaby ? 3600 : 950);
 
     setTimeout(() => {
       fade.style.opacity = "0";
@@ -1227,15 +1468,20 @@
       standUpPosture(false);
       if (willHaveBaby) {
         playSFX("cash");
-        toast(`CONGRATS! A cute 3D Baby spawned behind you saying "I am your baby!" (Auto-leaves if MP disconnects)`);
+        toast(`CONGRATS! A cute 3D Baby spawned behind you saying "I am your baby!"`);
       } else {
         toast("Woke up refreshed at 07:00 AM!");
       }
-    }, willHaveBaby ? 3200 : 2000);
+    }, willHaveBaby ? 4900 : 2050);
   };
 
   window.standUpPosture = function(silent = false) {
     if (G.posture === "stand") return;
+    const wasMood = G.coSleepMoodActive;
+    const curId = G.currentBuilding ? G.currentBuilding.id : "";
+    cleanupCoSleepMoodProps();
+    if (wasMood && MP && MP.broadcastCoSleepMood) MP.broadcastCoSleepMood(false, curId, false);
+    setCinematicCaption("");
     const baseY = G.player.bedRef ? (G.player.bedRef.y || 0) : 0;
     if (G.posture === "lie" && G.player.bedRef) G.player.z = G.player.bedRef.z + 4.0;
     G.posture = "stand"; G.player.bedSlot = -1; G.player.bedRef = null;
@@ -1250,8 +1496,12 @@
     const bar = document.getElementById("postureBar");
     if (mode === "lie") {
       const cp = findCoSleepPartner();
+      const moodBtn = cp
+        ? `<button class="posture-btn romantic ${G.coSleepMoodActive ? 'on' : ''}" onclick="toggleRomanticBedMood()">&#10084; ${G.coSleepMoodActive ? 'STOP MOOD' : 'ROMANTIC MOOD'}</button>`
+        : "";
       const sleepLbl = cp ? `SLEEP WITH ${cp.partner.name.toUpperCase()} (BABY!)` : "SLEEP TILL MORNING";
-      bar.innerHTML = `<button class="posture-btn gold" onclick="sleepTillMorning()"><span class="svg-ico">${ICO.bed}</span> ${sleepLbl}</button>
+      bar.innerHTML = `${moodBtn}
+         <button class="posture-btn gold" onclick="sleepTillMorning()"><span class="svg-ico">${ICO.bed}</span> ${sleepLbl}</button>
          <button class="posture-btn" onclick="standUpPosture()"><span class="svg-ico">${ICO.up}</span> GET UP</button>`;
     } else {
       bar.innerHTML = `<button class="posture-btn gold" onclick="standUpPosture()"><span class="svg-ico">${ICO.up}</span> STAND UP</button>`;
@@ -1303,15 +1553,65 @@
       if (e.pointerId !== dragId) return;
       const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
       const sens = G.prefs.camSens || 1.25;
+      const aimScale = G.player.scopeActive ? 0.45 : 1.0;
       if (G.player.ridingDriver) {
         G.player.ridingYawOff = (G.player.ridingYawOff || 0) - dx * 0.0068 * sens;
       } else {
-        G.player.camYaw -= dx * 0.0068 * sens;
+        G.player.camYaw -= dx * 0.0068 * sens * aimScale;
       }
-      G.player.camPitch = Math.max(-0.22, Math.min(0.88, G.player.camPitch + dy * 0.0046 * sens));
+      const minPitch = G.player.scopeActive ? -0.45 : -0.22;
+      const maxPitch = G.player.scopeActive ? 0.48 : 0.88;
+      G.player.camPitch = Math.max(minPitch, Math.min(maxPitch, G.player.camPitch + dy * 0.0046 * sens * aimScale));
     });
     window.addEventListener("pointerup", e => { if (e.pointerId === dragId) dragId = null; });
   }
+
+
+  function isHoldingAimableGun() {
+    if (!G.started || G.player.inCar || G.player.ridingDriver || G.inInterior || G.posture !== "stand" || G.player.isDead) return false;
+    if (G.player.animalForm && G.player.animalForm !== "ant_man" && G.player.animalForm !== "kid") return false;
+    return !!(G.player.activeBioGun || (G.player.activeWeapon && G.player.activeWeapon !== "fists"));
+  }
+
+  function updateScopeUI() {
+    const canScope = isHoldingAimableGun();
+    if (!canScope && G.player.scopeActive) G.player.scopeActive = false;
+    const btn = document.getElementById("scopeBtn");
+    if (btn) {
+      btn.style.display = canScope ? "flex" : "none";
+      btn.classList.toggle("active", !!G.player.scopeActive);
+    }
+    const ov = document.getElementById("scopeOverlay");
+    if (ov) ov.classList.toggle("open", !!G.player.scopeActive);
+    const tag = document.getElementById("scopeHudTag");
+    if (tag && G.player.scopeActive) {
+      if (G.player.activeBioGun) {
+        const nm = G.player.activeBioGun === "antidote" ? "CURE DART OPTIC" : (G.player.activeBioGun.replace("_", " ").toUpperCase() + " BIO-SCOPE");
+        tag.textContent = `${nm} • 1.8X`;
+      } else if (G.player.activeWeapon === "ak47") {
+        tag.textContent = "AK-47 TACTICAL SCOPE • 2.4X";
+      } else if (G.player.activeWeapon === "rpg") {
+        tag.textContent = "RPG-7 LAUNCHER OPTIC • 2.0X";
+      } else {
+        tag.textContent = "PISTOL RED-DOT SCOPE • 1.6X";
+      }
+    }
+  }
+
+  window.toggleWeaponScope = function(forceOff = false) {
+    if (forceOff || !isHoldingAimableGun()) {
+      G.player.scopeActive = false;
+      updateScopeUI();
+      return;
+    }
+    G.player.scopeActive = !G.player.scopeActive;
+    if (G.player.scopeActive) {
+      G.player.camYaw = G.player.rotY + Math.PI;
+      G.player.camPitch = Math.max(-0.32, Math.min(0.32, G.player.camPitch * 0.4));
+      playSFX("door");
+    }
+    updateScopeUI();
+  };
 
   function refreshControlCluster() {
     const footPad = document.getElementById("footControlPad"), carPad = document.getElementById("carControlPad"), heliPad = document.getElementById("heliControlPad");
@@ -1336,6 +1636,7 @@
     if (inCar && !isAir && G.prefs.controlMode === "steer_buttons") { joyZone.style.display = "none"; steerZone.style.display = "flex"; }
     else { joyZone.style.display = "block"; steerZone.style.display = "none"; }
     refreshWeaponBar();
+    updateScopeUI();
   }
   function refreshDrinkPouchBtn() {
     const btn = document.getElementById("drinkPouchBtn");
@@ -1367,7 +1668,8 @@
       W3D.setCharacterWeapon(G.playerMesh, id);
       W3D.updateFPSWeapon(G.fpsModel, id);
     }
-    refreshWeaponBar(); toast("Equipped: " + id.toUpperCase());
+    if (id === "fists") G.player.scopeActive = false;
+    refreshWeaponBar(); updateScopeUI(); toast("Equipped: " + id.toUpperCase());
   };
 
   window.selectBioGun = function(cid) {
@@ -1382,7 +1684,7 @@
       W3D.setCharacterWeapon(G.playerMesh, "chem_" + cid);
       W3D.updateFPSWeapon(G.fpsModel, "chem_" + cid);
     }
-    refreshWeaponBar();
+    refreshWeaponBar(); updateScopeUI();
     const nm = cid === "antidote" ? "HUMAN CURE GUN" : (cid.toUpperCase() + " BIO-DART GUN");
     toast(`Equipped ${nm} (${cnt} shots left) — Aim & press FIRE to shoot anyone!`);
   };
@@ -1455,6 +1757,14 @@
         },
         spawnRemoteBioSplash: (x, y, z, col) => {
           spawnBioMistBurst(x, y, z, col || 0x4ade80, 16, false);
+        },
+        handleRemoteCoSleepMood: (info) => {
+          if (G.posture !== "lie") return;
+          if (info.sleepNow) {
+            sleepTillMorning(true);
+          } else {
+            toggleRomanticBedMood(!!info.active, true);
+          }
         },
         applyIncomingBabyCarry: (carrierName) => {
           if (G.player.animalForm !== "baby_form" && carrierName) return;
@@ -1533,7 +1843,7 @@
         });
       }, 900);
     } else {
-      toast(`Welcome to Anwar's Xyrox City v26.1 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
+      toast(`Welcome to Anwar's Xyrox City v29.0 — Zero-Lag Pro Multiplayer Edition, ${G.player.name}!`);
     }
   };
 
@@ -1555,6 +1865,107 @@
     }, 4500);
   }
 
+
+
+  // ---------------- v29.0 PER-VEHICLE CUSTOM COCKPIT BUILDER ----------------
+  function rebuildActiveVehicleCockpit(spec) {
+    if (G.cockpitMesh && G.camera) {
+      G.camera.remove(G.cockpitMesh);
+      G.cockpitMesh = null;
+    }
+    if (!spec || !G.camera) return;
+    const skin = (G.player.custom && G.player.custom.skinTone) || "#f5c6a5";
+    const sleeve = (G.player.custom && G.player.custom.outfitColor) || G.player.outfitColor || "#38bdf8";
+    G.cockpitMesh = W3D.createVehicleCockpitViewModel(spec, skin, sleeve);
+    G.camera.add(G.cockpitMesh);
+  }
+
+  function syncCockpitColors() {
+    if (!G.cockpitMesh || !G.cockpitMesh.userData) return;
+    const skin = (G.player.custom && G.player.custom.skinTone) || "#f5c6a5";
+    const sleeve = (G.player.custom && G.player.custom.outfitColor) || G.player.outfitColor || "#38bdf8";
+    if (G.cockpitMesh.userData.skinMat) G.cockpitMesh.userData.skinMat.color.set(skin);
+    if (G.cockpitMesh.userData.sleeveMat) G.cockpitMesh.userData.sleeveMat.color.set(sleeve);
+  }
+
+  // ---------------- v29.0 PLAYER LIFE BAR DAMAGE, WASTED DEATH & $100 HOSPITAL RESPAWN ----------------
+  function damagePlayer(amount, reason = "Injury") {
+    if (!G.started || G.player.isDead || G.flight.active || G.space.active || G.animSeq) return;
+    if (G.damageCooldown > 0 && amount < 40) return;
+    const dmg = Math.max(1, Math.round(amount));
+    G.player.hp = Math.max(0, Math.round((G.player.hp || 100) - dmg));
+    G.damageCooldown = 26;
+    G.camShake = Math.max(G.camShake, Math.min(0.65, 0.14 + dmg * 0.012));
+
+    const df = document.getElementById("damageFlash");
+    if (df) {
+      df.style.opacity = "1";
+      clearTimeout(G._dmgFlashT);
+      G._dmgFlashT = setTimeout(() => { df.style.opacity = "0"; }, 260);
+    }
+    updateHUD();
+    if (G.player.hp <= 0) {
+      triggerPlayerDeath(reason);
+    } else if (G.player.hp <= 25) {
+      toast(`LOW LIFE (${G.player.hp} HP)! Visit City Hospital or eat food before you die!`);
+    }
+  }
+
+  function triggerPlayerDeath(reason = "Wasted") {
+    if (G.player.isDead) return;
+    G.player.isDead = true;
+    G.player.hp = 0;
+    if (G.carriedBaby) dropCarriedBaby();
+    if (G.player.ridingDriver) exitPassengerRide(true);
+    if (G.player.inCar) {
+      G.player.inCar = null; G.player.stolenCar = false; G.player.speed = 0;
+      if (G.vehicleMesh) { G.exteriorGroup.remove(G.vehicleMesh); G.vehicleMesh = null; }
+      rebuildActiveVehicleCockpit(null);
+    }
+    if (G.inInterior) exitBuilding3D();
+    G.player.wanted = 0; deactivatePolice();
+    if (G.playerMesh) {
+      G.playerMesh.visible = true;
+      G.playerMesh.rotation.order = "YXZ";
+      G.playerMesh.rotation.set(Math.PI / 2, G.player.rotY, 0);
+      G.playerMesh.position.y = getExteriorGroundY(G.player.x, G.player.z) + 0.28;
+    }
+    G.player.scopeActive = false;
+    updateScopeUI();
+    playSFX("boom");
+    speakVoiceLine("Busted!", 0.85, 0.88, 0.9);
+    updateHUD(); refreshControlCluster();
+
+    const wEl = document.getElementById("wastedOverlay");
+    const rEl = document.getElementById("wastedReason");
+    if (rEl) rEl.textContent = `BUSTED (${String(reason).toUpperCase()}) — RUSHING TO CITY HOSPITAL...`;
+    if (wEl) wEl.classList.add("show");
+
+    setTimeout(() => {
+      const fee = Math.min(G.player.money || 0, 100);
+      G.player.money = Math.max(0, (G.player.money || 0) - fee);
+      G.player.hp = 100; G.player.stamina = 100; G.player.hunger = 100;
+      G.player.jailed = false; G.player.wanted = 0;
+      G.player.vy = 0; G.player.speed = 0;
+      if (G.regionId === "moon") buildRegionWorld("xyrox");
+      const hospPos = (G.regionId === "hyper") ? { x: 45, z: 154, name: "Hyper Cyber Medical Center" } : { x: 84, z: 185, name: "Xyrox City Medical Center" };
+      G.player.x = hospPos.x;
+      G.player.z = hospPos.z;
+      G.player.y = getExteriorGroundY(hospPos.x, hospPos.z);
+      G.player.rotY = 0;
+      if (G.playerMesh) {
+        G.playerMesh.rotation.order = "XYZ";
+        G.playerMesh.rotation.set(0, 0, 0);
+        G.playerMesh.position.set(G.player.x, G.player.y, G.player.z);
+      }
+      if (G.chunkMgr) G.chunkMgr.warmSpawnChunks(G.player.x, G.player.z);
+      G.player.isDead = false;
+      if (wEl) wEl.classList.remove("show");
+      playSFX("scan_ok");
+      syncPlayerToWorld(); updateHUD(); refreshControlCluster();
+      toast(`Revived outside ${hospPos.name}! (-$${fee} Hospital Fee)`);
+    }, 2800);
+  }
 
   function rebuildPlayerCharacterMesh() {
     if (G.playerMesh) G.scene.remove(G.playerMesh);
@@ -1578,6 +1989,7 @@
     G.playerMesh.rotation.set(0, G.player.rotY, 0);
     G.scene.add(G.playerMesh);
     W3D.updateFPSWeapon(G.fpsModel, G.player.activeWeapon);
+    syncCockpitColors();
     refreshControlCluster();
   }
 
@@ -2042,8 +2454,10 @@
     const col = cid === "antidote" ? 0xfacc15 : (s ? s.liquidHex : 0x4ade80);
     const bodyYaw = G.player.rotY + Math.PI;
     const camDirX = -Math.sin(G.player.camYaw), camDirZ = -Math.cos(G.player.camYaw);
-    let dirX = G.player.camMode === 1 ? camDirX : -Math.sin(bodyYaw);
-    let dirZ = G.player.camMode === 1 ? camDirZ : -Math.cos(bodyYaw);
+    const bioUseCam = (G.player.scopeActive || G.player.camMode === 1);
+    let dirX = bioUseCam ? camDirX : -Math.sin(bodyYaw);
+    let dirZ = bioUseCam ? camDirZ : -Math.cos(bodyYaw);
+    if (bioUseCam && !G.player.inCar) G.player.rotY = G.player.camYaw + Math.PI;
     const isAntShooter = isPlayerAntSized();
     const minDist = isAntShooter ? 0.35 : 0.9;
 
@@ -2129,6 +2543,7 @@
       lockFriend: lockFriendName,
       life: 32
     });
+    G.player.recoilKick = 0.55;
     playSFX("shoot");
     if (G.fpsModel && G.fpsModel.userData.flash) {
       G.fpsModel.userData.flash.visible = true;
@@ -2274,7 +2689,7 @@
     toast(`Spawned right next to ${friendName}!`);
   };
 
-  // ---------------- v26.1 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
+  // ---------------- v29.0 MULTI-SEAT CO-OP PASSENGER RIDES (2-BIKE, 4-CAR, 8-BUS + DRIVER VIEW!) ----------------
   function getVehicleMaxSeats(carName) {
     const spec = DATA.VEHICLES.find(v => v.name === carName);
     if (!spec) return 4;
@@ -2457,12 +2872,14 @@
     if (G.inInterior) exitBuilding3D();
     if (G.vehicleMesh) G.exteriorGroup.remove(G.vehicleMesh);
     const tinyScale = isVehTiny ? 0.16 : 1.0;
-    G.player.inCar = { ...spec, fuel: 100, tinyScale };
+    G.player.inCar = { ...spec, fuel: 100, hp: 100, fireTimer: 0, tinyScale };
+    G.player.scopeActive = false; updateScopeUI();
     G.vehicleMesh = W3D.create3DVehicle(G.player.inCar, false);
     G.vehicleMesh.scale.setScalar(tinyScale);
     G.vehicleMesh.position.set(G.player.x, G.player.y, G.player.z);
     G.vehicleMesh.rotation.y = G.player.rotY;
     G.exteriorGroup.add(G.vehicleMesh);
+    rebuildActiveVehicleCockpit(G.player.inCar);
     if (isVehTiny) toast(`Driving your ANT-SIZED ${spec.name}!`);
 
     // AUTOMATIC 3D HELMET WHEN RIDING TWO-WHEELERS!
@@ -2491,7 +2908,14 @@
       // EXIT VEHICLE -> KEEP IT PARKED IN THE 3D WORLD (PRESERVING ANT-SIZE IF IT WAS SHRUNK!)
       const v = G.player.inCar;
       const wasTiny = !!(v.tinyScale && v.tinyScale < 0.5);
-      if (!G.player.stolenCar || wasTiny) {
+      const wasOnFire = (v.hp !== undefined && v.hp <= 18);
+      if (wasOnFire && G.vehicleMesh) {
+        G.burningWrecks.push({
+          mesh: G.vehicleMesh, x: G.player.x, y: G.player.y, z: G.player.z, rotY: G.player.rotY,
+          timer: Math.max(45, Math.min(130, 150 - (v.fireTimer || 0))), exploded: false
+        });
+        G.vehicleMesh = null;
+      } else if (!G.player.stolenCar || wasTiny) {
         G.player.parkedVehicles = (G.player.parkedVehicles || []).filter(pv => pv.name !== v.name || pv.region !== G.regionId);
         G.player.parkedVehicles.push({
           id: "pv_" + Date.now(), name: v.name, color: v.color, plate: G.player.plate,
@@ -2505,6 +2929,7 @@
       G.player.inCar = null; G.player.stolenCar = false; G.player.y = 0; G.player.speed = 0;
       G.player.helmetOn = false; if (!G.player.animalForm) W3D.setCharacterHelmet(G.playerMesh, false);
       if (G.vehicleMesh) { G.exteriorGroup.remove(G.vehicleMesh); G.vehicleMesh = null; }
+      rebuildActiveVehicleCockpit(null);
       const stepOut = wasTiny ? 0.72 : 3.2;
       G.player.x += Math.cos(G.player.rotY) * stepOut;
       G.player.z -= Math.sin(G.player.rotY) * stepOut;
@@ -2619,21 +3044,116 @@
     const w = DATA.WEAPONS.find(x => x.id === G.player.activeWeapon) || DATA.WEAPONS[0];
     G.player.shootCooldown = w.cooldown;
     if (w.id === "fists") {
-      playSFX("jump"); G.npcs.forEach(n => { if (Math.hypot(n.x - G.player.x, n.z - G.player.z) < w.range) launchRagdoll(n, w.force); }); return;
+      G.player.punchTimer = 16;
+      G.player.punchSide = 1 - (G.player.punchSide || 0);
+      playSFX("jump");
+      let punched = false;
+      G.npcs.forEach(n => {
+        if (n.koTimer > 0) return;
+        const dist = Math.hypot(n.x - G.player.x, n.z - G.player.z);
+        if (dist < Math.max(3.6, w.range)) {
+          damageNpcGrounded(n, 38, "punch", G.player.x, G.player.z, 0.26);
+          punched = true;
+        }
+      });
+      if (punched) playSFX("crash");
+      return;
     }
+    G.player.recoilKick = w.explosive ? 1.0 : 0.62;
     playSFX(w.explosive ? "boom" : "shoot");
     if (G.fpsModel && G.fpsModel.userData.flash) { G.fpsModel.userData.flash.visible = true; setTimeout(() => { if (G.fpsModel) G.fpsModel.userData.flash.visible = false; }, 65); }
-    const yaw = G.player.camMode === 1 ? G.player.camYaw : (G.player.rotY + Math.PI);
-    const dirX = -Math.sin(yaw), dirZ = -Math.cos(yaw);
-    const tMesh = new THREE.Mesh(new THREE.BoxGeometry(w.explosive ? 0.42 : 0.14, w.explosive ? 0.42 : 0.14, w.explosive ? 1.5 : 2.6), new THREE.MeshBasicMaterial({ color: w.explosive ? 0xef4444 : 0xfde047 }));
-    tMesh.position.set(G.player.x, G.player.y + 2.3, G.player.z); tMesh.rotation.y = Math.atan2(dirX, dirZ);
+    if (G.playerMesh && G.playerMesh.userData.weaponMuzzleFlash) {
+      const mf = G.playerMesh.userData.weaponMuzzleFlash;
+      mf.visible = true; mf.rotation.z = Math.random() * 6;
+      setTimeout(() => { mf.visible = false; }, 65);
+    }
+    if (G.player.scopeActive) {
+      const sr = document.querySelector("#scopeOverlay .scope-ring");
+      if (sr) { sr.classList.add("kick"); setTimeout(() => sr.classList.remove("kick"), 85); }
+      G.camShake = Math.max(G.camShake, w.explosive ? 0.35 : 0.10);
+    }
+    const useCamAim = (G.player.scopeActive || G.player.camMode === 1);
+    const yaw = useCamAim ? G.player.camYaw : (G.player.rotY + Math.PI);
+    const pitchAng = useCamAim ? (-G.player.camPitch * 0.58) : 0;
+    const cosP = Math.cos(pitchAng);
+    const dirX = -Math.sin(yaw) * cosP, dirY = Math.sin(pitchAng), dirZ = -Math.cos(yaw) * cosP;
+    if (useCamAim && !G.player.inCar) G.player.rotY = yaw + Math.PI;
+    const rX = Math.cos(yaw), rZ = -Math.sin(yaw);
+    const sideOff = useCamAim ? 0 : 0.58;
+    const mx = G.player.x + dirX * 1.45 + rX * sideOff;
+    const my = G.player.y + (useCamAim ? 2.85 : 2.38);
+    const mz = G.player.z + dirZ * 1.45 + rZ * sideOff;
+    const tMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w.explosive ? 0.38 : 0.12, w.explosive ? 0.38 : 0.12, w.explosive ? 1.45 : 2.4),
+      new THREE.MeshBasicMaterial({ color: w.explosive ? 0xef4444 : 0xfde047 })
+    );
+    tMesh.position.set(mx, my, mz); tMesh.rotation.y = Math.atan2(dirX, dirZ);
     G.exteriorGroup.add(tMesh);
-    G.tracers.push({ mesh: tMesh, x: G.player.x, y: G.player.y + 2.3, z: G.player.z, vx: dirX * 3.9, vz: dirZ * 3.9, life: 28, weapon: w });
+    G.tracers.push({ mesh: tMesh, x: mx, y: my, z: mz, vx: dirX * 4.4, vy: dirY * 4.4, vz: dirZ * 4.4, life: 30, weapon: w });
   };
+  function spawnHitDustBurst(x, y, z, crimson = true) {
+    const geo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: (crimson && i < 4) ? 0xdc2626 : 0xcbd5e1 }));
+      m.position.set(x, y + 0.65, z); G.exteriorGroup.add(m);
+      G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.24, vy: 0.06 + Math.random() * 0.14, vz: (Math.random() - 0.5) * 0.24, life: 16, shrink: true });
+    }
+  }
+
+  function damageNpcGrounded(npc, dmg, mode, srcX, srcZ, pushSpd = 0.25) {
+    if (!npc || npc.koTimer > 0) return;
+    if (typeof npc.hp !== "number") npc.hp = 100;
+    const dx = npc.x - srcX, dz = npc.z - srcZ, len = Math.max(0.35, Math.hypot(dx, dz));
+    const nx = dx / len, nz = dz / len;
+    const gy = getExteriorGroundY(npc.x, npc.z);
+    npc.hp = Math.max(0, npc.hp - dmg);
+    spawnHitDustBurst(npc.x, gy, npc.z, true);
+
+    if (mode === "car") {
+      npc.hp = 0;
+      const carDirX = Math.sin(G.player.rotY), carDirZ = Math.cos(G.player.rotY);
+      const sideSign = ((nx * (-carDirZ) + nz * carDirX) >= 0) ? 1 : -1;
+      const slideSpd = Math.min(0.42, Math.abs(G.player.speed) * 0.36);
+      npc.slideVx = carDirX * slideSpd + (-carDirZ) * sideSign * 0.18;
+      npc.slideVz = carDirZ * slideSpd + (carDirX) * sideSign * 0.18;
+      npc.fallYaw = Math.atan2(carDirX, carDirZ);
+      npc.koFallProgress = 0;
+      npc.koTimer = 360;
+      npc.staggerTimer = 0;
+      npc.y = gy + 0.22;
+      playSFX("crash");
+      spawnCashFountain(npc.x, npc.z, 3);
+      addWanted(1, "Hit & Run");
+      return;
+    }
+
+    if (npc.hp <= 0) {
+      npc.slideVx = nx * Math.min(0.35, pushSpd);
+      npc.slideVz = nz * Math.min(0.35, pushSpd);
+      npc.fallYaw = Math.atan2(nx, nz);
+      npc.koFallProgress = 0;
+      npc.koTimer = 340;
+      npc.staggerTimer = 0;
+      npc.y = gy + 0.22;
+      spawnCashFountain(npc.x, npc.z, 3);
+      addWanted(1, mode === "explosion" ? "RPG Blast" : "Street Combat");
+    } else {
+      npc.staggerTimer = 20;
+      npc.slideVx = nx * Math.min(0.24, pushSpd);
+      npc.slideVz = nz * Math.min(0.24, pushSpd);
+      npc.fallYaw = Math.atan2(-nx, -nz);
+      const ns = npc.animalForm ? BIO.getSerum(npc.animalForm) : null;
+      if (!ns || !ns.immobile) {
+        npc.static = false;
+        npc.hostile = true;
+        npc.attackCooldown = 28;
+        npc.punchAnim = 0;
+      }
+    }
+  }
+
   function launchRagdoll(npc, force) {
-    const dx = npc.x - G.player.x, dz = npc.z - G.player.z, len = Math.max(0.5, Math.hypot(dx, dz));
-    npc.vx = (dx / len) * force * 0.55; npc.vz = (dz / len) * force * 0.55; npc.vy = 0.58 + Math.random() * 0.35;
-    npc.ragdoll = 90; spawnCashFountain(npc.x, npc.z, 3); addWanted(1, "Street Chaos");
+    damageNpcGrounded(npc, force >= 2.5 ? 100 : 52, force >= 2.5 ? "explosion" : "gun", G.player.x, G.player.z, Math.min(0.36, force * 0.15));
   }
   function spawnCashFountain(x, z, count = 4) {
     const geo = new THREE.BoxGeometry(0.9, 0.25, 0.5), mat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
@@ -2642,7 +3162,10 @@
   function spawnExplosion(x, y, z) {
     playSFX("boom"); const geo = new THREE.DodecahedronGeometry(1.4, 0);
     for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf97316 : 0xfde047 })); m.position.set(x, y + 1, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.9, vy: Math.random() * 0.7, vz: (Math.random() - 0.5) * 0.9, life: 36, shrink: true }); }
-    G.npcs.forEach(n => { if (Math.hypot(n.x - x, n.z - z) < 22) launchRagdoll(n, 3.2); }); addWanted(2, "RPG Explosion");
+    G.npcs.forEach(n => { if (Math.hypot(n.x - x, n.z - z) < 20) damageNpcGrounded(n, 100, "explosion", x, z, 0.34); });
+    const pBlastD = Math.hypot(G.player.x - x, G.player.z - z);
+    if (pBlastD < 14) damagePlayer(Math.round(48 * (1 - pBlastD / 15)), "Caught in Explosion");
+    addWanted(2, "RPG Explosion");
   }
   function spawnImpactSparks(x, y, z) {
     const geo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
@@ -2679,8 +3202,9 @@
     }
     for (let i = 0; i < G.traffic.length; i++) {
       const t = G.traffic[i];
+      if (t.kTimer > 0) continue;
       const scF = ((t.tinyScale || 1) < 0.5) ? 0.22 : 1.0;
-      out.push({ x: t.x, z: t.z, r: 2.15 * scF, topY: 2.6 * scF });
+      out.push({ x: t.x, z: t.z, r: 2.15 * scF, topY: 2.6 * scF, isTraffic: true });
     }
     for (let i = 0; i < G.policeCars.length; i++) {
       const pc = G.policeCars[i];
@@ -2694,7 +3218,7 @@
     m.position.set(x, 0.5, z); G.exteriorGroup.add(m); G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.08, vy: 0.06, vz: (Math.random() - 0.5) * 0.08, life: 22, shrink: true });
   }
 
-  // ---------------- v26.1 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
+  // ---------------- v29.0 FUTURISTIC MENU, WARDROBE STUDIO, PRO NAVIGATION & SETTINGS ----------------
   let activeWardrobeCat = "outfit";
 
   function getActiveNavTheme() {
@@ -3550,6 +4074,7 @@
       tinyCar: !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5),
       spaceSuit: !!G.player.spaceSuit,
       bedSlot: G.player.bedSlot,
+      bedMood: !!G.player.bedMood,
       ridingDriver: G.player.ridingDriver || "",
       ridingSeat: G.player.ridingSeat || 0,
       x: Number(curX.toFixed(2)),
@@ -3695,7 +4220,11 @@
     if (G.player.ridingDriver) { cyclePassengerCam(); return; }
     G.player.camMode = (G.player.camMode + 1) % 3;
     document.getElementById("crosshair").style.display = (G.player.camMode === 1 && !G.player.inCar && !G.inInterior) ? "block" : "none";
-    updateFPSGlassesOverlay(); toast("Camera: " + ["3rd-Person 3D", "1st-Person FPS", "Aerial Drone"][G.player.camMode]);
+    updateFPSGlassesOverlay();
+    const camNames = G.player.inCar
+      ? ["3rd-Person Chase", `1st-Person ${G.player.inCar.name} Cockpit`, "Aerial Drone"]
+      : ["3rd-Person 3D", "1st-Person FPS", "Aerial Drone"];
+    toast("Camera: " + camNames[G.player.camMode]);
   };
 
   function openModal(title, html) { document.getElementById("modalTitle").textContent = title; document.getElementById("modalContent").innerHTML = html; document.getElementById("genericModal").style.display = "flex"; }
@@ -4724,8 +5253,17 @@
     if (G.player.cars.includes(v.name)) { G.player.stolenCar = false; mountVehicle3D(v); closeModal(); updateHUD(); return; }
     if (v.cat === "air" && !G.player.licenses.flying && !G.player.isVIP) return toast("Need Flying License from City Hall!");
     if (G.player.money < pr) return toast("Not enough cash!");
+    if (G.player.inCar && !G.player.stolenCar) {
+      const prevV = G.player.inCar;
+      G.player.parkedVehicles = (G.player.parkedVehicles || []).filter(pv => pv.name !== prevV.name || pv.region !== G.regionId);
+      G.player.parkedVehicles.push({
+        id: "pv_" + Date.now(), name: prevV.name, color: prevV.color, plate: G.player.plate,
+        region: G.regionId, x: Number((G.player.x + 5).toFixed(2)), z: Number((G.player.z + 4).toFixed(2)), rotY: G.player.rotY, tinyScale: 1.0
+      });
+      rebuildParkedVehicles3D();
+    }
     G.player.money -= pr; G.player.cars.unshift(v.name); G.player.stolenCar = false;
-    mountVehicle3D(v); playSFX("cash"); syncPlayerToWorld(); updateHUD(); toast(`Purchased 3D ${v.name}!`); closeModal();
+    mountVehicle3D(v); playSFX("cash"); syncPlayerToWorld(); updateHUD(); toast(`Purchased 3D ${v.name}! Tap VIEW for its custom interior cockpit!`); closeModal();
   };
   window.applyCarMod = function(type) {
     if (type === "paint") { if (G.player.money < 2000 && !G.player.isVIP) return toast("Need $2,000!"); if (!G.player.isVIP) G.player.money -= 2000; G.player.wanted = 0; deactivatePolice(); toast("Repainted & Cleared Police!"); }
@@ -5086,7 +5624,7 @@
       + '<button class="btn-secondary" onclick="openLeaderboard()">LEADERBOARD</button>'
       + '</div>';
 
-    openModal("LIVE MULTIPLAYER ROOMS (v26.1)", modalHtml);
+    openModal("LIVE MULTIPLAYER ROOMS (v29.0)", modalHtml);
   };
 
   function getZoneName(x, z) {
@@ -5098,7 +5636,18 @@
   function updateHUD() {
     document.getElementById("hudName").innerHTML = `${G.player.name} ${G.player.isVIP ? '<span class="vip-badge">#1 VIP</span>' : ''}`;
     document.getElementById("hudMoney").textContent = "$" + G.player.money.toLocaleString();
-    document.getElementById("hpFill").style.width = G.player.hp + "%";
+    const hpVal = Math.max(0, Math.min(100, Math.round(G.player.hp || 0)));
+    const hpEl = document.getElementById("hpFill");
+    if (hpEl) {
+      hpEl.style.width = hpVal + "%";
+      hpEl.classList.toggle("low", hpVal <= 30);
+      hpEl.classList.toggle("mid", hpVal > 30 && hpVal <= 60);
+    }
+    const hpLbl = document.getElementById("hpLabel");
+    if (hpLbl) {
+      hpLbl.textContent = hpVal;
+      hpLbl.style.color = hpVal <= 30 ? "#f43f5e" : hpVal <= 60 ? "#facc15" : "#4ade80";
+    }
     document.getElementById("stamFill").style.width = G.player.stamina + "%";
     document.getElementById("hungFill").style.width = G.player.hunger + "%";
     document.getElementById("fuelFill").style.width = (G.player.inCar ? Math.round(G.player.inCar.fuel) : 100) + "%";
@@ -5362,14 +5911,53 @@
           rp.group.position.z += (iz - rp.group.position.z) * 0.24;
         }
         rp.smoothRotY = lerpShortAngle(rp.smoothRotY, p.intRotY || 0, 0.24);
-        if (p.posture === "lie") rp.group.rotation.set(-Math.PI / 2, rp.smoothRotY, 0);
-        else rp.group.rotation.set(0, rp.smoothRotY, 0);
         const moved = Math.hypot(rp.group.position.x - prevX, rp.group.position.z - prevZ) > 0.015;
         const pts = rp.charMesh.userData.parts;
-        if (pts) {
-          if (p.posture === "sit") { pts.leftLeg.rotation.x = -1.45; pts.rightLeg.rotation.x = -1.45; }
-          else if (moved) { rp.walkPhase += 0.28; const sw = Math.sin(rp.walkPhase) * 0.65; pts.leftLeg.rotation.x = sw; pts.rightLeg.rotation.x = -sw; pts.leftArm.rotation.x = -sw; pts.rightArm.rotation.x = sw; }
-          else { pts.leftLeg.rotation.x *= 0.8; pts.rightLeg.rotation.x *= 0.8; }
+        if (p.posture === "lie") {
+          const isMood = !!(p.bedMood || G.coSleepMoodActive);
+          const sideSign = (p.bedSlot === 0) ? 1 : -1;
+          const cuddleShift = isMood ? sideSign * 0.42 : 0;
+          const sway = isMood ? Math.sin(frame * 0.14 + 1.2) * 0.10 : Math.sin(frame * 0.05) * 0.025;
+          rp.group.position.x += ((ix + cuddleShift) - rp.group.position.x) * 0.16;
+          rp.group.position.y += ((iy + (isMood ? Math.abs(Math.sin(frame * 0.14)) * 0.10 : 0)) - rp.group.position.y) * 0.22;
+          rp.group.position.z += ((iz + 1.62) - rp.group.position.z) * 0.22;
+          rp.group.rotation.order = "YXZ";
+          rp.group.rotation.set(-Math.PI / 2, rp.smoothRotY, isMood ? (sideSign * 0.44 + sway) : (sideSign * 0.12));
+          if (pts) {
+            const hug = isMood ? (-0.75 + Math.sin(frame * 0.14) * 0.18) : -0.18;
+            pts.leftLeg.rotation.x += ((isMood ? Math.sin(frame * 0.14) * 0.24 : 0.04) - pts.leftLeg.rotation.x) * 0.18;
+            pts.rightLeg.rotation.x += ((isMood ? -Math.sin(frame * 0.14) * 0.24 : -0.04) - pts.rightLeg.rotation.x) * 0.18;
+            pts.leftArm.rotation.x += (hug - pts.leftArm.rotation.x) * 0.18;
+            pts.rightArm.rotation.x += (hug - pts.rightArm.rotation.x) * 0.18;
+            if (pts.headGroup) pts.headGroup.rotation.y += ((isMood ? sideSign * 0.36 : sideSign * 0.15) - pts.headGroup.rotation.y) * 0.15;
+          }
+        } else {
+          rp.group.rotation.order = "XYZ";
+          rp.group.rotation.set(0, rp.smoothRotY, 0);
+          if (pts) {
+            if (p.posture === "sit") {
+              const sBreath = Math.sin(frame * 0.06) * 0.03;
+              pts.leftLeg.rotation.x += (-1.45 - pts.leftLeg.rotation.x) * 0.22;
+              pts.rightLeg.rotation.x += (-1.45 - pts.rightLeg.rotation.x) * 0.22;
+              pts.leftArm.rotation.x += ((-0.52 + sBreath) - pts.leftArm.rotation.x) * 0.18;
+              pts.rightArm.rotation.x += ((-0.52 - sBreath) - pts.rightArm.rotation.x) * 0.18;
+              if (pts.headGroup) pts.headGroup.rotation.y = Math.sin(frame * 0.028 + ix) * 0.20;
+            } else if (moved) {
+              rp.walkPhase += 0.28; const sw = Math.sin(rp.walkPhase) * 0.65;
+              pts.leftLeg.rotation.x += (sw - pts.leftLeg.rotation.x) * 0.3;
+              pts.rightLeg.rotation.x += (-sw - pts.rightLeg.rotation.x) * 0.3;
+              pts.leftArm.rotation.x += (-sw * 0.92 - pts.leftArm.rotation.x) * 0.3;
+              pts.rightArm.rotation.x += (sw * 0.92 - pts.rightArm.rotation.x) * 0.3;
+              if (pts.upperBody) pts.upperBody.rotation.y += ((Math.sin(rp.walkPhase) * 0.10) - pts.upperBody.rotation.y) * 0.22;
+            } else {
+              const br = Math.sin(frame * 0.065) * 0.03;
+              pts.leftLeg.rotation.x *= 0.82; pts.rightLeg.rotation.x *= 0.82;
+              pts.leftArm.rotation.x += (br - pts.leftArm.rotation.x) * 0.18;
+              pts.rightArm.rotation.x += (-br - pts.rightArm.rotation.x) * 0.18;
+              if (pts.upperBody) { pts.upperBody.rotation.y *= 0.85; pts.upperBody.position.y = 1.18 + br; }
+              if (pts.headGroup) pts.headGroup.rotation.y = Math.sin(frame * 0.022 + ix) * 0.14;
+            }
+          }
         }
       } else {
         const ageSec = p._rxAt ? Math.min(0.14, Math.max(0, (perfNow - p._rxAt) / 1000)) : 0;
@@ -5576,6 +6164,131 @@
   const miniCanvas = document.getElementById("minimapCanvas");
   const mctx = miniCanvas ? miniCanvas.getContext("2d") : null;
   let frame = 0;
+
+
+
+  function spawnEngineHoodEffect(x, y, z, rotY, stage) {
+    const hx = x + Math.sin(rotY) * 1.95 + (Math.random() - 0.5) * 0.55;
+    const hz = z + Math.cos(rotY) * 1.95 + (Math.random() - 0.5) * 0.55;
+    const hy = y + 1.25;
+    if (stage === 1) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.45 }));
+      m.position.set(hx, hy, hz); G.exteriorGroup.add(m);
+      G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.06, vy: 0.09 + Math.random() * 0.05, vz: (Math.random() - 0.5) * 0.06, life: 26, shrink: true });
+    } else if (stage === 2) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.72 }));
+      m.position.set(hx, hy, hz); G.exteriorGroup.add(m);
+      G.particles.push({ mesh: m, vx: (Math.random() - 0.5) * 0.09, vy: 0.12 + Math.random() * 0.07, vz: (Math.random() - 0.5) * 0.09, life: 32, shrink: true });
+    } else {
+      const fCol = Math.random() > 0.45 ? 0xf97316 : (Math.random() > 0.5 ? 0xef4444 : 0xfde047);
+      const fm = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55 + Math.random() * 0.35, 0), new THREE.MeshBasicMaterial({ color: fCol }));
+      fm.position.set(hx, hy + 0.1, hz); G.exteriorGroup.add(fm);
+      G.particles.push({ mesh: fm, vx: (Math.random() - 0.5) * 0.10, vy: 0.15 + Math.random() * 0.10, vz: (Math.random() - 0.5) * 0.10, life: 18, shrink: true });
+      if (Math.random() < 0.65) {
+        const sm = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 1.05), new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.78 }));
+        sm.position.set(hx, hy + 0.55, hz); G.exteriorGroup.add(sm);
+        G.particles.push({ mesh: sm, vx: (Math.random() - 0.5) * 0.10, vy: 0.14, vz: (Math.random() - 0.5) * 0.10, life: 36, shrink: true });
+      }
+    }
+  }
+
+  function triggerCarExplosion(x, y, z, playerInside = false) {
+    spawnExplosion(x, y + 0.6, z);
+    spawnExplosion(x + 1.5, y + 1.4, z - 1.2);
+    G.camShake = 0.95;
+    G.traffic.forEach(t => {
+      const d = Math.hypot(t.x - x, t.z - z);
+      if (d < 16 && d > 0.1) {
+        t.kVx = ((t.x - x) / d) * 1.4; t.kVz = ((t.z - z) / d) * 1.4;
+        t.kVy = 0.42; t.kSpin = 0.22; t.kRoll = 0.45; t.kTimer = 150;
+      }
+    });
+    if (playerInside) {
+      if (G.vehicleMesh) { G.exteriorGroup.remove(G.vehicleMesh); G.vehicleMesh = null; }
+      rebuildActiveVehicleCockpit(null);
+      G.player.inCar = null; G.player.stolenCar = false; G.player.speed = 0;
+      triggerPlayerDeath("Vehicle Exploded");
+    } else {
+      const pd = Math.hypot(G.player.x - x, G.player.z - z);
+      if (pd < 13) damagePlayer(Math.round(75 * (1 - pd / 14)), "Vehicle Explosion");
+    }
+  }
+
+  function damageDrivenVehicle(dmg) {
+    if (!G.player.inCar || dmg <= 0) return;
+    if (typeof G.player.inCar.hp !== "number") G.player.inCar.hp = 100;
+    const prevHp = G.player.inCar.hp;
+    G.player.inCar.hp = Math.max(0, G.player.inCar.hp - dmg);
+    if (G.vehicleMesh && G.vehicleMesh.userData && G.vehicleMesh.userData.bodyGroup && dmg > 10) {
+      G.vehicleMesh.userData.bodyGroup.rotation.z += (Math.random() - 0.5) * 0.04;
+    }
+    if (prevHp > 18 && G.player.inCar.hp <= 18 && G.player.inCar.hp > 0) {
+      toast("ENGINE ON FIRE! Bail out (EXIT) before the car explodes!");
+      playSFX("boom");
+    }
+    if (G.player.inCar.hp <= 0) {
+      triggerCarExplosion(G.player.x, G.player.y, G.player.z, true);
+    }
+  }
+
+  function spawnFallingLampPost(x, z, impactDirX, impactDirZ, impactSpd) {
+    const mesh = W3D.createFallenLampPost3D(G.regionId === "hyper");
+    const baseY = getExteriorGroundY(x, z);
+    mesh.position.set(x, baseY, z);
+    const fallYaw = Math.atan2(impactDirX, impactDirZ);
+    mesh.rotation.order = "YXZ";
+    mesh.rotation.y = fallYaw;
+    G.exteriorGroup.add(mesh);
+    G.fallingProps.push({
+      mesh, x, y: baseY, z,
+      vx: impactDirX * Math.min(0.85, impactSpd * 0.52),
+      vz: impactDirZ * Math.min(0.85, impactSpd * 0.52),
+      vy: 0.14 + Math.min(0.22, impactSpd * 0.12),
+      tilt: 0.08,
+      tiltVel: 0.065 + Math.min(0.11, impactSpd * 0.055),
+      fallYaw,
+      settled: false,
+      life: 900
+    });
+    spawnImpactSparks(x, baseY + 1.4, z);
+    playSFX("crash");
+  }
+
+  function applyVehicleCrashKnockback(targetVeh, px, pz, pVx, pVz, playerMass, hitRadius) {
+    const dx = targetVeh.x - px, dz = targetVeh.z - pz;
+    const dist = Math.hypot(dx, dz) || 0.01;
+    if (dist >= hitRadius) return false;
+    const impactSpd = Math.hypot(pVx, pVz);
+    if (impactSpd < 0.18) return false;
+
+    const nx = dx / dist, nz = dz / dist;
+    const intensity = Math.min(2.6, impactSpd * playerMass * 1.18);
+    targetVeh.kVx = nx * intensity * 1.18 + pVx * 0.65;
+    targetVeh.kVz = nz * intensity * 1.18 + pVz * 0.65;
+    targetVeh.kVy = Math.min(0.62, 0.18 + intensity * 0.24);
+    targetVeh.kSpin = (Math.random() > 0.5 ? 1 : -1) * (0.12 + intensity * 0.16);
+    targetVeh.kRoll = (Math.random() > 0.5 ? 1 : -1) * Math.min(0.65, 0.20 + intensity * 0.25);
+    targetVeh.kTimer = Math.round(150 + intensity * 60);
+    if (targetVeh.y === undefined) targetVeh.y = getExteriorGroundY(targetVeh.x, targetVeh.z);
+
+    targetVeh.x = px + nx * (hitRadius + 0.45);
+    targetVeh.z = pz + nz * (hitRadius + 0.45);
+
+    const midX = (px + targetVeh.x) * 0.5, midZ = (pz + targetVeh.z) * 0.5;
+    spawnImpactSparks(midX, (G.player.y || 0) + 1.1, midZ);
+    spawnImpactSparks(midX, (G.player.y || 0) + 1.5, midZ);
+    spawnDriftSmoke(midX, midZ);
+    playSFX(intensity > 1.15 ? "boom" : "crash");
+    G.camShake = Math.min(0.75, 0.18 + intensity * 0.34);
+    G.player.suspVy -= Math.min(0.24, 0.08 + intensity * 0.10);
+    G.player.bodyDive += Math.min(0.10, 0.03 + intensity * 0.04);
+    damageDrivenVehicle(Math.round(intensity * 15));
+    if (intensity > 1.05) damagePlayer(Math.round(intensity * 8), "High-Speed Vehicle Collision");
+    const retain = Math.max(-0.22, Math.min(0.68, 0.46 * playerMass - 0.18 * intensity));
+    G.player.speed *= retain;
+    G.crashCooldown = 14;
+    return true;
+  }
 
   function animate() {
     requestAnimationFrame(animate);
@@ -6511,6 +7224,15 @@
 
     if (G.player.shootCooldown > 0) G.player.shootCooldown--;
     if (G.player.danceTimer > 0) G.player.danceTimer--;
+    if (G.player.punchTimer > 0) G.player.punchTimer--;
+    if (G.damageCooldown > 0) G.damageCooldown--;
+    if (G.policeHitCooldown > 0) G.policeHitCooldown--;
+    if (G.player.recoilKick > 0.01) G.player.recoilKick *= 0.78; else G.player.recoilKick = 0;
+    if (G.player.isDead) {
+      if (G.skyDome) G.skyDome.position.copy(G.camera.position);
+      G.renderer.render(G.scene, G.camera);
+      return;
+    }
 
     const spdMult = G.worldState.settings.speedMultiplier || 1.0;
     let fwd = (G.keys["w"] || G.keys["arrowup"] || G.touchCar.gas) ? 1 : (G.keys["s"] || G.keys["arrowdown"] || G.touchCar.brake) ? -1 : 0;
@@ -6524,11 +7246,79 @@
     } else if (G.posture !== "stand") {
       G.playerMesh.visible = (G.player.camMode !== 1); G.fpsModel.visible = false;
       const p = G.playerMesh.userData.parts;
-      if (G.posture === "sit") { G.playerMesh.position.set(G.player.x, G.player.y, G.player.z); G.playerMesh.rotation.set(0, G.player.rotY, 0); if (p) { p.leftLeg.rotation.x = -1.45; p.rightLeg.rotation.x = -1.45; } }
-      else if (G.posture === "lie") { G.playerMesh.position.set(G.player.x, G.player.y, G.player.z - 1.2); G.playerMesh.rotation.set(-Math.PI / 2, G.player.rotY, 0); if (p) { p.leftLeg.rotation.x = 0; p.rightLeg.rotation.x = 0; } }
+      if (G.posture === "sit") {
+        const sBreath = Math.sin(frame * 0.065) * 0.028;
+        G.playerMesh.position.set(G.player.x, G.player.y, G.player.z);
+        G.playerMesh.rotation.order = "XYZ";
+        G.playerMesh.rotation.set(0, G.player.rotY, 0);
+        if (p) {
+          p.leftLeg.rotation.x += (-1.45 - p.leftLeg.rotation.x) * 0.22;
+          p.rightLeg.rotation.x += (-1.45 - p.rightLeg.rotation.x) * 0.22;
+          p.leftArm.rotation.x += ((-0.54 + sBreath) - p.leftArm.rotation.x) * 0.18;
+          p.rightArm.rotation.x += ((-0.54 - sBreath) - p.rightArm.rotation.x) * 0.18;
+          p.leftArm.rotation.z += (0.10 - p.leftArm.rotation.z) * 0.18;
+          p.rightArm.rotation.z += (-0.10 - p.rightArm.rotation.z) * 0.18;
+          if (p.upperBody) { p.upperBody.rotation.set(0.05, Math.sin(frame * 0.025) * 0.06, 0); p.upperBody.position.y = 1.18 + sBreath; }
+          if (p.headGroup) { p.headGroup.rotation.y = Math.sin(frame * 0.026) * 0.22; p.headGroup.rotation.x = Math.sin(frame * 0.04) * 0.04; }
+        }
+      } else if (G.posture === "lie") {
+        const cp = (frame % 15 === 0 || G.coSleepMoodActive) ? findCoSleepPartner() : G._cachedCoPartner;
+        G._cachedCoPartner = cp;
+        const hasPartnerInBed = !!(cp && cp.inBed);
+        const pKey = hasPartnerInBed ? (cp.partner.name + "|" + (G.coSleepMoodActive ? 1 : 0)) : "solo";
+        if (pKey !== G._lastPosturePartnerKey) {
+          G._lastPosturePartnerKey = pKey;
+          showPostureBar("lie");
+        }
+        const isMood = G.coSleepMoodActive && hasPartnerInBed;
+        const sideSign = (G.player.bedSlot === 0) ? 1 : -1;
+        const cuddleX = isMood ? sideSign * 0.42 : (hasPartnerInBed ? sideSign * 0.14 : 0);
+        const moodBounce = isMood ? Math.abs(Math.sin(frame * 0.14)) * 0.11 : Math.sin(frame * 0.05) * 0.02;
+        const moodRoll = isMood ? (sideSign * 0.46 + Math.sin(frame * 0.14) * 0.12) : (hasPartnerInBed ? sideSign * 0.16 : 0);
+
+        G.playerMesh.position.set(G.player.x + cuddleX, G.player.y + moodBounce, G.player.z + 1.62);
+        G.playerMesh.rotation.order = "YXZ";
+        G.playerMesh.rotation.set(-Math.PI / 2, G.player.rotY, moodRoll);
+
+        if (p) {
+          const breath = Math.sin(frame * (isMood ? 0.14 : 0.06)) * (isMood ? 0.07 : 0.03);
+          const legWave = isMood ? Math.sin(frame * 0.14) * 0.24 : 0.04;
+          const armHug = isMood ? (-0.78 + Math.sin(frame * 0.14) * 0.20) : (hasPartnerInBed ? -0.35 : -0.14);
+          p.leftLeg.rotation.x += (legWave - p.leftLeg.rotation.x) * 0.18;
+          p.rightLeg.rotation.x += (-legWave - p.rightLeg.rotation.x) * 0.18;
+          p.leftArm.rotation.x += (armHug - p.leftArm.rotation.x) * 0.18;
+          p.rightArm.rotation.x += (armHug - p.rightArm.rotation.x) * 0.18;
+          p.leftArm.rotation.z += ((isMood ? -sideSign * 0.35 : 0.12) - p.leftArm.rotation.z) * 0.18;
+          p.rightArm.rotation.z += ((isMood ? -sideSign * 0.35 : -0.12) - p.rightArm.rotation.z) * 0.18;
+          if (p.upperBody) { p.upperBody.position.y = 1.18 + breath; p.upperBody.rotation.set(0, 0, isMood ? Math.sin(frame * 0.14) * 0.08 : 0); }
+          if (p.headGroup) { p.headGroup.rotation.y = isMood ? (sideSign * 0.40 + Math.sin(frame * 0.10) * 0.10) : (hasPartnerInBed ? sideSign * 0.22 : Math.sin(frame * 0.03) * 0.08); }
+        }
+
+        // Animate Glowing Silk Blanket Ripple, Rose Mood Light Pulse & Continuous Floating Hearts!
+        if (isMood) {
+          if (G.coSleepLight) {
+            G.coSleepLight.intensity = 1.65 + Math.sin(frame * 0.11) * 0.55;
+            G.coSleepLight.color.setHSL(0.94 + Math.sin(frame * 0.03) * 0.04, 0.92, 0.58);
+          }
+          if (G.coSleepBlanket && G.coSleepBlanket.geometry && G.coSleepBlanket.userData.basePos) {
+            const posAttr = G.coSleepBlanket.geometry.attributes.position;
+            const base = G.coSleepBlanket.userData.basePos;
+            for (let k = 0; k < posAttr.count; k++) {
+              const bx = base[k * 3], by = base[k * 3 + 1], bz = base[k * 3 + 2];
+              const wave = Math.sin(bx * 1.4 + frame * 0.14) * 0.14 + Math.cos(bz * 1.6 - frame * 0.16) * 0.12;
+              const centerBump = Math.max(0, 1 - Math.hypot(bx * 0.45, bz * 0.55)) * (0.28 + Math.abs(Math.sin(frame * 0.14)) * 0.18);
+              posAttr.setY(k, by + wave * 0.45 + centerBump);
+            }
+            posAttr.needsUpdate = true;
+          }
+          if (frame % 26 === 0 && G.player.bedRef) {
+            spawnCoSleepHeartBurst(G.player.bedRef.x, G.player.y, G.player.bedRef.z, 3);
+          }
+        }
+      }
       if (Math.hypot(fwd, turn) > 0.65) standUpPosture();
     } else if (G.player.ridingDriver && !G.inInterior) {
-      // v26.1 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
+      // v29.0 SILKY 60 FPS GLUED MULTI-SEAT PASSENGER MODE (2-BIKE / 4-CAR / 8-BUS)!
       const drv = (G.worldState.players || {})[G.player.ridingDriver];
       const drvRp = G.remotePlayers && G.remotePlayers[G.player.ridingDriver];
       if (G.player.ridingGrace > 0) G.player.ridingGrace--;
@@ -6599,11 +7389,53 @@
       const targetSlip = (isDrifting && !isBike) ? (turn * 0.16) : 0;
       G.player.driftSlip += (targetSlip - G.player.driftSlip) * 0.14;
 
-      // SOLID 3D VEHICLE COLLISION + EXACT RAMP SLOPE & SPRING SUSPENSION LANDING PHYSICS!
+      // SOLID 3D VEHICLE COLLISION + KNOCKABLE LAMPS + REAL VEHICLE CRASH KNOCKBACK + SPIRAL MOUNTAIN PHYSICS!
       if (G.crashCooldown > 0) G.crashCooldown--;
       const isTinyVeh = !!(G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
       const vRadius = isTinyVeh ? (isBike ? 0.28 : 0.42) : (isAir ? 3.2 : (isBike ? 1.15 : 2.05));
-      const phys = PHYS.solveExterior(G.player.x, G.player.y, G.player.z, vRadius, G.staticAABBs, gatherDynamicCircles(), DATA.RAMPS, G.staticSurfaces, getRegion().roadLines);
+      const pVx = Math.sin(G.player.rotY) * G.player.speed, pVz = Math.cos(G.player.rotY) * G.player.speed;
+      const absSpd = Math.abs(G.player.speed);
+
+      if (!isTinyVeh && !isAir && absSpd > 0.14 && G.chunkMgr && G.chunkMgr.getActiveColliders) {
+        const chCols = G.chunkMgr.getActiveColliders();
+        for (let li = 0; li < chCols.length; li++) {
+          const lc = chCols[li];
+          if (!lc.isLamp || lc.knocked) continue;
+          if (Math.hypot(G.player.x - lc.x, G.player.z - lc.z) < (vRadius + lc.r + 0.35)) {
+            if (G.chunkMgr.knockDownLamp(lc)) {
+              const dirLen = Math.max(0.05, Math.hypot(pVx, pVz));
+              spawnFallingLampPost(lc.x, lc.z, pVx / dirLen, pVz / dirLen, absSpd);
+              G.player.speed *= 0.88;
+              G.player.suspVy -= 0.08;
+              G.camShake = Math.max(G.camShake, 0.22);
+            }
+          }
+        }
+      }
+
+      if (!isTinyVeh && !isAir && absSpd > 0.20 && G.crashCooldown === 0) {
+        const playerMass = G.player.inCar.bus ? 1.65 : (G.player.inCar.monster ? 1.85 : (G.player.inCar.shape === "cybertruck" || G.player.inCar.shape === "gwagon") ? 1.35 : isBike ? 0.65 : 1.05);
+        let hitAnyVeh = false;
+        for (let ti = 0; ti < G.traffic.length; ti++) {
+          const t = G.traffic[ti];
+          if (t.kTimer > 90) continue;
+          if (applyVehicleCrashKnockback(t, G.player.x, G.player.z, pVx, pVz, playerMass, vRadius + 2.25)) {
+            hitAnyVeh = true; break;
+          }
+        }
+        if (!hitAnyVeh) {
+          for (let si = 0; si < G.streetCars.length; si++) {
+            const sc = G.streetCars[si];
+            if (sc.stolen || sc.kTimer > 90) continue;
+            if (applyVehicleCrashKnockback(sc, G.player.x, G.player.z, pVx, pVz, playerMass, vRadius + 2.25)) {
+              hitAnyVeh = true; break;
+            }
+          }
+        }
+      }
+
+      const dynCircles = gatherDynamicCircles().filter(c => !(c.isLamp && absSpd > 0.14 && !isTinyVeh));
+      const phys = PHYS.solveExterior(G.player.x, G.player.y, G.player.z, vRadius, G.staticAABBs, dynCircles, DATA.RAMPS, G.staticSurfaces, getRegion().roadLines, G.spiralMountains);
       G.player.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, phys.x));
       G.player.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, phys.z));
 
@@ -6613,7 +7445,10 @@
         if (vn < -0.22 && G.crashCooldown === 0) {
           playSFX("crash");
           spawnImpactSparks(G.player.x - phys.nx * vRadius * 0.6, G.player.y, G.player.z - phys.nz * vRadius * 0.6);
-          G.player.suspVy -= 0.09; // Impact jolt into suspension!
+          G.player.suspVy -= 0.09;
+          G.camShake = Math.max(G.camShake, Math.min(0.55, Math.abs(vn) * 0.35));
+          damageDrivenVehicle(Math.round(Math.abs(vn) * 19));
+          if (Math.abs(vn) > 0.95) damagePlayer(Math.round(Math.abs(vn) * 12), "High-Speed Crash");
           G.crashCooldown = 14;
         }
         if (vn < 0) G.player.speed *= Math.abs(vn) > 0.45 ? -0.22 : 0.48;
@@ -6643,7 +7478,15 @@
           G.player.vy = 0;
         }
         const movingNorth = Math.cos(G.player.rotY) < 0 ? 1 : -1;
-        const targetPitch = phys.onRamp ? (-phys.rampPitch * movingNorth) : (G.player.y > phys.groundY + 0.4 ? -G.player.vy * 0.45 : 0);
+        let mtnPitch = 0;
+        if (phys.onMountainRoad && G.spiralMountains.length) {
+          const sm = G.spiralMountains[0];
+          const tangX = Math.cos(Math.atan2(G.player.x - sm.cx, G.player.z - sm.cz));
+          const tangZ = -Math.sin(Math.atan2(G.player.x - sm.cx, G.player.z - sm.cz));
+          const climbDot = Math.sin(G.player.rotY) * tangX + Math.cos(G.player.rotY) * tangZ;
+          mtnPitch = -phys.rampPitch * (climbDot >= 0 ? 1 : -1);
+        }
+        const targetPitch = phys.onRamp ? (-phys.rampPitch * movingNorth) : phys.onMountainRoad ? mtnPitch : (G.player.y > phys.groundY + 0.4 ? -G.player.vy * 0.45 : 0);
         G.player.carPitch += (targetPitch - G.player.carPitch) * 0.22;
         G.player.wasOnRamp = !!phys.onRamp;
 
@@ -6653,6 +7496,22 @@
           const bx = G.player.x - Math.sin(G.player.rotY) * 1.75, bz = G.player.z - Math.cos(G.player.rotY) * 1.75;
           if (isBike) spawnDriftSmoke(bx, bz);
           else { spawnDriftSmoke(bx - rx * 1.25, bz - rz * 1.25); spawnDriftSmoke(bx + rx * 1.25, bz + rz * 1.25); }
+        }
+      }
+
+      if (G.player.inCar && typeof G.player.inCar.hp === "number") {
+        const chp = G.player.inCar.hp;
+        if (chp <= 18) {
+          G.player.inCar.fireTimer = (G.player.inCar.fireTimer || 0) + 1;
+          if (frame % 3 === 0) spawnEngineHoodEffect(G.player.x, G.player.y, G.player.z, G.player.rotY, 3);
+          if (G.player.inCar.fireTimer >= 195) {
+            triggerCarExplosion(G.player.x, G.player.y, G.player.z, true);
+            return;
+          }
+        } else if (chp < 38) {
+          if (frame % 5 === 0) spawnEngineHoodEffect(G.player.x, G.player.y, G.player.z, G.player.rotY, 2);
+        } else if (chp < 68) {
+          if (frame % 8 === 0) spawnEngineHoodEffect(G.player.x, G.player.y, G.player.z, G.player.rotY, 1);
         }
       }
 
@@ -6692,15 +7551,36 @@
         });
       }
 
-      // Show Player Seated on Bike OR Transformed Animal (e.g. Cow!) proudly driving Cars/Bikes!
       if ((isBike || G.player.animalForm) && G.player.camMode !== 1) {
         G.playerMesh.visible = true;
-        if (G.player.animalForm) {
+        if (G.player.animalForm === "ant_man") {
+          const sc = (G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5) ? 0.16 : 1.0;
+          G.playerMesh.scale.setScalar(1.0);
+          if (G.playerMesh.userData && G.playerMesh.userData.antRing) G.playerMesh.userData.antRing.visible = false;
+          const drvOff = getSeatLocalOffset(G.player.inCar, 0);
+          const ryCar = G.player.rotY;
+          const locX = isBike ? 0 : (drvOff.x * sc);
+          const locZ = isBike ? (-0.34 * sc) : ((drvOff.z - 0.15) * sc);
+          const locY = (isBike ? 0.54 : (G.player.inCar.bus ? 1.62 : 0.42)) * sc;
+          const wx = G.player.x + Math.cos(ryCar) * locX + Math.sin(ryCar) * locZ;
+          const wz = G.player.z - Math.sin(ryCar) * locX + Math.cos(ryCar) * locZ;
+          G.playerMesh.position.set(wx, G.player.y + locY + G.player.suspY * sc, wz);
+          G.playerMesh.rotation.order = "YXZ";
+          G.playerMesh.rotation.set((isBike ? 0.22 : 0.04) + G.player.carPitch + G.player.bodyDive, ryCar + G.player.driftSlip, G.player.bikeLean + G.player.bodyRoll);
+          const ap = G.playerMesh.userData.parts;
+          if (ap) {
+            ap.leftLeg.rotation.x = -1.36; ap.rightLeg.rotation.x = -1.36;
+            ap.leftArm.rotation.x = -1.14 + G.player.steerAngle * 0.28;
+            ap.rightArm.rotation.x = -1.14 - G.player.steerAngle * 0.28;
+            ap.leftArm.rotation.z = 0.12; ap.rightArm.rotation.z = -0.12;
+            if (ap.upperBody) { ap.upperBody.rotation.set(isBike ? 0.22 : 0.08, -G.player.steerAngle * 0.18, 0); ap.upperBody.position.y = 1.18; }
+          }
+        } else if (G.player.animalForm) {
           const sInfo = BIO.getSerum(G.player.animalForm);
           const isTinyC = !!(G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
           const rs = isTinyC ? 1.0 : (sInfo ? sInfo.rideScale : 0.72);
           G.playerMesh.scale.setScalar(rs);
-          const seatY = isTinyC ? (isBike ? 0.12 : 0.15) : (isBike ? 0.72 : (G.player.inCar.bus ? 1.85 : 0.92));
+          const seatY = isTinyC ? (isBike ? 0.10 : 0.11) : (isBike ? 0.72 : (G.player.inCar.bus ? 1.85 : 0.92));
           const backOff = isTinyC ? 0.04 : 0.2;
           G.playerMesh.position.set(G.player.x - Math.sin(G.player.rotY) * backOff, G.player.y + seatY + G.player.suspY * (isTinyC ? 0.2 : 1), G.player.z - Math.cos(G.player.rotY) * backOff);
           G.playerMesh.rotation.order = "YXZ";
@@ -6714,13 +7594,16 @@
           const p = G.playerMesh.userData.parts;
           if (p) {
             if (p.upperBody) { p.upperBody.rotation.set(0.18, 0, 0); p.upperBody.position.y = 1.18; }
-            p.leftLeg.rotation.x = -1.1; p.rightLeg.rotation.x = -1.1; p.leftArm.rotation.x = -1.15; p.rightArm.rotation.x = -1.15;
+            p.leftLeg.rotation.x = -1.1; p.rightLeg.rotation.x = -1.1;
+            p.leftArm.rotation.x = -1.15 + G.player.steerAngle * 0.25;
+            p.rightArm.rotation.x = -1.15 - G.player.steerAngle * 0.25;
           }
         }
       } else { G.playerMesh.scale.setScalar(1); G.playerMesh.visible = false; }
       G.fpsModel.visible = false;
     } else {
       G.playerMesh.scale.setScalar(1);
+      if (G.playerMesh.userData && G.playerMesh.userData.antRing) G.playerMesh.userData.antRing.visible = true;
       const aSpec = G.player.animalForm ? BIO.getSerum(G.player.animalForm) : null;
       const isEagle = (G.player.animalForm === "eagle" && !G.inInterior);
       const eagleUp = isEagle && (G.keys[" "] || G.keys["q"] || G.touchCar.heliUp);
@@ -6770,7 +7653,7 @@
         const iRes = PHYS.solveInterior(G.player.x, G.player.y, G.player.z, pRad, b.halfW, b.halfD, G.interiorObj.colliders || [], G.interiorObj.stairs || [], G.interiorObj.upperFloors || []);
         G.player.x = iRes.x; G.player.z = iRes.z; groundLevel = iRes.floorY;
       } else {
-        const phys = PHYS.solveExterior(G.player.x, G.player.y, G.player.z, pRad, G.staticAABBs, gatherDynamicCircles(), DATA.RAMPS, G.staticSurfaces, getRegion().roadLines);
+        const phys = PHYS.solveExterior(G.player.x, G.player.y, G.player.z, pRad, G.staticAABBs, gatherDynamicCircles(), DATA.RAMPS, G.staticSurfaces, getRegion().roadLines, G.spiralMountains);
         G.player.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, phys.x));
         G.player.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, phys.z));
         groundLevel = phys.groundY;
@@ -6790,6 +7673,9 @@
 
       if (!G.player.carriedBy && G.player.y <= groundLevel) {
         if (G.player.wasAirborne && G.player.vy < -0.14) G.player.landSquash = 0.22;
+        if (G.player.wasAirborne && G.player.vy < -0.58 && G.player.animalForm !== "eagle" && !isInMoonGravity()) {
+          damagePlayer(Math.round((Math.abs(G.player.vy) - 0.50) * 95), "Hard Fall");
+        }
         G.player.y = groundLevel; G.player.vy = 0; G.player.wasAirborne = false;
       } else if (G.player.y > groundLevel + 0.18) {
         G.player.wasAirborne = true;
@@ -6798,8 +7684,9 @@
 
       const bounceAmp = isPlayerAntSized() ? 0.025 : (isImmob ? 0 : 0.14);
       const strideBounce = (!isImmob && !G.player.wasAirborne && G.player.moveBlend > 0.05) ? Math.abs(Math.sin(G.player.walkCycle)) * bounceAmp * G.player.moveBlend : 0;
-      G.playerMesh.visible = (G.player.camMode !== 1);
-      G.fpsModel.visible = (G.player.camMode === 1 && !G.inInterior && !G.player.animalForm);
+      if (G.player.scopeActive) G.player.rotY = G.player.camYaw + Math.PI;
+      G.playerMesh.visible = (G.player.camMode !== 1 && !G.player.scopeActive);
+      G.fpsModel.visible = (G.player.camMode === 1 && !G.player.scopeActive && !G.inInterior && !G.player.animalForm);
       if (G.fpsModel.visible) G.fpsModel.position.y = moving ? Math.sin(G.player.walkCycle) * 0.028 : Math.sin(frame * 0.06) * 0.008;
       G.playerMesh.position.set(G.player.x, G.player.y + strideBounce - G.player.landSquash * 0.5, G.player.z);
       const eaglePitch = isEagleFlying ? Math.max(-0.32, Math.min(0.32, -G.player.vy * 0.7)) : 0;
@@ -6810,38 +7697,107 @@
 
       const p = G.playerMesh.userData.parts;
       if (p) {
+        const hasGun = (G.player.activeWeapon !== "fists" || !!G.player.activeBioGun);
         if (G.player.danceTimer > 0) {
-          const sw = Math.sin(frame * 0.35) * 1.1;
-          p.leftLeg.rotation.x = sw; p.rightLeg.rotation.x = -sw;
-          p.leftArm.rotation.x = -2.4; p.rightArm.rotation.x = -2.4;
-          if (p.upperBody) { p.upperBody.rotation.set(0, Math.sin(frame * 0.22) * 0.25, Math.sin(frame * 0.18) * 0.12); p.upperBody.position.y = 1.18 + Math.abs(Math.sin(frame * 0.25)) * 0.1; }
-        } else if (G.player.wasAirborne) {
-          // Athletic Airborne Jump Pose!
-          p.leftLeg.rotation.x = -0.58; p.rightLeg.rotation.x = 0.42;
-          p.leftArm.rotation.x = -0.95; p.rightArm.rotation.x = G.player.activeWeapon !== "fists" ? -1.15 : -0.75;
-          if (p.upperBody) { p.upperBody.rotation.set(0.12, 0, 0); p.upperBody.position.y = 1.18; }
-        } else {
-          const sw = Math.sin(G.player.walkCycle) * 0.68 * G.player.moveBlend;
-          const breath = Math.sin(frame * 0.075) * 0.032;
-          p.leftLeg.rotation.x = sw; p.rightLeg.rotation.x = -sw;
-          if (G.carriedBaby) {
-            p.leftArm.rotation.x = -0.92;
-            p.rightArm.rotation.x = -0.92;
-          } else {
-            p.leftArm.rotation.x = -sw * 1.05 + (1 - Math.min(1, G.player.moveBlend)) * breath * 1.4;
-            p.rightArm.rotation.x = (G.player.activeWeapon !== "fists") ? -1.12 : (sw * 1.05 - (1 - Math.min(1, G.player.moveBlend)) * breath * 1.4);
-          }
+          // v29.0 Multi-Move Stylized Choreography Dance (Groove Sway + Arm Wave + Bounce!)
+          const beat = frame * 0.24;
+          const phaseIdx = Math.floor(G.player.danceTimer / 60) % 3;
+          const legSw = Math.sin(beat) * 0.78;
+          p.leftLeg.rotation.x += (legSw - p.leftLeg.rotation.x) * 0.30;
+          p.rightLeg.rotation.x += (-legSw - p.rightLeg.rotation.x) * 0.30;
+          const armL = phaseIdx === 0 ? (-2.1 + Math.sin(beat * 2) * 0.5) : phaseIdx === 1 ? (-1.2 + Math.cos(beat) * 0.8) : (-2.55 + Math.sin(beat) * 0.3);
+          const armR = phaseIdx === 0 ? (-2.1 - Math.sin(beat * 2) * 0.5) : phaseIdx === 1 ? (-1.2 - Math.cos(beat) * 0.8) : (-2.55 - Math.sin(beat) * 0.3);
+          p.leftArm.rotation.x += (armL - p.leftArm.rotation.x) * 0.28;
+          p.rightArm.rotation.x += (armR - p.rightArm.rotation.x) * 0.28;
+          p.leftArm.rotation.z += ((0.45 + Math.sin(beat) * 0.28) - p.leftArm.rotation.z) * 0.25;
+          p.rightArm.rotation.z += ((-0.45 + Math.sin(beat) * 0.28) - p.rightArm.rotation.z) * 0.25;
           if (p.upperBody) {
-            // Subtle forward sprint lean + counter-rotating torso twist + idle breathing rise!
-            const leanFwd = (isSprinting ? 0.22 : (moving ? 0.08 : 0)) + G.player.landSquash * 0.8;
-            const twistY = Math.sin(G.player.walkCycle) * 0.12 * G.player.moveBlend;
-            p.upperBody.rotation.x += (leanFwd - p.upperBody.rotation.x) * 0.2;
-            p.upperBody.rotation.y += (twistY - p.upperBody.rotation.y) * 0.25;
-            p.upperBody.rotation.z *= 0.85;
-            p.upperBody.position.y = 1.18 + breath * (1 - Math.min(1, G.player.moveBlend)) - G.player.landSquash * 0.35;
+            p.upperBody.rotation.x += ((Math.sin(beat * 2) * 0.12) - p.upperBody.rotation.x) * 0.25;
+            p.upperBody.rotation.y += ((Math.sin(beat) * 0.36) - p.upperBody.rotation.y) * 0.25;
+            p.upperBody.rotation.z += ((Math.cos(beat) * 0.18) - p.upperBody.rotation.z) * 0.25;
+            p.upperBody.position.y = 1.18 + Math.abs(Math.sin(beat)) * 0.14;
           }
           if (p.headGroup) {
-            p.headGroup.rotation.x = isSprinting ? -0.14 : 0; // Keep head level looking forward while sprinting!
+            p.headGroup.rotation.z = Math.sin(beat) * 0.16;
+            p.headGroup.rotation.y = Math.cos(beat) * 0.22;
+          }
+        } else if (G.player.wasAirborne) {
+          // Fluid Athletic Airborne Pose (responds dynamically to rising vs falling velocity!)
+          const rising = G.player.vy > 0.05;
+          p.leftLeg.rotation.x += ((rising ? -0.68 : -0.35) - p.leftLeg.rotation.x) * 0.24;
+          p.rightLeg.rotation.x += ((rising ? 0.48 : 0.22) - p.rightLeg.rotation.x) * 0.24;
+          p.leftArm.rotation.x += ((rising ? -1.15 : -0.65) - p.leftArm.rotation.x) * 0.24;
+          p.rightArm.rotation.x += ((hasGun ? -1.18 : (rising ? -0.95 : -0.55)) - p.rightArm.rotation.x) * 0.24;
+          p.leftArm.rotation.z += (0.28 - p.leftArm.rotation.z) * 0.22;
+          p.rightArm.rotation.z += (-0.28 - p.rightArm.rotation.z) * 0.22;
+          if (p.upperBody) {
+            p.upperBody.rotation.x += ((rising ? 0.15 : -0.05) - p.upperBody.rotation.x) * 0.22;
+            p.upperBody.rotation.y *= 0.85; p.upperBody.rotation.z *= 0.85;
+            p.upperBody.position.y = 1.18;
+          }
+        } else {
+          // v29.0 Silky Lerped Idle / Walk / Sprint / Punch / Recoil Animation!
+          const sw = Math.sin(G.player.walkCycle) * (isSprinting ? 0.82 : 0.64) * Math.min(1.25, G.player.moveBlend);
+          const idleWeight = Math.max(0, 1 - Math.min(1, G.player.moveBlend));
+          const breath = Math.sin(frame * 0.068) * 0.036;
+          const recoil = G.player.recoilKick || 0;
+          const punchFrac = G.player.punchTimer > 0 ? Math.sin((G.player.punchTimer / 16) * Math.PI) : 0;
+
+          p.leftLeg.rotation.x += (sw - p.leftLeg.rotation.x) * 0.32;
+          p.rightLeg.rotation.x += (-sw - p.rightLeg.rotation.x) * 0.32;
+
+          let tArmL, tArmR, tArmLZ, tArmRZ;
+          if (G.carriedBaby) {
+            tArmL = -0.92 + breath * 0.8; tArmR = -0.92 + breath * 0.8;
+            tArmLZ = -0.18; tArmRZ = 0.18;
+          } else if (punchFrac > 0.02) {
+            const isLeftP = (G.player.punchSide === 1);
+            tArmL = isLeftP ? (-1.75 * punchFrac) : -0.35;
+            tArmR = isLeftP ? -0.35 : (-1.75 * punchFrac);
+            tArmLZ = 0.14; tArmRZ = -0.14;
+          } else if (hasGun) {
+            const isRifle = (G.player.activeWeapon === "ak47" || !!G.player.activeBioGun);
+            const isRpg = (G.player.activeWeapon === "rpg");
+            const aimBob = Math.sin(G.player.walkCycle) * 0.05 * Math.min(1, G.player.moveBlend);
+            if (isRpg) {
+              tArmR = -1.60 - recoil * 0.36 + aimBob;
+              tArmL = -1.38 - recoil * 0.22 + aimBob;
+              tArmRZ = -0.05; tArmLZ = 0.44;
+            } else if (isRifle) {
+              tArmR = -1.48 - recoil * 0.32 + aimBob;
+              tArmL = -1.36 - recoil * 0.24 + aimBob;
+              tArmRZ = -0.08; tArmLZ = 0.48;
+            } else {
+              tArmR = -1.48 - recoil * 0.38 + aimBob;
+              tArmL = -1.40 - recoil * 0.30 + aimBob;
+              tArmRZ = -0.16; tArmLZ = 0.42;
+            }
+          } else {
+            tArmL = -sw * 1.04 + idleWeight * (breath * 1.5);
+            tArmR = sw * 1.04 - idleWeight * (breath * 1.5);
+            tArmLZ = isSprinting ? 0.16 : (idleWeight * (0.06 + breath * 0.5));
+            tArmRZ = isSprinting ? -0.16 : (idleWeight * (-0.06 - breath * 0.5));
+          }
+          p.leftArm.rotation.x += (tArmL - p.leftArm.rotation.x) * 0.30;
+          p.rightArm.rotation.x += (tArmR - p.rightArm.rotation.x) * 0.32;
+          p.leftArm.rotation.z += (tArmLZ - p.leftArm.rotation.z) * 0.22;
+          p.rightArm.rotation.z += (tArmRZ - p.rightArm.rotation.z) * 0.22;
+
+          if (p.upperBody) {
+            const leanFwd = (isSprinting ? 0.23 : (moving ? 0.08 : 0)) + G.player.landSquash * 0.78 - recoil * 0.18;
+            const twistY = Math.sin(G.player.walkCycle) * (isSprinting ? 0.15 : 0.11) * Math.min(1.2, G.player.moveBlend) - punchFrac * 0.42;
+            const hipRoll = Math.cos(G.player.walkCycle) * (isSprinting ? 0.055 : 0.032) * Math.min(1.1, G.player.moveBlend);
+            p.upperBody.rotation.x += (leanFwd - p.upperBody.rotation.x) * 0.24;
+            p.upperBody.rotation.y += (twistY - p.upperBody.rotation.y) * 0.26;
+            p.upperBody.rotation.z += (hipRoll - p.upperBody.rotation.z) * 0.22;
+            p.upperBody.position.y = 1.18 + breath * idleWeight - G.player.landSquash * 0.35;
+          }
+          if (p.headGroup) {
+            const targetHeadX = isSprinting ? -0.15 : (idleWeight * Math.sin(frame * 0.038) * 0.04);
+            const targetHeadY = idleWeight * Math.sin(frame * 0.022) * 0.15;
+            p.headGroup.rotation.x += (targetHeadX - p.headGroup.rotation.x) * 0.18;
+            p.headGroup.rotation.y += (targetHeadY - p.headGroup.rotation.y) * 0.14;
+            p.headGroup.rotation.z *= 0.85;
           }
         }
       }
@@ -6900,9 +7856,27 @@
 
       // Tracers, Cash Drops, Particles
       G.tracers.forEach(tr => {
-        tr.x += tr.vx; tr.z += tr.vz; tr.life--; tr.mesh.position.set(tr.x, tr.y, tr.z);
-        G.npcs.forEach(n => { if (tr.life > 0 && Math.hypot(tr.x - n.x, tr.z - n.z) < 3.0) { if (tr.weapon.explosive) spawnExplosion(tr.x, tr.y, tr.z); else launchRagdoll(n, tr.weapon.force); tr.life = 0; } });
-        if (tr.life <= 0) { if (tr.weapon.explosive && tr.life === 0) spawnExplosion(tr.x, tr.y, tr.z); G.exteriorGroup.remove(tr.mesh); }
+        tr.x += tr.vx; tr.y += (tr.vy || 0); tr.z += tr.vz; tr.life--;
+        tr.mesh.position.set(tr.x, tr.y, tr.z);
+        if (tr.y <= getExteriorGroundY(tr.x, tr.z) + 0.15) tr.life = 0;
+        G.npcs.forEach(n => {
+          if (tr.life > 0 && n.koTimer <= 0 && Math.hypot(tr.x - n.x, tr.z - n.z) < 2.8 && Math.abs(tr.y - ((n.y || 0) + 1.8)) < 2.4) {
+            if (tr.weapon.explosive) spawnExplosion(tr.x, tr.y, tr.z);
+            else damageNpcGrounded(n, tr.weapon.id === "ak47" ? 36 : 45, "gun", tr.x - tr.vx, tr.z - tr.vz, 0.25);
+            tr.life = 0;
+          }
+        });
+        if (tr.life > 0) {
+          for (let ti = 0; ti < G.traffic.length; ti++) {
+            const t = G.traffic[ti];
+            if (Math.hypot(tr.x - t.x, tr.z - t.z) < 2.9 && Math.abs(tr.y - ((t.y || 0.2) + 1.3)) < 2.2) {
+              spawnImpactSparks(tr.x, tr.y, tr.z);
+              if (tr.weapon.explosive) { spawnExplosion(t.x, 1.2, t.z); t.kVx = tr.vx * 0.35; t.kVz = tr.vz * 0.35; t.kVy = 0.45; t.kSpin = 0.2; t.kTimer = 140; }
+              tr.life = 0; break;
+            }
+          }
+        }
+        if (tr.life <= 0) { if (tr.weapon.explosive && tr.life === 0) spawnExplosion(tr.x, Math.max(0.5, tr.y), tr.z); G.exteriorGroup.remove(tr.mesh); }
       });
       G.tracers = G.tracers.filter(tr => tr.life > 0);
       G.cashDrops.forEach(cd => {
@@ -6982,6 +7956,11 @@
         const dx = G.player.x - pc.x, dz = G.player.z - pc.z, dist = Math.hypot(dx, dz);
         if (dist > 4.2) { const pSpd = 0.72 + G.player.wanted * 0.09; pc.x += (dx / dist) * pSpd; pc.z += (dz / dist) * pSpd; const pRes = PHYS.solveExterior(pc.x, 0, pc.z, 2.0, G.staticAABBs, [], []); pc.x = pRes.x; pc.z = pRes.z; pc.rotY = Math.atan2(dx, dz); pc.mesh.position.set(pc.x, 0, pc.z); pc.mesh.rotation.y = pc.rotY; }
         if (pc.mesh.userData.sirens) { const flip = Math.floor(frame / 9) % 2 === 0; pc.mesh.userData.sirens[0].visible = flip; pc.mesh.userData.sirens[1].visible = !flip; }
+        if (dist < 16 && G.player.wanted > 0 && G.policeHitCooldown === 0 && !G.player.jailed) {
+          G.policeHitCooldown = 65;
+          playSFX("shoot");
+          damagePlayer(8 + G.player.wanted * 3, "SWAT Tactical Fire");
+        }
         if (dist < 5.5 && Math.abs(G.player.speed) < 0.35 && G.player.y < 3 && !G.player.jailed && !G.player.isVIP) sendPlayerToJail("Caught by SWAT!");
       });
 
@@ -6993,10 +7972,61 @@
       // === GTA LIVING TRAFFIC BUBBLE (Renders only nearby cars & seamlessly recycles distant traffic ahead!) ===
       const regRoads = getRegion().roadLines || [0];
       G.traffic.forEach(t => {
-        const tSpdSc = (t.tinyScale && t.tinyScale < 0.5) ? 0.35 : 1.0; t.x += t.vx * tSpdSc; t.z += t.vz * tSpdSc; if (t.x > 520) t.x = -520; if (t.z > 520) t.z = -520;
+        if (t.kTimer > 0) {
+          t.kTimer--;
+          t.x += t.kVx; t.z += t.kVz;
+          t.y = (t.y || 0.17) + t.kVy;
+          t.kVy -= 0.026;
+          const gyT = getExteriorGroundY(t.x, t.z);
+          if (t.y < gyT) {
+            t.y = gyT;
+            if (Math.abs(t.kVy) > 0.08) { t.kVy = -t.kVy * 0.40; spawnImpactSparks(t.x, gyT + 0.3, t.z); }
+            else t.kVy = 0;
+            t.kVx *= 0.88; t.kVz *= 0.88; t.kSpin *= 0.90; t.kRoll *= 0.88;
+          } else {
+            t.kVx *= 0.985; t.kVz *= 0.985;
+          }
+          t.mesh.visible = true;
+          t.mesh.position.set(t.x, t.y, t.z);
+          t.mesh.rotation.y += t.kSpin;
+          t.mesh.rotation.z = t.kRoll;
+          if (t.kTimer % 7 === 0 && t.kTimer > 30) spawnDriftSmoke(t.x, t.z);
+          if (t.kTimer === 0) {
+            t.y = gyT; t.mesh.rotation.z = 0;
+            t.mesh.rotation.y = Math.atan2(t.vx, t.vz);
+          }
+          return;
+        }
+
+        const tSpdLen = Math.hypot(t.vx, t.vz) || 0.001;
+        const tDirX = t.vx / tSpdLen, tDirZ = t.vz / tSpdLen;
+        let blockedAhead = false;
+        if (!G.player.inCar && !G.player.ridingDriver && !G.inInterior && G.player.y < 2.2) {
+          const pdx = G.player.x - t.x, pdz = G.player.z - t.z;
+          const fwdD = pdx * tDirX + pdz * tDirZ;
+          const latD = Math.abs(pdx * (-tDirZ) + pdz * tDirX);
+          if (fwdD > 1.8 && fwdD < 15.5 && latD < 3.3) {
+            blockedAhead = true;
+            if (fwdD < 3.4 && (t.curSpdF === undefined ? 1 : t.curSpdF) > 0.60) {
+              damagePlayer(18, "Hit by Oncoming Traffic");
+            }
+          }
+        }
+        if (t.curSpdF === undefined) t.curSpdF = 1.0;
+        if (blockedAhead) {
+          t.curSpdF = Math.max(0, t.curSpdF - 0.14);
+          t.stopWait = (t.stopWait || 0) + 1;
+          if (t.stopWait === 55) playSFX("horn");
+        } else {
+          t.curSpdF = Math.min(1.0, t.curSpdF + 0.05);
+          t.stopWait = 0;
+        }
+
+        const tSpdSc = ((t.tinyScale && t.tinyScale < 0.5) ? 0.35 : 1.0) * t.curSpdF;
+        t.x += t.vx * tSpdSc; t.z += t.vz * tSpdSc;
+        if (t.x > 520) t.x = -520; if (t.z > 520) t.z = -520;
         let td = Math.hypot(G.player.x - t.x, G.player.z - t.z);
         if (entityBubbleOn && td > entDist + 85 && frame % 12 === 0) {
-          // Silently recycle traffic car ahead of player's driving bubble (just outside view!)
           const horiz = Math.abs(t.vx) > 0.01;
           const nearLane = regRoads.reduce((best, r) => Math.abs(r - (horiz ? G.player.z : G.player.x)) < Math.abs(best - (horiz ? G.player.z : G.player.x)) ? r : best, regRoads[0]);
           const aheadOff = 150 + Math.random() * 65;
@@ -7008,9 +8038,49 @@
         t.mesh.visible = vis;
         if (vis) {
           t.mesh.position.set(t.x, 0.17, t.z);
+          if (t.mesh.userData && t.mesh.userData.brakeGlows) {
+            t.mesh.userData.brakeGlows.forEach(bg => { bg.visible = blockedAhead || G.isNightCached; });
+          }
+          if (t.mesh.userData && t.mesh.userData.wheels && tSpdSc > 0.02) {
+            t.mesh.userData.wheels.forEach(w => { w.rotation.x += tSpdLen * tSpdSc * 0.72; });
+          }
           if (!G.player.inCar && !G.nearParkedCar && td < 9) G.nearTrafficCar = t;
         }
       });
+
+      G.fallingProps.forEach(fp => {
+        fp.life--;
+        if (!fp.settled) {
+          fp.x += fp.vx; fp.z += fp.vz;
+          fp.y += fp.vy; fp.vy -= 0.022;
+          const gy = getExteriorGroundY(fp.x, fp.z);
+          if (fp.y < gy + 0.18) { fp.y = gy + 0.18; fp.vy = Math.abs(fp.vy) > 0.08 ? -fp.vy * 0.30 : 0; fp.vx *= 0.78; fp.vz *= 0.78; }
+          fp.tiltVel += 0.008;
+          fp.tilt += fp.tiltVel;
+          if (fp.tilt >= Math.PI / 2) {
+            fp.tilt = Math.PI / 2;
+            if (Math.abs(fp.tiltVel) > 0.05) { fp.tiltVel = -fp.tiltVel * 0.25; spawnImpactSparks(fp.x + Math.sin(fp.fallYaw) * 6.5, gy + 0.3, fp.z + Math.cos(fp.fallYaw) * 6.5); }
+            else { fp.tiltVel = 0; fp.settled = true; }
+          }
+          fp.mesh.position.set(fp.x, fp.y, fp.z);
+          fp.mesh.rotation.set(fp.tilt, fp.fallYaw, 0);
+        }
+        if (fp.life <= 0) G.exteriorGroup.remove(fp.mesh);
+      });
+      G.fallingProps = G.fallingProps.filter(fp => fp.life > 0);
+
+      G.burningWrecks.forEach(bw => {
+        bw.timer--;
+        if (!bw.exploded) {
+          if (frame % 3 === 0) spawnEngineHoodEffect(bw.x, bw.y, bw.z, bw.rotY, 3);
+          if (bw.timer <= 0) {
+            bw.exploded = true;
+            G.exteriorGroup.remove(bw.mesh);
+            triggerCarExplosion(bw.x, bw.y, bw.z, false);
+          }
+        }
+      });
+      G.burningWrecks = G.burningWrecks.filter(bw => !bw.exploded);
 
       // === GTA LIVING PEDESTRIAN BUBBLE (Renders & animates nearby people, recycles distant walkers ahead!) ===
       G.npcs.forEach(n => {
@@ -7069,12 +8139,37 @@
           }
           return;
         }
-        if (n.ragdoll > 0) {
-          n.x += n.vx; n.z += n.vz; n.y = (n.y || 0) + n.vy; n.vy -= 0.025;
-          if (n.y < 0) { n.y = 0; n.vy *= -0.35; n.vx *= 0.8; n.vz *= 0.8; }
+        if (n.koTimer > 0) {
+          n.koTimer--;
+          n.x += (n.slideVx || 0); n.z += (n.slideVz || 0);
+          n.slideVx = (n.slideVx || 0) * 0.80;
+          n.slideVz = (n.slideVz || 0) * 0.80;
+          const kgy = getExteriorGroundY(n.x, n.z);
+          n.koFallProgress = Math.min(1, (n.koFallProgress || 0) + 0.16);
+          n.y = kgy + 0.24 * n.koFallProgress;
           n.mesh.visible = true;
-          n.mesh.position.set(n.x, n.y, n.z); n.mesh.rotation.x += 0.22; n.mesh.rotation.z += 0.16;
-          n.ragdoll--; if (n.ragdoll === 0) { n.mesh.rotation.set(0, 0, 0); n.y = 0; n.mesh.position.y = 0; } return;
+          n.mesh.position.set(n.x, n.y, n.z);
+          n.mesh.rotation.order = "YXZ";
+          n.mesh.rotation.set(n.koFallProgress * (Math.PI / 2), n.fallYaw || 0, 0);
+          if (n.koTimer === 0) {
+            n.hp = 100; n.hostile = false; n.punchAnim = 0; n.mesh.rotation.order = "XYZ"; n.mesh.rotation.set(0, 0, 0);
+            n.y = kgy; n.mesh.position.y = kgy;
+          }
+          return;
+        }
+        if (n.staggerTimer > 0) {
+          n.staggerTimer--;
+          n.x += (n.slideVx || 0); n.z += (n.slideVz || 0);
+          n.slideVx = (n.slideVx || 0) * 0.78;
+          n.slideVz = (n.slideVz || 0) * 0.78;
+          const sgy = getExteriorGroundY(n.x, n.z);
+          n.y = sgy;
+          n.mesh.visible = true;
+          n.mesh.position.set(n.x, sgy, n.z);
+          n.mesh.rotation.order = "YXZ";
+          n.mesh.rotation.set(-0.34 * (n.staggerTimer / 22), n.fallYaw || n.mesh.rotation.y, 0);
+          if (n.staggerTimer === 0) { n.mesh.rotation.order = "XYZ"; n.mesh.rotation.x = 0; }
+          return;
         }
         let nd = Math.hypot(G.player.x - n.x, G.player.z - n.z);
         if (!n.static && entityBubbleOn && nd > entDist + 65 && frame % 16 === 0) {
@@ -7089,7 +8184,7 @@
         n.mesh.visible = nVis;
         if (!nVis) return;
 
-        if (G.player.inCar && Math.abs(G.player.speed) > 0.45 && nd < 3.6) { launchRagdoll(n, Math.abs(G.player.speed) * 1.8); return; }
+        if (G.player.inCar && Math.abs(G.player.speed) > 0.28 && nd < 3.4) { damageNpcGrounded(n, 100, "car", G.player.x, G.player.z, Math.abs(G.player.speed)); return; }
         if (n.carriedByPlayer) return;
         if (!n.static) {
           const nsInfo = n.animalForm ? BIO.getSerum(n.animalForm) : null;
@@ -7098,23 +8193,88 @@
             n.mesh.position.set(n.x, getExteriorGroundY(n.x, n.z), n.z);
             BIO.animateAnimalMesh(n.mesh, 0, false, false, frame);
           } else {
-            const spdCap = (nsInfo && nsInfo.speedMult) ? Math.min(0.16, 0.13 * nsInfo.speedMult) : 0.14;
-            n.x += n.vx; n.z += n.vz; if (Math.random() < 0.01) { n.vx = (Math.random() - 0.5) * spdCap; n.vz = (Math.random() - 0.5) * spdCap; }
-            // Keep walking NPCs outside solid buildings/fences & cleanly ON TOP of roads/footpaths!
-            for (let bi = 0; bi < G.staticAABBs.length; bi++) {
-              const b = G.staticAABBs[bi];
-              const res = PHYS.resolveCircleAABB(n.x, n.z, 0.72, b.minX, b.maxX, b.minZ, b.maxZ);
-              if (res) { n.x = res.x; n.z = res.z; n.vx = -n.vx; n.vz = -n.vz; break; }
-            }
-            const nyBase = getExteriorGroundY(n.x, n.z);
-            n.y = nyBase;
-            n.mesh.position.set(n.x, nyBase, n.z); n.mesh.rotation.y = Math.atan2(n.vx, n.vz);
-            if (n.animalForm) {
-              const isNpcEagle = (n.animalForm === "eagle");
-              n.mesh.position.y = isNpcEagle ? (nyBase + 4.5 + Math.sin(frame * 0.06 + n.x) * 1.4) : nyBase;
-              BIO.animateAnimalMesh(n.mesh, frame * 0.16, true, isNpcEagle, frame);
+            if (n.hostile && !G.player.isDead && !G.inInterior && !G.player.inCar) {
+              const toPx = G.player.x - n.x, toPz = G.player.z - n.z;
+              const pDist = Math.hypot(toPx, toPz) || 0.01;
+              if (pDist > 52) {
+                n.hostile = false;
+              } else {
+                const hurtSlow = (typeof n.hp === "number" && n.hp < 50) ? 0.72 : 1.0;
+                const chaseSpd = 0.23 * hurtSlow;
+                if (n.attackCooldown > 0) n.attackCooldown--;
+                if (n.punchAnim > 0) n.punchAnim--;
+                if (pDist > 2.35) {
+                  n.vx = (toPx / pDist) * chaseSpd;
+                  n.vz = (toPz / pDist) * chaseSpd;
+                  n.x += n.vx; n.z += n.vz;
+                } else if (n.attackCooldown === 0) {
+                  n.attackCooldown = 44;
+                  n.punchAnim = 18;
+                  n.punchSide = 1 - (n.punchSide || 0);
+                  playSFX("crash");
+                  damagePlayer(11, `${n.name} Beat You Up`);
+                }
+                for (let bi = 0; bi < G.staticAABBs.length; bi++) {
+                  const b = G.staticAABBs[bi];
+                  const res = PHYS.resolveCircleAABB(n.x, n.z, 0.72, b.minX, b.maxX, b.minZ, b.maxZ);
+                  if (res) { n.x = res.x; n.z = res.z; break; }
+                }
+                const nyBase = getExteriorGroundY(n.x, n.z);
+                n.y = nyBase;
+                n.mesh.position.set(n.x, nyBase, n.z);
+                n.mesh.rotation.y = Math.atan2(toPx, toPz);
+                const p = n.mesh.userData.parts;
+                if (p && !n.animalForm) {
+                  const injuredHunch = (typeof n.hp === "number" && n.hp < 50) ? 0.24 : 0.08;
+                  if (n.punchAnim > 0) {
+                    const pf = Math.sin((n.punchAnim / 18) * Math.PI);
+                    if (p.leftArm) p.leftArm.rotation.x = n.punchSide === 1 ? (-1.75 * pf) : -0.85;
+                    if (p.rightArm) p.rightArm.rotation.x = n.punchSide === 1 ? -0.85 : (-1.75 * pf);
+                    if (p.upperBody) p.upperBody.rotation.set(injuredHunch + 0.14, (n.punchSide === 1 ? 0.35 : -0.35) * pf, 0);
+                  } else if (pDist > 2.35) {
+                    const ph = frame * 0.24 + (n.x * 0.1);
+                    const sw = Math.sin(ph) * 0.72;
+                    p.leftLeg.rotation.x = sw; p.rightLeg.rotation.x = -sw;
+                    if (p.leftArm) p.leftArm.rotation.x = -0.95 - sw * 0.35;
+                    if (p.rightArm) p.rightArm.rotation.x = -0.95 + sw * 0.35;
+                    if (p.upperBody) { p.upperBody.rotation.set(injuredHunch + 0.12, Math.sin(ph) * 0.12, 0); p.upperBody.position.y = 1.18 + Math.abs(Math.sin(ph)) * 0.06; }
+                  } else {
+                    p.leftLeg.rotation.x = -0.18; p.rightLeg.rotation.x = 0.18;
+                    if (p.leftArm) p.leftArm.rotation.x = -1.15;
+                    if (p.rightArm) p.rightArm.rotation.x = -1.15;
+                    if (p.upperBody) p.upperBody.rotation.set(injuredHunch, Math.sin(frame * 0.15) * 0.1, 0);
+                  }
+                } else if (n.animalForm) {
+                  BIO.animateAnimalMesh(n.mesh, frame * 0.24, pDist > 2.35, false, frame);
+                }
+              }
             } else {
-              const p = n.mesh.userData.parts; if (p) { const sw = Math.sin(frame * 0.12) * 0.5; p.leftLeg.rotation.x = sw; p.rightLeg.rotation.x = -sw; }
+              if (n.hostile && (G.player.isDead || nd > 52)) n.hostile = false;
+              const spdCap = (nsInfo && nsInfo.speedMult) ? Math.min(0.16, 0.13 * nsInfo.speedMult) : 0.14;
+              n.x += n.vx; n.z += n.vz; if (Math.random() < 0.01) { n.vx = (Math.random() - 0.5) * spdCap; n.vz = (Math.random() - 0.5) * spdCap; }
+              for (let bi = 0; bi < G.staticAABBs.length; bi++) {
+                const b = G.staticAABBs[bi];
+                const res = PHYS.resolveCircleAABB(n.x, n.z, 0.72, b.minX, b.maxX, b.minZ, b.maxZ);
+                if (res) { n.x = res.x; n.z = res.z; n.vx = -n.vx; n.vz = -n.vz; break; }
+              }
+              const nyBase = getExteriorGroundY(n.x, n.z);
+              n.y = nyBase;
+              n.mesh.position.set(n.x, nyBase, n.z); n.mesh.rotation.y = Math.atan2(n.vx, n.vz);
+              if (n.animalForm) {
+                const isNpcEagle = (n.animalForm === "eagle");
+                n.mesh.position.y = isNpcEagle ? (nyBase + 4.5 + Math.sin(frame * 0.06 + n.x) * 1.4) : nyBase;
+                BIO.animateAnimalMesh(n.mesh, frame * 0.16, true, isNpcEagle, frame);
+              } else {
+                const p = n.mesh.userData.parts;
+                if (p) {
+                  const ph = frame * 0.13 + (n.x * 0.2);
+                  const sw = Math.sin(ph) * 0.56;
+                  p.leftLeg.rotation.x = sw; p.rightLeg.rotation.x = -sw;
+                  if (p.leftArm) p.leftArm.rotation.x = -sw * 0.85;
+                  if (p.rightArm) p.rightArm.rotation.x = sw * 0.85;
+                  if (p.upperBody) { p.upperBody.rotation.set(0, Math.sin(ph) * 0.09, 0); p.upperBody.position.y = 1.18 + Math.abs(Math.sin(ph)) * 0.05; }
+                }
+              }
             }
           }
         } else if (n.animalForm) {
@@ -7182,14 +8342,25 @@
       // Live City Transit Buses & Proximity (Culled cleanly beyond bubble!)
       G.nearCityBus = null;
       G.cityBuses.forEach(cb => {
-        cb.x += cb.vx; cb.z += cb.vz;
+        const bSpd = Math.hypot(cb.vx, cb.vz) || 0.001;
+        const bDx = cb.vx / bSpd, bDz = cb.vz / bSpd;
+        let busBlocked = false;
+        if (!G.player.inCar && !G.player.ridingDriver && !G.inInterior && G.player.y < 2.2) {
+          const pdx = G.player.x - cb.x, pdz = G.player.z - cb.z;
+          const fwdD = pdx * bDx + pdz * bDz;
+          const latD = Math.abs(pdx * (-bDz) + pdz * bDx);
+          if (fwdD > 3.5 && fwdD < 18.0 && latD < 4.2) busBlocked = true;
+        }
+        if (cb.curSpdF === undefined) cb.curSpdF = 1.0;
+        cb.curSpdF = busBlocked ? Math.max(0, cb.curSpdF - 0.12) : Math.min(1.0, cb.curSpdF + 0.05);
+        cb.x += cb.vx * cb.curSpdF; cb.z += cb.vz * cb.curSpdF;
         if (cb.x > 420) cb.x = -420; if (cb.x < -420) cb.x = 420;
         if (cb.z > 420) cb.z = -420; if (cb.z < -420) cb.z = 420;
         const cbd = Math.hypot(G.player.x - cb.x, G.player.z - cb.z);
         cb.mesh.visible = (!entityBubbleOn || cbd < entDist + 35);
         if (cb.mesh.visible) {
           cb.mesh.position.set(cb.x, 0.17, cb.z);
-          if (cb.mesh.userData && cb.mesh.userData.wheels) cb.mesh.userData.wheels.forEach(w => w.rotation.x += 0.22);
+          if (cb.mesh.userData && cb.mesh.userData.wheels && cb.curSpdF > 0.05) cb.mesh.userData.wheels.forEach(w => w.rotation.x += 0.22 * cb.curSpdF);
           if (!G.player.inCar && cbd < 11) G.nearCityBus = cb;
         }
       });
@@ -7198,6 +8369,18 @@
       G.nearStreetCar = null;
       for (const sc of G.streetCars) {
         if (sc.stolen) { sc.mesh.visible = false; continue; }
+        if (sc.kTimer > 0) {
+          sc.kTimer--;
+          sc.x += sc.kVx; sc.z += sc.kVz;
+          sc.y = (sc.y || getExteriorGroundY(sc.x, sc.z)) + sc.kVy;
+          sc.kVy -= 0.026;
+          const sgy = getExteriorGroundY(sc.x, sc.z);
+          if (sc.y < sgy) { sc.y = sgy; sc.kVy = Math.abs(sc.kVy) > 0.08 ? -sc.kVy * 0.35 : 0; sc.kVx *= 0.85; sc.kVz *= 0.85; sc.kSpin *= 0.88; sc.kRoll *= 0.85; }
+          sc.mesh.position.set(sc.x, sc.y, sc.z);
+          sc.mesh.rotation.y += sc.kSpin; sc.rotY = sc.mesh.rotation.y;
+          sc.mesh.rotation.z = sc.kRoll;
+          if (sc.kTimer === 0) sc.mesh.rotation.z = 0;
+        }
         const scd = Math.hypot(G.player.x - sc.x, G.player.z - sc.z);
         sc.mesh.visible = (!entityBubbleOn || scd < entDist);
         if (!G.player.inCar && !G.nearParkedCar && !G.nearStreetCar && scd < 8.5) G.nearStreetCar = sc;
@@ -7340,7 +8523,7 @@
       else { prEl.style.display = "none"; }
     }
 
-    // 3D Camera (v26.1 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
+    // 3D Camera (v29.0 Dynamic Macro Focus for Ant-Size, Tiny Vehicles, Rat, Crawling Baby, Kid & Tall Trees!)
     const camMorph = getPlayerMorphSpec();
     const isTinyCarCam = !!(G.player.inCar && G.player.inCar.tinyScale && G.player.inCar.tinyScale < 0.5);
     const isAntCam = (isTinyCarCam || G.player.animalForm === "ant_man");
@@ -7357,8 +8540,17 @@
       : G.player.inCar ? 2.5
       : (camMorph && camMorph.camLookY) ? Math.max(0.40, camMorph.camLookY * 1.18)
       : 3.05;
-    if (G.player.ridingDriver && !G.inInterior) {
-      // === v26.1 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
+    if (G.posture === "lie" && G.coSleepMoodActive && G.inInterior && G.player.bedRef) {
+      // Dreamy Cinematic Slow-Orbit Close-Up Camera around the Romantic Double Bed!
+      const bRef = G.player.bedRef;
+      const orbitYaw = G.player.camYaw + Math.sin(frame * 0.008) * 0.55;
+      const bDist = 5.4;
+      const bY = G.player.y + 2.55 + Math.sin(frame * 0.014) * 0.28 + G.player.camPitch * 2.5;
+      G._camTargetVec.set(bRef.x + Math.sin(orbitYaw) * bDist, bY, bRef.z + Math.cos(orbitYaw) * bDist);
+      G.camera.position.lerp(G._camTargetVec, 0.08);
+      G.camera.lookAt(bRef.x, G.player.y + 0.55, bRef.z - 0.6);
+    } else if (G.player.ridingDriver && !G.inInterior) {
+      // === v29.0 PRO CO-OP PASSENGER RIDE CAMERA (WATCH YOUR FRIEND DRIVE SMOOTHLY!) ===
       const dSpec = G.player._rideSpec || DATA.VEHICLES[0];
       const rx = (G.player._rideBaseX !== undefined) ? G.player._rideBaseX : G.player.x;
       const ry = (G.player._rideBaseY !== undefined) ? G.player._rideBaseY : G.player.y;
@@ -7392,9 +8584,52 @@
         G.camera.position.lerp(G._camTargetVec, 0.18);
         G.camera.lookAt(rx + Math.sin(drvYaw) * 4.0, ry + (dSpec.bus ? 3.2 : 2.15), rz + Math.cos(drvYaw) * 4.0);
       }
+    } else if (G.player.scopeActive && isHoldingAimableGun()) {
+      const scEyeY = isPlayerAntSized() ? 0.38 : (G.player.animalForm === "kid" ? 1.85 : 2.95);
+      const syaw = G.player.camYaw;
+      const spitch = -G.player.camPitch * 0.58;
+      const scCos = Math.cos(spitch);
+      const sx = G.player.x - Math.sin(syaw) * 0.35;
+      const sy = G.player.y + scEyeY;
+      const sz = G.player.z - Math.cos(syaw) * 0.35;
+      G.camera.position.set(sx, sy, sz);
+      G.camera.lookAt(
+        sx - Math.sin(syaw) * scCos * 40,
+        sy + Math.sin(spitch) * 40,
+        sz - Math.cos(syaw) * scCos * 40
+      );
     } else if (G.player.camMode === 1) {
-      G.camera.position.set(G.player.x, G.player.y + eyeH, G.player.z);
-      G.camera.lookAt(G.player.x - Math.sin(G.player.camYaw) * 20, G.player.y + eyeH - G.player.camPitch * 12, G.player.z - Math.cos(G.player.camYaw) * 20);
+      if (G.player.inCar && !G.inInterior) {
+        const vc = G.player.inCar;
+        const isBikeC = !!vc.bike;
+        const scC = isTinyCarCam ? 0.16 : 1.0;
+        const ryC = G.player.rotY;
+        const drvOff = getSeatLocalOffset(vc, 0);
+        const customEyeY = vc.bus ? 3.15
+          : vc.monster ? 2.95
+          : vc.cat === "air" ? 2.35
+          : vc.cat === "boat" ? 2.65
+          : vc.shape === "f1" ? 1.12
+          : (vc.shape === "bugatti" || vc.shape === "lambo" || vc.shape === "ferrari" || vc.shape === "porsche") ? 1.32
+          : (vc.shape === "rolls" || vc.shape === "gwagon" || vc.shape === "cybertruck") ? 1.82
+          : isBikeC ? (vc.bikeStyle === "scooter" ? 1.65 : vc.bikeStyle === "cruiser" ? 1.56 : 1.46)
+          : 1.56;
+        const cxOff = (isBikeC || vc.shape === "f1" || vc.cat === "air" || vc.cat === "boat") ? 0 : (drvOff.x * 0.72 * scC);
+        const czOff = isBikeC ? (0.08 * scC) : vc.bus ? (3.55 * scC) : ((drvOff.z + 0.35) * scC);
+        const cyOff = customEyeY * scC;
+        const camPx = G.player.x + Math.cos(ryC) * cxOff + Math.sin(ryC) * czOff;
+        const camPz = G.player.z - Math.sin(ryC) * cxOff + Math.cos(ryC) * czOff;
+        const camPy = G.player.y + cyOff + G.player.suspY * scC;
+        G.camera.position.set(camPx, camPy, camPz);
+        G.camera.lookAt(
+          camPx + Math.sin(ryC) * 34,
+          camPy - Math.sin(G.player.carPitch) * 28 - 0.85 * scC,
+          camPz + Math.cos(ryC) * 34
+        );
+      } else {
+        G.camera.position.set(G.player.x, G.player.y + eyeH, G.player.z);
+        G.camera.lookAt(G.player.x - Math.sin(G.player.camYaw) * 20, G.player.y + eyeH - G.player.camPitch * 12, G.player.z - Math.cos(G.player.camYaw) * 20);
+      }
     } else if (G.player.camMode === 2 && !G.inInterior) {
       G._camTargetVec.set(G.player.x, G.player.y + 100, G.player.z + 60);
       G.camera.position.lerp(G._camTargetVec, 0.1);
@@ -7435,20 +8670,54 @@
 
     // Dynamic Speed Camera FOV Kick (Based on Adaptive Landscape/Portrait Base FOV!)
     const baseFov = getAdaptiveBaseFov();
-    const targetFov = (G.prefs.dynamicFov !== false && G.player.inCar && !G.inInterior)
-      ? (baseFov + Math.min(14, Math.abs(G.player.speed) * 6.5 + (nosActive ? 4.5 : 0)))
-      : baseFov;
+    const scopeFov = G.player.activeBioGun ? 38 : (G.player.activeWeapon === "ak47" ? 30 : G.player.activeWeapon === "rpg" ? 36 : 42);
+    const targetFov = G.player.scopeActive
+      ? scopeFov
+      : (G.prefs.dynamicFov !== false && G.player.inCar && !G.inInterior)
+        ? (baseFov + Math.min(14, Math.abs(G.player.speed) * 6.5 + (nosActive ? 4.5 : 0)))
+        : baseFov;
     if (Math.abs((G.player.curFov || baseFov) - targetFov) > 0.08) {
       G.player.curFov = (G.player.curFov || baseFov) + (targetFov - (G.player.curFov || baseFov)) * 0.12;
       G.camera.fov = G.player.curFov;
       G.camera.updateProjectionMatrix();
     }
 
+    const showCockpit = !!(G.player.inCar && !G.inInterior && G.player.camMode === 1 && G.cockpitMesh);
+    if (G.cockpitMesh) G.cockpitMesh.visible = showCockpit;
+    if (showCockpit) {
+      const ck = G.cockpitMesh;
+      const ckScale = isTinyCarCam ? 0.24 : 1.0;
+      ck.scale.setScalar(ckScale);
+      const vibY = (Math.abs(G.player.speed) > 0.1 ? Math.sin(frame * 0.55) * 0.008 : Math.sin(frame * 0.18) * 0.003) * ckScale;
+      ck.position.set(0, vibY + G.player.suspY * 0.08 * ckScale, 0);
+      if (ck.userData && ck.userData.steeringPivot) {
+        const mode = ck.userData.steerMode || "wheel";
+        if (mode === "bar") ck.userData.steeringPivot.rotation.y = G.player.steerAngle * 0.72;
+        else if (mode === "stick") {
+          ck.userData.steeringPivot.rotation.z = -G.player.steerAngle * 0.65;
+          ck.userData.steeringPivot.rotation.x = Math.max(-0.35, Math.min(0.35, -(G.player.vy || 0) * 0.75));
+        } else {
+          ck.userData.steeringPivot.rotation.z = G.player.steerAngle * 2.35;
+        }
+      }
+      if (G.vehicleMesh) G.vehicleMesh.visible = !!ck.userData.isBike;
+    } else if (G.vehicleMesh) {
+      G.vehicleMesh.visible = true;
+    }
+
+    if (G.camShake > 0.01) {
+      G.camera.position.x += (Math.random() - 0.5) * G.camShake;
+      G.camera.position.y += (Math.random() - 0.5) * G.camShake * 0.65;
+      G.camShake *= 0.82;
+    } else {
+      G.camShake = 0;
+    }
+
     if (G.skyDome) G.skyDome.position.copy(G.camera.position);
     if (G.isMobileDevice && G.renderer.shadowMap.enabled && frame % 2 === 0) G.renderer.shadowMap.needsUpdate = true;
     G.renderer.render(G.scene, G.camera);
 
-    // v26.1 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
+    // v29.0 Next-Gen Rotating Dynamic-Zoom GPS Radar Minimap!
     if (mctx && frame % 3 === 0) {
       const mw = miniCanvas.width, mh = miniCanvas.height;
       const nav = getActiveNavTheme();
@@ -7563,7 +8832,7 @@
     try {
       init3DScene();
     } catch (err) {
-      console.error("Xyrox v26.1 init3DScene error:", err);
+      console.error("Xyrox v29.0 init3DScene error:", err);
       const ltxt = document.getElementById("introLoadText");
       if (ltxt) {
         ltxt.style.color = "#fca5a5";

@@ -120,9 +120,9 @@ window.XyroxShaders = (function() {
       float fbmClouds(vec2 p) {
         float v = 0.0;
         float amp = 0.54;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
           v += amp * noise2(p);
-          p = p * 2.05 + vec2(1.7, 9.2);
+          p = p * 2.08 + vec2(1.7, 9.2);
           amp *= 0.48;
         }
         return v;
@@ -151,18 +151,29 @@ window.XyroxShaders = (function() {
           col += vec3(0.96, 0.98, 1.0) * smoothstep(0.9987, 0.9994, moonAmt) * uNightFactor;
         }
 
-        // Volumetric Sunlit Sky Clouds
-        if (dir.y > 0.03) {
-          vec2 cloudUV = dir.xz / (dir.y + 0.16) * 1.48 + vec2(uTime * 0.011, uTime * 0.005);
+        // Volumetric Sunlit Cumulus Sky Clouds with Golden Silver-Lining Rim Light!
+        if (dir.y > 0.025) {
+          vec2 cloudUV = dir.xz / (dir.y + 0.18) * 1.42 + vec2(uTime * 0.010, uTime * 0.0045);
           float cRaw = fbmClouds(cloudUV);
-          float cMask = smoothstep(0.45, 0.77, cRaw) * smoothstep(0.03, 0.22, dir.y);
-          vec3 cloudBright = mix(vec3(0.99, 0.995, 1.0), uSunColor * 1.2, pow(sunAmt, 2.6) * 0.75);
-          vec3 cloudShadow = mix(uMidColor * 0.76, vec3(0.10, 0.15, 0.28), uNightFactor);
-          vec3 cloudCol = mix(cloudShadow, cloudBright, smoothstep(0.44, 0.82, cRaw) * (1.0 - uNightFactor * 0.74));
+          float cRawSun = fbmClouds(cloudUV + sDir.xz * 0.06);
+          float cMask = smoothstep(0.46, 0.78, cRaw) * smoothstep(0.025, 0.20, dir.y);
+          float edgeLit = clamp((cRaw - cRawSun) * 2.4 + 0.55, 0.0, 1.0);
+          float silverLining = pow(sunAmt, 5.0) * smoothstep(0.38, 0.65, cRaw) * (1.0 - smoothstep(0.65, 0.85, cRaw));
+          vec3 cloudBright = mix(vec3(1.0, 1.0, 1.0), uSunColor * 1.28, pow(sunAmt, 2.2) * 0.78);
+          vec3 cloudShadow = mix(uMidColor * 0.72 + vec3(0.06, 0.08, 0.14), vec3(0.08, 0.13, 0.24), uNightFactor);
+          vec3 cloudCol = mix(cloudShadow, cloudBright, edgeLit * (1.0 - uNightFactor * 0.76));
+          cloudCol += uSunColor * silverLining * 0.95 * dayFade;
           if (uHyperMode > 0.1) {
-            cloudCol = mix(cloudCol, vec3(0.26, 0.16, 0.52), uHyperMode * 0.55);
+            cloudCol = mix(cloudCol, vec3(0.28, 0.15, 0.58), uHyperMode * 0.52);
           }
-          col = mix(col, cloudCol, cMask * 0.80);
+          col = mix(col, cloudCol, cMask * 0.84);
+        }
+
+        // Subtle Milky Way Starlight Dust Band on Clear Nights
+        if (uNightFactor > 0.35 && dir.y > 0.08) {
+          float mwDist = abs(dir.x * 0.65 + dir.z * 0.45 - dir.y * 0.52);
+          float mwBand = exp(-mwDist * 5.2) * fbmClouds(dir.xz * 3.8 + vec2(2.1, 4.3));
+          col += vec3(0.16, 0.24, 0.48) * mwBand * 0.48 * uNightFactor * smoothstep(0.08, 0.30, dir.y);
         }
 
         // Hyper City Aurora Ribbons
@@ -253,8 +264,10 @@ window.XyroxShaders = (function() {
 
         vec3 H = normalize(L + V);
         float ndh = max(dot(N, H), 0.0);
-        col += uSunColor * pow(ndh, 32.0) * 0.38;
-        col += uSunColor * pow(ndh, 150.0) * 1.65;
+        col += uSunColor * pow(ndh, 28.0) * 0.42;
+        col += uSunColor * pow(ndh, 190.0) * 2.15;
+        float sparkle = pow(max(dot(reflect(-L, N), V), 0.0), 96.0);
+        col += uSunColor * sparkle * 0.85;
 
         float crest = smoothstep(0.18, 0.56, vWave + r1x * 0.4);
         col += vec3(0.06, 0.36, 0.44) * crest * 0.38;
@@ -365,54 +378,188 @@ window.XyroxShaders = (function() {
   // Bakes ALL biomes (Downtown Grass, Beach Sand, Golden Desert, Snow Mountain, Emerald Forest, Airport Apron, Motorsport Plaza)
   // onto ONE single crisp terrain surface with natural soft organic transitions — 0 overlapping planes!
   function createSeamlessBiomeTerrainTexture(regionData) {
-    const S = 1024;
+    const S = 2048;
     const c = document.createElement("canvas"); c.width = S; c.height = S;
     const x = c.getContext("2d");
     const isHyper = (regionData && regionData.id === "hyper");
     const worldSpan = 1180;
     const toPx = (w) => ((w + worldSpan / 2) / worldSpan) * S;
 
-    // 1) Base Lush Emerald / Cyber Park Turf
-    x.fillStyle = isHyper ? "#152b3b" : "#248f42";
+    const bg = x.createLinearGradient(0, 0, S, S);
+    if (isHyper) { bg.addColorStop(0, "#122638"); bg.addColorStop(1, "#18344a"); }
+    else { bg.addColorStop(0, "#239143"); bg.addColorStop(0.5, "#289c4a"); bg.addColorStop(1, "#1e823b"); }
+    x.fillStyle = bg;
     x.fillRect(0, 0, S, S);
 
-    // 2) Soft Organic Biome Regions (No harsh boxy overlap — natural feathered edges!)
     (regionData.zones || []).forEach(z => {
       const cx = toPx(z.x), cz = toPx(z.z);
       const rw = (z.w / worldSpan) * S, rd = (z.d / worldSpan) * S;
       const hex = "#" + (z.color || 0x248f42).toString(16).padStart(6, "0");
-
       x.save();
-      x.filter = "blur(10px)";
+      x.filter = "blur(18px)";
       x.fillStyle = hex;
       x.fillRect(cx - rw / 2, cz - rd / 2, rw, rd);
       x.restore();
     });
 
-    // 3) Subtle Organic Natural Micro-Variation (Sunlit meadows, clover patches, fine terrain grain!)
-    for (let i = 0; i < 180; i++) {
-      const px = Math.random() * S, py = Math.random() * S, rad = 12 + Math.random() * 42;
+    if (!isHyper) {
+      x.fillStyle = "rgba(187, 247, 208, 0.045)";
+      for (let sy = 0; sy < S; sy += 24) x.fillRect(0, sy, S, 11);
+    }
+
+    for (let i = 0; i < 320; i++) {
+      const px = Math.random() * S, py = Math.random() * S, rad = 18 + Math.random() * 68;
       const rg = x.createRadialGradient(px, py, 2, px, py, rad);
-      rg.addColorStop(0, i % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.08)");
+      rg.addColorStop(0, i % 3 === 0 ? "rgba(187,247,208,0.11)" : i % 3 === 1 ? "rgba(255,255,255,0.06)" : "rgba(5,46,22,0.11)");
       rg.addColorStop(1, "rgba(0,0,0,0)");
       x.fillStyle = rg; x.beginPath(); x.arc(px, py, rad, 0, Math.PI * 2); x.fill();
     }
-    for (let i = 0; i < 22000; i++) {
+
+    for (let i = 0; i < 55000; i++) {
       const px = Math.random() * S, py = Math.random() * S;
-      x.fillStyle = (i % 3 === 0) ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.08)";
-      x.fillRect(px, py, 2, 3);
+      x.fillStyle = (i % 3 === 0) ? "rgba(220,252,231,0.11)" : (i % 3 === 1) ? "rgba(5,46,22,0.12)" : "rgba(254,240,138,0.06)";
+      x.fillRect(px, py, 2, 4);
     }
 
-    // 4) Coastal Beach Sand Ring neatly around the outer island edge (looks natural meeting ocean!)
     if (!isHyper) {
-      x.strokeStyle = "rgba(234, 201, 94, 0.72)";
-      x.lineWidth = 28;
-      x.strokeRect(14, 14, S - 28, S - 28);
+      x.strokeStyle = "rgba(234, 201, 94, 0.80)";
+      x.lineWidth = 58;
+      x.strokeRect(29, 29, S - 58, S - 58);
+      x.strokeStyle = "rgba(180, 142, 62, 0.55)";
+      x.lineWidth = 14;
+      x.strokeRect(7, 7, S - 14, S - 14);
     }
 
     const tex = new THREE.CanvasTexture(c);
     tex.anisotropy = maxAniso;
     return tex;
+  }
+
+  function createTerrainMicroBump() {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const x = c.getContext("2d");
+    x.fillStyle = "#808080"; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 6500; i++) {
+      const px = Math.random() * 256, py = Math.random() * 256;
+      const v = 70 + Math.floor(Math.random() * 120);
+      x.fillStyle = `rgb(${v},${v},${v})`;
+      x.fillRect(px, py, 2, 5);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(96, 96);
+    tex.anisotropy = maxAniso;
+    return tex;
+  }
+
+  function createTreeBarkMaps() {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const x = c.getContext("2d");
+    const b = document.createElement("canvas"); b.width = 256; b.height = 256;
+    const bx = b.getContext("2d");
+    x.fillStyle = "#5c3419"; x.fillRect(0, 0, 256, 256);
+    bx.fillStyle = "#808080"; bx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 95; i++) {
+      const rx = Math.random() * 256, rw = 2 + Math.random() * 6;
+      x.fillStyle = i % 2 === 0 ? "rgba(42, 20, 8, 0.55)" : "rgba(138, 90, 48, 0.36)";
+      x.fillRect(rx, 0, rw, 256);
+      bx.fillStyle = i % 2 === 0 ? "#3a3a3a" : "#c8c8c8";
+      bx.fillRect(rx, 0, rw, 256);
+    }
+    for (let ry = 0; ry < 256; ry += 18) {
+      x.fillStyle = "rgba(30, 14, 5, 0.35)"; x.fillRect(0, ry, 256, 3);
+      bx.fillStyle = "#282828"; bx.fillRect(0, ry, 256, 3);
+    }
+    const map = new THREE.CanvasTexture(c), bump = new THREE.CanvasTexture(b);
+    map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(2, 3); bump.repeat.set(2, 3);
+    map.anisotropy = maxAniso; bump.anisotropy = maxAniso;
+    return { map, bump };
+  }
+
+  function createLeafCanopyMaps(baseHex = "#16803c", hiHex = "#4ade80", darkHex = "#0c4a22") {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const x = c.getContext("2d");
+    const b = document.createElement("canvas"); b.width = 256; b.height = 256;
+    const bx = b.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, hiHex); g.addColorStop(0.45, baseHex); g.addColorStop(1, darkHex);
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    bx.fillStyle = "#888888"; bx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 650; i++) {
+      const lx = Math.random() * 256, ly = Math.random() * 256;
+      const lr = 4 + Math.random() * 10;
+      x.fillStyle = i % 3 === 0 ? "rgba(134, 239, 172, 0.30)" : i % 3 === 1 ? "rgba(5, 46, 22, 0.32)" : "rgba(250, 204, 21, 0.12)";
+      x.beginPath(); x.ellipse(lx, ly, lr, lr * 0.58, Math.random() * 3.14, 0, Math.PI * 2); x.fill();
+      bx.fillStyle = i % 2 === 0 ? "#c8c8c8" : "#444444";
+      bx.beginPath(); bx.arc(lx, ly, lr * 0.65, 0, Math.PI * 2); bx.fill();
+    }
+    const map = new THREE.CanvasTexture(c), bump = new THREE.CanvasTexture(b);
+    map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+    map.anisotropy = maxAniso; bump.anisotropy = maxAniso;
+    return { map, bump };
+  }
+
+  function createWindGrassMaterial(isHyper = false) {
+    const uniforms = {
+      uTime: { value: 0.0 },
+      uBaseColor: { value: new THREE.Color(isHyper ? 0x0b3a4a : 0x0f5126) },
+      uTipColor:  { value: new THREE.Color(isHyper ? 0x22d3ee : 0x5ee86e) },
+      uSunColor:  { value: new THREE.Color(0xfff5c0) },
+      uNightFactor: { value: isHyper ? 0.65 : 0.0 },
+      uFogColor:  { value: new THREE.Color(0xbce6ff) },
+      uFogNear:   { value: 180.0 },
+      uFogFar:    { value: 480.0 }
+    };
+    const vertexShader = `
+      uniform float uTime;
+      varying float vH;
+      varying float vTint;
+      varying float vDist;
+      void main() {
+        vH = clamp(uv.y, 0.0, 1.0);
+        vec3 pos = position;
+        #ifdef USE_INSTANCING
+          vec4 instWorld = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          float phase = instWorld.x * 0.17 + instWorld.z * 0.13;
+          vTint = fract(sin(instWorld.x * 12.9898 + instWorld.z * 78.233) * 43758.5453);
+          float sway = sin(uTime * 2.1 + phase) * 0.22 + cos(uTime * 1.35 + phase * 0.7) * 0.09;
+          pos.x += sway * vH * vH;
+          pos.z += sway * 0.55 * vH * vH;
+          vec4 mvPos = modelViewMatrix * instanceMatrix * vec4(pos, 1.0);
+        #else
+          vTint = 0.5;
+          vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+        #endif
+        vDist = -mvPos.z;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `;
+    const fragmentShader = `
+      uniform vec3 uBaseColor;
+      uniform vec3 uTipColor;
+      uniform vec3 uSunColor;
+      uniform float uNightFactor;
+      uniform vec3 uFogColor;
+      uniform float uFogNear;
+      uniform float uFogFar;
+      varying float vH;
+      varying float vTint;
+      varying float vDist;
+      void main() {
+        vec3 warmTip = mix(uTipColor, uSunColor * vec3(0.75, 0.96, 0.48), vTint * 0.35);
+        vec3 col = mix(uBaseColor, warmTip, smoothstep(0.05, 0.95, vH));
+        col *= (1.0 - uNightFactor * 0.62);
+        col += uSunColor * pow(vH, 3.0) * 0.14 * (1.0 - uNightFactor * 0.85);
+        float fogF = smoothstep(uFogNear, uFogFar, vDist);
+        col = mix(col, uFogColor, fogF);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+    return new THREE.ShaderMaterial({
+      uniforms, vertexShader, fragmentShader,
+      side: THREE.DoubleSide
+    });
   }
 
   function createLushGrassTexture(baseHex = "#249c46") {
@@ -569,7 +716,7 @@ window.XyroxShaders = (function() {
   return {
     setMaxAnisotropy, applyCrispFiltering, enhanceSceneTextures, createSkyDome, createWaterMaterial, createPBRReflectionEnv,
     getGlowTexture, createGlowSprite, getContactShadowTexture,
-    createSeamlessBiomeTerrainTexture, createLushGrassTexture,
+    createSeamlessBiomeTerrainTexture, createTerrainMicroBump, createTreeBarkMaps, createLeafCanopyMaps, createWindGrassMaterial, createLushGrassTexture,
     createAsphaltMaps, createIntersectionMaps, createFootpathMaps
   };
 })();

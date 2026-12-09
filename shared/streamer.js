@@ -8,50 +8,113 @@
 
 window.XyroxStreamer = (function() {
 
+  function createCurvedPalmFrondGeo() {
+    const geo = new THREE.PlaneGeometry(1.38, 4.9, 2, 6);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i);
+      const lz = pos.getZ(i);
+      const zOut = lz + 2.45;
+      const t = zOut / 4.9;
+      const taper = Math.sin(Math.pow(t, 0.72) * Math.PI) * 1.15;
+      const archY = Math.sin(t * Math.PI * 0.78) * 1.05 - t * t * 1.35 - Math.abs(lx) * 0.22;
+      pos.setXYZ(i, lx * taper, archY, zOut);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function createGrassTuftGeo() {
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    const blades = [
+      { ang: 0.0,  w: 0.24, h: 0.72, lean: 0.14, ox:  0.00, oz:  0.00 },
+      { ang: 1.05, w: 0.22, h: 0.62, lean: 0.16, ox:  0.14, oz: -0.08 },
+      { ang: 2.15, w: 0.23, h: 0.80, lean: 0.18, ox: -0.14, oz:  0.10 },
+      { ang: 0.55, w: 0.20, h: 0.54, lean: 0.12, ox:  0.08, oz:  0.15 }
+    ];
+    let vBase = 0;
+    blades.forEach(b => {
+      const ca = Math.cos(b.ang), sa = Math.sin(b.ang);
+      const hw = b.w * 0.5;
+      const lx0 = b.ox - ca * hw, lz0 = b.oz - sa * hw;
+      const lx1 = b.ox + ca * hw, lz1 = b.oz + sa * hw;
+      const mx0 = b.ox - ca * hw * 0.65 + sa * b.lean * 0.4, mz0 = b.oz - sa * hw * 0.65 - ca * b.lean * 0.4;
+      const mx1 = b.ox + ca * hw * 0.65 + sa * b.lean * 0.4, mz1 = b.oz + sa * hw * 0.65 - ca * b.lean * 0.4;
+      const tx  = b.ox + sa * b.lean, tz = b.oz - ca * b.lean;
+      positions.push(lx0, 0.0, lz0,  lx1, 0.0, lz1,  mx0, b.h * 0.55, mz0,  mx1, b.h * 0.55, mz1,  tx, b.h, tz);
+      uvs.push(0, 0,  1, 0,  0.15, 0.55,  0.85, 0.55,  0.5, 1.0);
+      indices.push(vBase + 0, vBase + 1, vBase + 2,  vBase + 1, vBase + 3, vBase + 2,  vBase + 2, vBase + 3, vBase + 4);
+      vBase += 5;
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
   let shared = null;
   function getShared() {
     if (shared) return shared;
+    const SHD = window.XyroxShaders || {};
+    const bark = SHD.createTreeBarkMaps ? SHD.createTreeBarkMaps() : { map: null, bump: null };
+    const leaf1 = SHD.createLeafCanopyMaps ? SHD.createLeafCanopyMaps("#157338", "#34d36a", "#093a1b") : { map: null, bump: null };
+    const leaf2 = SHD.createLeafCanopyMaps ? SHD.createLeafCanopyMaps("#1a8f43", "#4ade80", "#0d4d24") : { map: null, bump: null };
+    const leaf3 = SHD.createLeafCanopyMaps ? SHD.createLeafCanopyMaps("#22a852", "#86efac", "#146331") : { map: null, bump: null };
+    const palmL = SHD.createLeafCanopyMaps ? SHD.createLeafCanopyMaps("#1d9948", "#65e878", "#0c4a20") : { map: null, bump: null };
+
     shared = {
-      trunkGeo: new THREE.CylinderGeometry(0.30, 0.54, 4.8, 7),
-      palmTrunkGeo: new THREE.CylinderGeometry(0.28, 0.50, 7.8, 7),
-      cone1Geo: new THREE.ConeGeometry(3.45, 5.1, 7),
-      cone2Geo: new THREE.ConeGeometry(2.65, 4.4, 7),
-      cone3Geo: new THREE.ConeGeometry(1.75, 3.3, 7),
-      frondGeo: new THREE.BoxGeometry(1.22, 0.20, 4.6),
-      bushGeo: new THREE.DodecahedronGeometry(1.32, 0),
-      flowerGeo: new THREE.SphereGeometry(0.28, 5, 5),
-      rockGeo: new THREE.DodecahedronGeometry(1.0, 0),
-      poleGeo: new THREE.CylinderGeometry(0.14, 0.20, 8.6, 6),
-      armGeo: new THREE.BoxGeometry(2.4, 0.18, 0.18),
+      trunkGeo: new THREE.CylinderGeometry(0.28, 0.56, 4.9, 8),
+      palmTrunkGeo: new THREE.CylinderGeometry(0.24, 0.52, 8.2, 8),
+      cone1Geo: new THREE.DodecahedronGeometry(3.15, 1),
+      cone2Geo: new THREE.DodecahedronGeometry(2.45, 1),
+      cone3Geo: new THREE.DodecahedronGeometry(1.72, 1),
+      frondGeo: createCurvedPalmFrondGeo(),
+      coconutGeo: new THREE.SphereGeometry(0.32, 7, 6),
+      grassGeo: createGrassTuftGeo(),
+      bushGeo: new THREE.DodecahedronGeometry(1.28, 1),
+      flowerGeo: new THREE.SphereGeometry(0.26, 6, 6),
+      rockGeo: new THREE.DodecahedronGeometry(1.0, 1),
+      poleGeo: new THREE.CylinderGeometry(0.13, 0.19, 8.6, 8),
+      armGeo: new THREE.BoxGeometry(2.4, 0.16, 0.16),
       lampHeadGeo: new THREE.BoxGeometry(0.95, 0.22, 0.46),
-      bulbGeo: new THREE.SphereGeometry(0.36, 6, 6),
-      planterGeo: new THREE.BoxGeometry(2.6, 0.52, 2.6),
+      bulbGeo: new THREE.SphereGeometry(0.34, 8, 8),
+      planterGeo: new THREE.BoxGeometry(2.6, 0.54, 2.6),
       pylonGeo: new THREE.BoxGeometry(1.1, 14, 1.1),
 
-      trunkMat: new THREE.MeshLambertMaterial({ color: 0x6b3210 }),
-      leafMat1: new THREE.MeshLambertMaterial({ color: 0x15803d }),
-      leafMat2: new THREE.MeshLambertMaterial({ color: 0x16a34a }),
-      leafMat3: new THREE.MeshLambertMaterial({ color: 0x22c55e }),
-      palmLeafMat: new THREE.MeshLambertMaterial({ color: 0x1ea853 }),
-      bushMat: new THREE.MeshLambertMaterial({ color: 0x16a34a }),
-      flowerPink: new THREE.MeshBasicMaterial({ color: 0xf472b6 }),
-      flowerGold: new THREE.MeshBasicMaterial({ color: 0xfacc15 }),
-      rockMat: new THREE.MeshLambertMaterial({ color: 0x64748b }),
-      poleMat: new THREE.MeshStandardMaterial({ color: 0x273449, metalness: 0.65, roughness: 0.35 }),
+      trunkMat: new THREE.MeshStandardMaterial({ map: bark.map, bumpMap: bark.bump, bumpScale: 0.28, color: 0xffffff, roughness: 0.90, metalness: 0.04 }),
+      leafMat1: new THREE.MeshStandardMaterial({ map: leaf1.map, bumpMap: leaf1.bump, bumpScale: 0.16, color: 0xffffff, roughness: 0.72, metalness: 0.04 }),
+      leafMat2: new THREE.MeshStandardMaterial({ map: leaf2.map, bumpMap: leaf2.bump, bumpScale: 0.16, color: 0xffffff, roughness: 0.68, metalness: 0.05 }),
+      leafMat3: new THREE.MeshStandardMaterial({ map: leaf3.map, bumpMap: leaf3.bump, bumpScale: 0.14, color: 0xffffff, roughness: 0.64, metalness: 0.06 }),
+      palmLeafMat: new THREE.MeshStandardMaterial({ map: palmL.map, bumpMap: palmL.bump, bumpScale: 0.14, color: 0xffffff, roughness: 0.58, metalness: 0.06, side: THREE.DoubleSide }),
+      coconutMat: new THREE.MeshStandardMaterial({ color: 0x5c3415, roughness: 0.75, metalness: 0.05 }),
+      grassMatDay: SHD.createWindGrassMaterial ? SHD.createWindGrassMaterial(false) : new THREE.MeshLambertMaterial({ color: 0x22c55e, side: THREE.DoubleSide }),
+      grassMatHyper: SHD.createWindGrassMaterial ? SHD.createWindGrassMaterial(true) : new THREE.MeshLambertMaterial({ color: 0x0ea5e9, side: THREE.DoubleSide }),
+      bushMat: new THREE.MeshStandardMaterial({ map: leaf2.map, bumpMap: leaf2.bump, bumpScale: 0.18, color: 0xffffff, roughness: 0.70, metalness: 0.04 }),
+      flowerPink: new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0x831843, emissiveIntensity: 0.25, roughness: 0.45 }),
+      flowerGold: new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e, emissiveIntensity: 0.25, roughness: 0.45 }),
+      rockMat: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88, metalness: 0.08 }),
+      poleMat: new THREE.MeshStandardMaterial({ color: 0x273449, metalness: 0.72, roughness: 0.28 }),
       bulbMat: new THREE.MeshBasicMaterial({ color: 0xfef08a }),
-      planterMat: new THREE.MeshLambertMaterial({ color: 0x64748b }),
+      planterMat: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.18 }),
       pylonMatA: new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
       pylonMatB: new THREE.MeshBasicMaterial({ color: 0xd946ef })
     };
     return shared;
   }
 
-  function addInstancedBatch(parent, geo, mat, matrices) {
+  function addInstancedBatch(parent, geo, mat, matrices, castSh = false, recvSh = false) {
     if (!matrices.length) return;
     if (typeof THREE.InstancedMesh === "undefined") {
       matrices.forEach(m => {
         const mesh = new THREE.Mesh(geo, mat);
         mesh.applyMatrix4(m);
+        mesh.castShadow = castSh;
+        mesh.receiveShadow = recvSh;
         parent.add(mesh);
       });
       return;
@@ -59,6 +122,8 @@ window.XyroxStreamer = (function() {
     const inst = new THREE.InstancedMesh(geo, mat, matrices.length);
     for (let i = 0; i < matrices.length; i++) inst.setMatrixAt(i, matrices[i]);
     inst.instanceMatrix.needsUpdate = true;
+    inst.castShadow = castSh;
+    inst.receiveShadow = recvSh;
     parent.add(inst);
     return inst;
   }
@@ -257,17 +322,27 @@ window.XyroxStreamer = (function() {
     }
     if (!window._xyroxLodWinTexDay) {
       const makeTex = (night) => {
-        const lc = document.createElement("canvas"); lc.width = 128; lc.height = 256;
+        const lc = document.createElement("canvas"); lc.width = 256; lc.height = 512;
         const lx = lc.getContext("2d");
-        const lg = lx.createLinearGradient(0, 0, 0, 256);
-        if (night) { lg.addColorStop(0, "#1e293b"); lg.addColorStop(1, "#0b1120"); }
-        else { lg.addColorStop(0, "#ffffff"); lg.addColorStop(0.55, "#dbeafe"); lg.addColorStop(1, "#64748b"); }
-        lx.fillStyle = lg; lx.fillRect(0, 0, 128, 256);
-        for (let ry = 10; ry < 244; ry += 22) {
-          for (let rx = 8; rx < 118; rx += 28) {
-            const lit = night && ((ry + rx) % 3 !== 0);
-            lx.fillStyle = lit ? "#fde047" : (night ? "rgba(15,23,42,0.7)" : "rgba(12,74,110,0.42)");
-            lx.fillRect(rx, ry, 20, 12);
+        const lg = lx.createLinearGradient(0, 0, 0, 512);
+        if (night) { lg.addColorStop(0, "#162036"); lg.addColorStop(1, "#090f1d"); }
+        else { lg.addColorStop(0, "#ffffff"); lg.addColorStop(0.52, "#e0f2fe"); lg.addColorStop(1, "#64748b"); }
+        lx.fillStyle = lg; lx.fillRect(0, 0, 256, 512);
+        for (let ry = 14; ry < 492; ry += 32) {
+          lx.fillStyle = night ? "rgba(2,6,23,0.6)" : "rgba(15,23,42,0.16)";
+          lx.fillRect(0, ry - 4, 256, 4);
+          for (let rx = 12; rx < 236; rx += 42) {
+            const lit = night && (((ry * 3 + rx) % 5) < 3);
+            if (lit) {
+              lx.fillStyle = ((ry + rx) % 2 === 0) ? "#fde047" : "#fb923c";
+            } else if (night) {
+              lx.fillStyle = "rgba(15,23,42,0.8)";
+            } else {
+              const wg = lx.createLinearGradient(rx, ry, rx + 30, ry + 18);
+              wg.addColorStop(0, "#e0f2fe"); wg.addColorStop(0.5, "#0284c7"); wg.addColorStop(1, "#0c4a6e");
+              lx.fillStyle = wg;
+            }
+            lx.fillRect(rx, ry, 30, 18);
           }
         }
         return new THREE.CanvasTexture(lc);
@@ -278,7 +353,7 @@ window.XyroxStreamer = (function() {
     const bodyMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(bodyHex),
       map: window._xyroxLodWinTexDay,
-      roughness: 0.35, metalness: 0.32
+      roughness: 0.28, metalness: 0.38, envMapIntensity: 1.35
     });
     const body = new THREE.Mesh(new THREE.BoxGeometry(b.w, h, b.d), bodyMat);
     body.position.y = h / 2 + 0.42;
@@ -403,7 +478,13 @@ window.XyroxStreamer = (function() {
       if (!tex) return;
       for (let i = 0; i < buildingSlots.length; i++) {
         const m = buildingSlots[i].lodMesh && buildingSlots[i].lodMesh.userData.lodMat;
-        if (m) { m.map = tex; m.needsUpdate = true; }
+        if (m) {
+          m.map = tex;
+          m.emissive = new THREE.Color(isNight ? 0x6b4c10 : 0x000000);
+          m.emissiveMap = isNight ? tex : null;
+          m.emissiveIntensity = isNight ? 0.55 : 0.0;
+          m.needsUpdate = true;
+        }
       }
     }
 
@@ -420,7 +501,7 @@ window.XyroxStreamer = (function() {
       const isForest = regionData.zones.some(z => z.forest && Math.abs(ox - z.x) < z.w * 0.6 && Math.abs(oz - z.z) < z.d * 0.6);
       const isBeach = (regionData.id === "xyrox" && ox > 160 && oz > 100) || (regionData.id === "hyper" && ox > 120);
 
-      const mTrunks = [], mPalmTrunks = [], mCone1 = [], mCone2 = [], mCone3 = [], mFronds = [];
+      const mTrunks = [], mPalmTrunks = [], mCone1 = [], mCone2 = [], mCone3 = [], mFronds = [], mCoconuts = [], mGrass = [];
       const mBushes = [], mFlPink = [], mFlGold = [], mRocks = [];
       const mPoles = [], mArms = [], mLampHeads = [], mBulbs = [], mPlanters = [], mPylA = [], mPylB = [];
 
@@ -434,18 +515,24 @@ window.XyroxStreamer = (function() {
       }
 
       function addTreeData(px, pz, palm, sc, baseY = 0, withPlanter = false) {
-        if (withPlanter) pushMat(mPlanters, px, baseY + 0.26, pz, 0, 0, 0, 1, 1, 1);
+        if (withPlanter) pushMat(mPlanters, px, baseY + 0.27, pz, 0, 0, 0, 1, 1, 1);
+        const rotVar = (px * 0.37 + pz * 0.23) % 6.28;
         if (palm) {
-          pushMat(mPalmTrunks, px, baseY + 3.9 * sc, pz, 0, 0, 0, sc, sc, sc);
-          for (let f = 0; f < 6; f++) {
-            const ang = (f / 6) * Math.PI * 2;
-            pushMat(mFronds, px + Math.sin(ang) * 2.0 * sc, baseY + 7.6 * sc, pz + Math.cos(ang) * 2.0 * sc, 0.36, ang, 0, sc, sc, sc);
+          pushMat(mPalmTrunks, px, baseY + 4.05 * sc, pz, 0.03, rotVar, 0.02, sc, sc, sc);
+          for (let f = 0; f < 8; f++) {
+            const ang = rotVar + (f / 8) * Math.PI * 2;
+            const pitchUp = (f % 2 === 0) ? -0.14 : 0.08;
+            pushMat(mFronds, px, baseY + 8.0 * sc, pz, pitchUp, ang, 0, sc, sc, sc);
+          }
+          for (let c = 0; c < 3; c++) {
+            const ca = rotVar + c * 2.09;
+            pushMat(mCoconuts, px + Math.sin(ca) * 0.44 * sc, baseY + 7.55 * sc, pz + Math.cos(ca) * 0.44 * sc, 0, ca, 0, sc, sc, sc);
           }
         } else {
-          pushMat(mTrunks, px, baseY + 2.4 * sc, pz, 0, 0, 0, sc, sc, sc);
-          pushMat(mCone1, px, baseY + 5.1 * sc, pz, 0, 0, 0, sc, sc, sc);
-          pushMat(mCone2, px, baseY + 7.5 * sc, pz, 0, 0, 0, sc, sc, sc);
-          pushMat(mCone3, px, baseY + 9.6 * sc, pz, 0, 0, 0, sc, sc, sc);
+          pushMat(mTrunks, px, baseY + 2.45 * sc, pz, 0, rotVar, 0, sc, sc, sc);
+          pushMat(mCone1, px, baseY + 5.65 * sc, pz, 0, rotVar, 0, sc * 1.12, sc * 0.88, sc * 1.12);
+          pushMat(mCone2, px + Math.cos(rotVar) * 0.75 * sc, baseY + 7.25 * sc, pz + Math.sin(rotVar) * 0.75 * sc, 0.1, rotVar + 1.1, 0, sc * 0.98, sc * 0.86, sc * 0.98);
+          pushMat(mCone3, px - Math.cos(rotVar) * 0.45 * sc, baseY + 8.45 * sc, pz - Math.sin(rotVar) * 0.45 * sc, 0, rotVar + 2.2, 0, sc * 0.92, sc * 0.82, sc * 0.92);
         }
         colliders.push({ x: px, z: pz, r: 0.72 * sc, topY: baseY + 9.5 * sc });
       }
@@ -474,7 +561,27 @@ window.XyroxStreamer = (function() {
         const bsc = 0.78 + seeded(cx, cz, 150 + i) * 0.6;
         pushMat(mBushes, bx, 0.82 * bsc, bz, 0, i, 0, 1.2 * bsc, 0.78 * bsc, 1.15 * bsc);
         if (i % 2 === 0) {
-          pushMat((Math.round(bx + bz) % 2 === 0) ? mFlPink : mFlGold, bx, 1.45 * bsc, bz, 0, 0, 0, bsc, bsc, bsc);
+          pushMat((Math.round(bx + bz) % 2 === 0) ? mFlPink : mFlGold, bx, 1.38 * bsc, bz, 0, 0, 0, bsc, bsc, bsc);
+        }
+      }
+
+      const isDesertOrSnow = regionData.zones.some(z =>
+        (z.name.includes("Desert") || z.name.includes("Snow") || z.name.includes("Airport") || z.name.includes("Beach"))
+        && Math.abs(ox - z.x) < z.w * 0.48 && Math.abs(oz - z.z) < z.d * 0.48
+      );
+      if (!isDesertOrSnow) {
+        const grassCount = isForest ? (isMobDev ? 75 : 115) : (isMobDev ? 48 : 82);
+        for (let i = 0; i < grassCount; i++) {
+          const gx = ox + (seeded(cx, cz, 260 + i * 3) - 0.5) * CHUNK_SIZE;
+          const gz = oz + (seeded(cx, cz, 261 + i * 3) - 0.5) * CHUNK_SIZE;
+          if (Math.abs(gx) > 518 || Math.abs(gz) > 518) continue;
+          if (roadLines.some(r => Math.abs(gx - r) < 12.6 || Math.abs(gz - r) < 12.6)) continue;
+          if (regionData.buildings.some(b => Math.abs(gx - b.x) < b.w * 0.58 + 7 && Math.abs(gz - b.z) < b.d * 0.58 + 7)) continue;
+          if (attractions.some(a => Math.abs(gx - a.x) < a.w * 0.52 + 3 && Math.abs(gz - a.z) < a.d * 0.52 + 3)) continue;
+          if (ramps.some(rm => Math.abs(gx - rm.x) < rm.w + 4 && Math.abs(gz - rm.z) < rm.d + 4)) continue;
+          const gsc = 0.85 + seeded(cx, cz, 262 + i * 3) * 0.85;
+          const gyaw = seeded(cx, cz, 400 + i) * 6.28;
+          pushMat(mGrass, gx, 0.01, gz, 0, gyaw, 0, gsc, gsc * (0.85 + (i % 3) * 0.16), gsc);
         }
       }
 
@@ -530,13 +637,15 @@ window.XyroxStreamer = (function() {
         }
       }
 
-      addInstancedBatch(g, S.trunkGeo, S.trunkMat, mTrunks);
-      addInstancedBatch(g, S.palmTrunkGeo, S.trunkMat, mPalmTrunks);
-      addInstancedBatch(g, S.cone1Geo, S.leafMat1, mCone1);
-      addInstancedBatch(g, S.cone2Geo, S.leafMat2, mCone2);
-      addInstancedBatch(g, S.cone3Geo, S.leafMat3, mCone3);
-      addInstancedBatch(g, S.frondGeo, S.palmLeafMat, mFronds);
-      addInstancedBatch(g, S.bushGeo, S.bushMat, mBushes);
+      addInstancedBatch(g, S.trunkGeo, S.trunkMat, mTrunks, true, true);
+      addInstancedBatch(g, S.palmTrunkGeo, S.trunkMat, mPalmTrunks, true, true);
+      addInstancedBatch(g, S.cone1Geo, S.leafMat1, mCone1, true, true);
+      addInstancedBatch(g, S.cone2Geo, S.leafMat2, mCone2, true, true);
+      addInstancedBatch(g, S.cone3Geo, S.leafMat3, mCone3, true, true);
+      addInstancedBatch(g, S.frondGeo, S.palmLeafMat, mFronds, true, false);
+      addInstancedBatch(g, S.coconutGeo, S.coconutMat, mCoconuts, false, false);
+      addInstancedBatch(g, S.grassGeo, regionData.id === "hyper" ? S.grassMatHyper : S.grassMatDay, mGrass, false, false);
+      addInstancedBatch(g, S.bushGeo, S.bushMat, mBushes, true, true);
       addInstancedBatch(g, S.flowerGeo, S.flowerPink, mFlPink);
       addInstancedBatch(g, S.flowerGeo, S.flowerGold, mFlGold);
       addInstancedBatch(g, S.rockGeo, S.rockMat, mRocks);
@@ -741,9 +850,22 @@ window.XyroxStreamer = (function() {
     };
   }
 
+  function updateGrassUniforms(timeSec, fogCol, sunCol, nightFactor, fogNear, fogFar) {
+    if (!shared) return;
+    [shared.grassMatDay, shared.grassMatHyper].forEach(mat => {
+      if (!mat || !mat.uniforms) return;
+      mat.uniforms.uTime.value = timeSec;
+      if (fogCol) mat.uniforms.uFogColor.value.copy(fogCol);
+      if (sunCol) mat.uniforms.uSunColor.value.copy(sunCol);
+      mat.uniforms.uNightFactor.value = nightFactor;
+      if (fogNear !== undefined) mat.uniforms.uFogNear.value = fogNear;
+      if (fogFar !== undefined) mat.uniforms.uFogFar.value = fogFar;
+    });
+  }
+
   return {
     buildZeroBugRoadAndFootpathNetwork,
     createInstancedRoadDashes, createInstancedCrosswalks,
-    createWorldStreamer
+    createWorldStreamer, updateGrassUniforms
   };
 })();

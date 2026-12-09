@@ -91,11 +91,13 @@ window.XyroxWorld3D = (function() {
     const x = c.getContext("2d");
     const b = document.createElement("canvas"); b.width = 512; b.height = 512;
     const bx = b.getContext("2d");
+    const rm = document.createElement("canvas"); rm.width = 512; rm.height = 512;
+    const rx = rm.getContext("2d");
     const hexStr = typeof baseHex === "string" ? baseHex : "#" + baseHex.toString(16).padStart(6, "0");
 
-    // Rich architectural stone/stucco gradient with subtle ambient occlusion bands
     x.fillStyle = hexStr; x.fillRect(0, 0, 512, 512);
     bx.fillStyle = "#c8c8c8"; bx.fillRect(0, 0, 512, 512);
+    rx.fillStyle = "#c4c4c4"; rx.fillRect(0, 0, 512, 512);
     const ao = x.createLinearGradient(0, 0, 0, 512);
     ao.addColorStop(0.0, "rgba(255,255,255,0.16)"); ao.addColorStop(0.1, "rgba(255,255,255,0)");
     ao.addColorStop(0.88, "rgba(0,0,0,0)"); ao.addColorStop(1.0, "rgba(0,0,0,0.28)");
@@ -111,9 +113,9 @@ window.XyroxWorld3D = (function() {
     for (let r = 0; r < 3; r++) {
       for (let col = 0; col < 3; col++) {
         const wx = 34 + col * 156, wy = 30 + r * 162, ww = 116, wh = 108;
-        // Deep recessed window frame + sill shadow
         bx.fillStyle = "#1a1a1a"; bx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
         bx.fillStyle = "#7a7a7a"; bx.fillRect(wx + 6, wy + 6, ww - 12, wh - 12);
+        rx.fillStyle = "#181818"; rx.fillRect(wx + 6, wy + 6, ww - 12, wh - 12);
         x.fillStyle = "rgba(0,0,0,0.22)"; x.fillRect(wx + 4, wy + wh + 4, ww, 8);
         x.fillStyle = "#0f172a"; x.fillRect(wx, wy, ww, wh);
         x.fillStyle = "#e2e8f0"; x.fillRect(wx - 4, wy + wh - 2, ww + 8, 8); // Crisp stone sill!
@@ -142,9 +144,9 @@ window.XyroxWorld3D = (function() {
         x.fillStyle = "#1e293b"; x.fillRect(wx + ww / 2 - 3, wy, 6, wh); x.fillRect(wx, wy + wh / 2 - 3, ww, 6);
       }
     }
-    const map = new THREE.CanvasTexture(c), bump = new THREE.CanvasTexture(b);
-    map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
-    return { map, bump };
+    const map = new THREE.CanvasTexture(c), bump = new THREE.CanvasTexture(b), rough = new THREE.CanvasTexture(rm);
+    map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = rough.wrapS = rough.wrapT = THREE.RepeatWrapping;
+    return { map, bump, rough };
   }
 
   function makeSignTexture(text, bgHex = "#0b1120", fgHex = "#facc15") {
@@ -867,6 +869,9 @@ window.XyroxWorld3D = (function() {
     const x = c.getContext("2d");
     const b = document.createElement("canvas"); b.width = 512; b.height = 512;
     const bx = b.getContext("2d");
+    const rm = document.createElement("canvas"); rm.width = 512; rm.height = 512;
+    const rx = rm.getContext("2d");
+    rx.fillStyle = "#161616"; rx.fillRect(0, 0, 512, 512);
     const hexStr = typeof accentHex === "string" ? accentHex : "#" + accentHex.toString(16).padStart(6, "0");
 
     // Deep luxury mirror-glass gradient with cloud horizon reflection band!
@@ -895,6 +900,7 @@ window.XyroxWorld3D = (function() {
       x.fillStyle = nightGlow ? "rgba(15,23,42,0.85)" : "rgba(15,23,42,0.42)";
       x.fillRect(0, sy, 512, 22);
       bx.fillStyle = "#303030"; bx.fillRect(0, sy, 512, 22);
+      rx.fillStyle = "#989898"; rx.fillRect(0, sy, 512, 22);
 
       for (let col = 0; col < 4; col++) {
         const px = col * 128 + 8, py = sy + 24, pw = 112, ph = 98;
@@ -917,9 +923,9 @@ window.XyroxWorld3D = (function() {
         bx.fillStyle = "#262626"; bx.fillRect(col * 128, 0, 7, 512);
       }
     }
-    const map = new THREE.CanvasTexture(c), bump = new THREE.CanvasTexture(b);
-    map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
-    return { map, bump };
+    const map = new THREE.CanvasTexture(c), bump = new THREE.CanvasTexture(b), rough = new THREE.CanvasTexture(rm);
+    map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = rough.wrapS = rough.wrapT = THREE.RepeatWrapping;
+    return { map, bump, rough };
   }
 
   // ---------------- SHINING MODERN CITY FOUNTAIN PLAZA ("BARKATH" LANDMARK) ----------------
@@ -968,8 +974,8 @@ window.XyroxWorld3D = (function() {
     const dayMaps = makeFacadeMaps(cfg.wallColor, false);
     const nightMaps = makeFacadeMaps(cfg.wallColor, true);
     const repX = Math.max(1, Math.round(w / 9)), repY = floors;
-    [dayMaps.map, dayMaps.bump, nightMaps.map].forEach(t => t.repeat.set(repX, repY));
-    const wallMat = new THREE.MeshStandardMaterial({ map: dayMaps.map, bumpMap: dayMaps.bump, bumpScale: 0.22, roughness: 0.24, metalness: 0.26, envMapIntensity: 1.2 });
+    [dayMaps.map, dayMaps.bump, dayMaps.rough, nightMaps.map].forEach(t => { if (t) t.repeat.set(repX, repY); });
+    const wallMat = new THREE.MeshStandardMaterial({ map: dayMaps.map, bumpMap: dayMaps.bump, bumpScale: 0.24, roughnessMap: dayMaps.rough || null, roughness: 0.72, metalness: 0.20, envMapIntensity: 1.35 });
     const roofMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(cfg.roofColor), roughness: 0.42, metalness: 0.25 });
 
     const main = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
@@ -1065,10 +1071,11 @@ window.XyroxWorld3D = (function() {
     const dayMaps = isGlassStyle ? makeGlassCurtainMaps(b.color, false) : makeFacadeMaps(b.color, false);
     const nightMaps = isGlassStyle ? makeGlassCurtainMaps(b.color, true) : makeFacadeMaps(b.color, true);
     const repX = Math.max(1, Math.round(b.w / 10)), repY = Math.max(1, Math.round(b.h / 10));
-    [dayMaps.map, dayMaps.bump, nightMaps.map].forEach(t => t.repeat.set(repX, repY));
+    [dayMaps.map, dayMaps.bump, dayMaps.rough, nightMaps.map].forEach(t => { if (t) t.repeat.set(repX, repY); });
     const wallMat = new THREE.MeshStandardMaterial({
-      map: dayMaps.map, bumpMap: dayMaps.bump, bumpScale: 0.22,
-      roughness: isGlassStyle ? 0.12 : 0.22, metalness: isGlassStyle ? 0.62 : 0.28, envMapIntensity: 1.55
+      map: dayMaps.map, bumpMap: dayMaps.bump, bumpScale: 0.26,
+      roughnessMap: dayMaps.rough || null,
+      roughness: isGlassStyle ? 0.42 : 0.78, metalness: isGlassStyle ? 0.64 : 0.22, envMapIntensity: 1.65
     });
     const roofMat = new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.28, metalness: 0.55 });
     const neonCol = b.style === "tower" || b.type === "home_vip" || b.style === "grand_dome" ? 0xfacc15 : 0x38bdf8;
@@ -1590,21 +1597,58 @@ window.XyroxWorld3D = (function() {
     return intResult;
   }
 
+  let _treeSharedMats = null;
+  function getTreeSharedMats() {
+    if (_treeSharedMats) return _treeSharedMats;
+    const SHD = window.XyroxShaders || {};
+    const bark = SHD.createTreeBarkMaps ? SHD.createTreeBarkMaps() : { map: null, bump: null };
+    const lf1 = SHD.createLeafCanopyMaps ? SHD.createLeafCanopyMaps("#157338", "#34d36a", "#0a3b1b") : { map: null, bump: null };
+    const lf2 = SHD.createLeafCanopyMaps ? SHD.createLeafCanopyMaps("#1d9948", "#65e878", "#0e4d23") : { map: null, bump: null };
+    const fGeo = new THREE.PlaneGeometry(1.32, 4.5, 2, 5);
+    fGeo.rotateX(-Math.PI / 2);
+    const fp = fGeo.attributes.position;
+    for (let i = 0; i < fp.count; i++) {
+      const lx = fp.getX(i), zOut = fp.getZ(i) + 2.25, t = zOut / 4.5;
+      const tap = Math.sin(Math.pow(t, 0.72) * Math.PI) * 1.15;
+      const ay = Math.sin(t * Math.PI * 0.78) * 0.95 - t * t * 1.2 - Math.abs(lx) * 0.2;
+      fp.setXYZ(i, lx * tap, ay, zOut);
+    }
+    fGeo.computeVertexNormals();
+    _treeSharedMats = {
+      barkMat: new THREE.MeshStandardMaterial({ map: bark.map, bumpMap: bark.bump, bumpScale: 0.26, roughness: 0.90 }),
+      leaf1Mat: new THREE.MeshStandardMaterial({ map: lf1.map, bumpMap: lf1.bump, bumpScale: 0.16, roughness: 0.70 }),
+      leaf2Mat: new THREE.MeshStandardMaterial({ map: lf2.map, bumpMap: lf2.bump, bumpScale: 0.14, roughness: 0.62, side: THREE.DoubleSide }),
+      cocoMat: new THREE.MeshStandardMaterial({ color: 0x5c3415, roughness: 0.78 }),
+      frondGeo: fGeo
+    };
+    return _treeSharedMats;
+  }
+
   function createLowPolyTree(x, z, palm = false, scale = 1.0) {
     const grp = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * scale, 0.56 * scale, (palm ? 7.2 : 4.4) * scale, 7), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }));
-    trunk.position.y = (palm ? 3.6 : 2.2) * scale; trunk.castShadow = true;
+    const tm = getTreeSharedMats();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * scale, 0.54 * scale, (palm ? 7.6 : 4.6) * scale, 8), tm.barkMat);
+    trunk.position.y = (palm ? 3.8 : 2.3) * scale; trunk.castShadow = true; trunk.receiveShadow = true;
     if (palm) {
-      for (let i = 0; i < 5; i++) {
-        const frond = new THREE.Mesh(new THREE.BoxGeometry(1.2 * scale, 0.24 * scale, 4.2 * scale), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7 }));
-        const ang = (i / 5) * Math.PI * 2;
-        frond.position.set(Math.sin(ang) * 1.8 * scale, 7.1 * scale, Math.cos(ang) * 1.8 * scale);
-        frond.rotation.y = ang; frond.rotation.x = 0.35; frond.castShadow = true; grp.add(frond);
+      for (let i = 0; i < 8; i++) {
+        const frond = new THREE.Mesh(tm.frondGeo, tm.leaf2Mat);
+        frond.scale.setScalar(scale);
+        const ang = (i / 8) * Math.PI * 2;
+        frond.position.set(0, 7.5 * scale, 0);
+        frond.rotation.y = ang; frond.rotation.x = (i % 2 === 0 ? -0.12 : 0.08);
+        frond.castShadow = true; grp.add(frond);
+      }
+      for (let c = 0; c < 3; c++) {
+        const ca = c * 2.09;
+        const coco = new THREE.Mesh(new THREE.SphereGeometry(0.30 * scale, 7, 6), tm.cocoMat);
+        coco.position.set(Math.sin(ca) * 0.42 * scale, 7.1 * scale, Math.cos(ca) * 0.42 * scale);
+        grp.add(coco);
       }
     } else {
-      const c1 = new THREE.Mesh(new THREE.ConeGeometry(3.1 * scale, 5.0 * scale, 7), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 })); c1.position.y = 5.4 * scale; c1.castShadow = true;
-      const c2 = new THREE.Mesh(new THREE.ConeGeometry(2.3 * scale, 4.0 * scale, 7), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.76 })); c2.position.y = 8.0 * scale; c2.castShadow = true;
-      grp.add(c1, c2);
+      const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(3.0 * scale, 1), tm.leaf1Mat); c1.position.y = 5.4 * scale; c1.scale.set(1.12, 0.88, 1.12); c1.castShadow = true; c1.receiveShadow = true;
+      const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.3 * scale, 1), tm.leaf2Mat); c2.position.set(0.6 * scale, 7.0 * scale, 0.3 * scale); c2.scale.set(1.0, 0.85, 1.0); c2.castShadow = true; c2.receiveShadow = true;
+      const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65 * scale, 1), tm.leaf2Mat); c3.position.set(-0.4 * scale, 8.2 * scale, -0.3 * scale); c3.castShadow = true;
+      grp.add(c1, c2, c3);
     }
     grp.add(trunk); grp.position.set(x, 0, z);
     return grp;
